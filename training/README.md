@@ -51,6 +51,8 @@ pip install -e training/lerobot_teleoperator_xlerobot_leader  # once, in the ler
 
 `teleop_leader.sh` sets `--robot.use_head=false` (head motors not connected), the measured wheel radius and wheel separation, and the udev port names from `docs/hardware.md`. Override ports with `ROBOT_PORT1`, `ROBOT_PORT2`, `LEADER_LEFT`, `LEADER_RIGHT`; extra LeRobot options pass through (e.g. `--display_data=true`)
 
+It also opens the three RGB cameras as LeRobot cameras `head`, `left_wrist` and `right_wrist` (`/dev/cam_*` udev names, 640 × 480 MJPG, 30 fps). `CAMERAS=none ./training/teleop_leader.sh` runs without them; `CAM_WIDTH`, `CAM_HEIGHT` and `CAM_FPS` change the mode. Add `--display_data=true` to see the images live
+
 | Input | Action |
 | --- | --- |
 | Left / right leader arm | Robot left (`left_arm_*`, bus 1) / right (`right_arm_*`, bus 2) arm |
