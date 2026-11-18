@@ -60,7 +60,7 @@ pip install -e training/lerobot_teleoperator_xlerobot_leader  # once, in the ler
 | `Esc` | Stop the key listener |
 
 Notes:
-- Leader arms use `use_degrees=false` to match the follower. LeRobot's SO leader defaults to degrees, which the follower would misread.
+- **Units: degrees everywhere.** The script runs the follower and the leaders with `use_degrees=true` (joint angles in degrees, gripper 0–100), the same units as the ROS 2 driver. Record every dataset this way: a policy trained in one unit system misbehaves in the other. XLeRobot's default (`use_degrees=false`, a -100..100 scale) is only kept for old datasets.
 - First connection runs calibration for the robot (`robot.id=xlerobot`) and each leader arm (`xlerobot_leader_left`, `xlerobot_leader_right`); the files are kept in LeRobot's calibration folder
 - The keyboard listener needs a desktop session. Without one, arms still work but the base stays still
 - Leave `--robot.max_relative_target` unset: XLeRobot's 2-wheel class has a bug that crashes with it set

@@ -14,12 +14,14 @@ lerobot-teleoperate \
   --robot.type=xlerobot_2wheels \
   --robot.id=xlerobot \
   --robot.use_head=false \
+  --robot.use_degrees=true \
   --robot.port1="${ROBOT_PORT1:-/dev/xlerobot_left}" \
   --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
   --robot.wheel_radius=0.062 \
   --robot.wheelbase=0.505 \
   --teleop.type=xlerobot_leader \
   --teleop.id=xlerobot_leader \
+  --teleop.use_degrees=true \
   --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
   --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
   --fps=30 \

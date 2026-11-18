@@ -12,9 +12,9 @@ class XLerobotLeaderConfig(TeleoperatorConfig):
     left_arm_port: str = "/dev/leader_left"
     right_arm_port: str = "/dev/leader_right"
 
-    # Must match follower's `--robot.use_degrees` (XLeRobot's default is False: -100..100 range)
-    # LeRobot's SO leader defaults to True, which would send degrees follower reads as percentages
-    use_degrees: bool = False
+    # Must match the follower's `--robot.use_degrees`. This project uses degrees everywhere (LeRobot, ROS 2 driver,
+    # datasets), so run the follower with `--robot.use_degrees=true` (XLeRobot's own default is False: -100..100)
+    use_degrees: bool = True
 
     num_read_retries: int = 2
 
