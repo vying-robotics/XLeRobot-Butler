@@ -96,14 +96,3 @@ LeRobot logs to Trackio, a built-in TensorBoard-style dashboard. Runs with the s
 ```bash
 trackio show --project xlerobot     # opens http://127.0.0.1:7860
 ```
-
-## Reference run (setup check, 2026-11-17)
-
-| Item | Value |
-| --- | --- |
-| Data | `lerobot/svla_so101_pickplace` (public SO-101 pick-and-place): 50 episodes, 11 939 frames, 2 cameras + joint state |
-| Policy | ACT, 52 M parameters |
-| Run | 2 000 steps, batch 8: 98 s on the RTX 5090 (~20 steps/s, 3.75 GB GPU memory) |
-| Loss | 9.12 → 1.13 (L1 action error 0.79 → 0.29) |
-| Output | `runs/act_so101_smoke_trackio` (Trackio run `act_so101_smoke`) |
-
