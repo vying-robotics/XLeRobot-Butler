@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Record real two-handed hold-and-place demos with the leader arms, as a LeRobot dataset
+#   Same robot settings as teleop_leader.sh,
+#     and same features, units (degrees),
+#     and task text as the sim dataset (src/xlerobot_sim/scripts/hold_place_env.py),
+#     so real and sim demos train together.
+#   Put a green pad on the real table: the task text names it.
+#
+# Usage:
+#   ./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place
+#   EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to the same dataset
+#   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
+#
+# Settings (environment variables): REPO_ID, EPISODES (10), EPISODE_S (30), RESET_S (15);
+#   ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS)
+#
+# Keys while recording:
+#   - right arrow = end the episode early
+#   - left arrow = re-record it
+#   - Esc = stop
+#
+#   Base: i/k forward/back, u/o turn, n/m speed (leader plugin)
+set -euo pipefail
+
+TASK="Lift the box with both hands and place it on the green pad"  # must match sim dataset's task
+
+CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
+cam() { echo "$1: {type: opencv, index_or_path: $2, width: ${CAM_WIDTH}, height: ${CAM_HEIGHT}, fps: ${CAM_FPS}, fourcc: MJPG}"; }
+default_cameras="{ $(cam head /dev/cam_head), $(cam left_wrist /dev/cam_left_wrist), $(cam right_wrist /dev/cam_right_wrist) }"
+CAMERAS="${CAMERAS:-$default_cameras}"
+camera_args=()
+[[ "$CAMERAS" != none ]] && camera_args=(--robot.cameras="$CAMERAS")
+
+source ~/anaconda3/etc/profile.d/conda.sh
+conda activate lerobot
+
+lerobot-record \
+  --robot.type=xlerobot_2wheels \
+  --robot.id=xlerobot \
+  --robot.use_head=false \
+  --robot.use_degrees=true \
+  --robot.port1="${ROBOT_PORT1:-/dev/xlerobot_left}" \
+  --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
+  --robot.wheel_radius=0.062 \
+  --robot.wheelbase=0.505 \
+  "${camera_args[@]}" \
+  --teleop.type=xlerobot_leader \
+  --teleop.id=xlerobot_leader \
+  --teleop.use_degrees=true \
+  --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
+  --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
+  --dataset.repo_id="${REPO_ID:-local/xlerobot_hold_place}" \
+  --dataset.single_task="$TASK" \
+  --dataset.num_episodes="${EPISODES:-10}" \
+  --dataset.episode_time_s="${EPISODE_S:-30}" \
+  --dataset.reset_time_s="${RESET_S:-15}" \
+  --dataset.fps=30 \
+  --dataset.video=true \
+  --dataset.push_to_hub=false \
+  "$@"

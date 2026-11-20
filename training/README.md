@@ -67,6 +67,22 @@ Notes:
 - The keyboard listener needs a desktop session. Without one, arms still work but the base stays still
 - Leave `--robot.max_relative_target` unset: XLeRobot's 2-wheel class has a bug that crashes with it set
 
+## Record real demonstrations
+
+`record_real.sh` records two-handed hold-and-place demos with the leader arms through `lerobot-record`, with same robot settings as `teleop_leader.sh` and same features, units and task text ("Lift box with both hands and place it on the green pad") as the sim dataset, so real and sim demos train together. Green pad should be placed on the table.
+
+```bash
+./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place
+EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to same dataset
+```
+
+While recording:
+  - right arrow ends the episode early
+  - left arrow re-records it
+  - Esc stops
+
+Settings: `REPO_ID`, `EPISODES` (10), `EPISODE_S` (30), `RESET_S` (15), plus port and camera variables of `teleop_leader.sh`. The dataset goes to LeRobot's cache (`~/.cache/huggingface/lerobot/<repo_id>`), not this repo.
+
 ## Train a policy
 
 ```bash
