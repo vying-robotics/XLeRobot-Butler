@@ -42,7 +42,7 @@ lerobot-record \
   --robot.port1="${ROBOT_PORT1:-/dev/xlerobot_left}" \
   --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
   --robot.wheel_radius=0.062 \
-  --robot.wheelbase=0.505 \
+  --robot.wheelbase=0.524 \
   "${camera_args[@]}" \
   --teleop.type=xlerobot_leader \
   --teleop.id=xlerobot_leader \
