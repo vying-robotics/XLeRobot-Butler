@@ -31,8 +31,11 @@ CAMERAS="${CAMERAS:-$default_cameras}"
 camera_args=()
 [[ "$CAMERAS" != none ]] && camera_args=(--robot.cameras="$CAMERAS")
 
-source ~/anaconda3/etc/profile.d/conda.sh
-conda activate lerobot
+# Workstation: LeRobot in the Anaconda env `lerobot`. Jetson: LeRobot in the system Python (no conda)
+if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
+  source ~/anaconda3/etc/profile.d/conda.sh
+  conda activate lerobot
+fi
 
 lerobot-record \
   --robot.type=xlerobot_2wheels \
