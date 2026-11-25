@@ -7,6 +7,9 @@
 #   ROBOT_PORT1=/dev/ttyACM0 ROBOT_PORT2=/dev/ttyACM1 LEADER_LEFT=/dev/ttyACM2 LEADER_RIGHT=/dev/ttyACM3 ./teleop_leader.sh
 # Cameras: head, left_wrist, right_wrist (WowRobo 2 MP USB modules) at the udev names /dev/cam_*, 640x480 MJPG 30 fps.
 #   CAMERAS=none ./teleop_leader.sh   runs without cameras; set CAM_WIDTH / CAM_HEIGHT / CAM_FPS to change the mode.
+# Follower speed limit: MAX_STEP (15) degrees per step at 30 fps (~450 deg/s). 
+# Over ssh (no desktop), add
+#   --teleop.use_keyboard_base=false (the base keys need execution on Jetson's own desktop)
 set -euo pipefail
 
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
@@ -31,6 +34,7 @@ lerobot-teleoperate \
   --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
   --robot.wheel_radius=0.062 \
   --robot.wheelbase=0.524 \
+  --robot.max_relative_target="${MAX_STEP:-15}" \
   "${camera_args[@]}" \
   --teleop.type=xlerobot_leader \
   --teleop.id=xlerobot_leader \

@@ -12,7 +12,7 @@
 #   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
 #
 # Settings (environment variables): REPO_ID, EPISODES (10), EPISODE_S (30), RESET_S (15);
-#   ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS)
+#   ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
 # Keys while recording:
 #   - right arrow = end the episode early
@@ -46,6 +46,7 @@ lerobot-record \
   --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
   --robot.wheel_radius=0.062 \
   --robot.wheelbase=0.524 \
+  --robot.max_relative_target="${MAX_STEP:-15}" \
   "${camera_args[@]}" \
   --teleop.type=xlerobot_leader \
   --teleop.id=xlerobot_leader \
