@@ -25,6 +25,11 @@ if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
   conda activate lerobot
 fi
 
+# Servo supply check (tools/check_voltage.py): refuses to start on a weak / wrong supply. SKIP_VOLTAGE_CHECK=1 skips it
+if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
+  python3 "$(dirname "$0")/../tools/check_voltage.py" || exit 1
+fi
+
 lerobot-teleoperate \
   --robot.type=xlerobot_2wheels \
   --robot.id=xlerobot \
