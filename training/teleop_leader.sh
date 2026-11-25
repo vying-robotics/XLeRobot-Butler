@@ -38,7 +38,7 @@ lerobot-teleoperate \
   --robot.port1="${ROBOT_PORT1:-/dev/xlerobot_left}" \
   --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
   --robot.wheel_radius=0.062 \
-  --robot.wheelbase=0.524 \
+  --robot.wheelbase=0.518 \
   --robot.max_relative_target="${MAX_STEP:-15}" \
   "${camera_args[@]}" \
   --teleop.type=xlerobot_leader \
