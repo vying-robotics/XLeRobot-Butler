@@ -6,6 +6,10 @@
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91030994", SYMLINK+="xlerobot_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150860", SYMLINK+="xlerobot_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
+# RPLIDAR A2M12 USB adapter
+# Use its short original cable: the longer micro-USB cable on hand is charge-only (no data)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="2bdbddfc33f12d49af4017bc5181ee6f", SYMLINK+="rplidar", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+
 # Leader arm boards (by serial; left = the board whose servos answered with only it powered)
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150417",  SYMLINK+="leader_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91043899", SYMLINK+="leader_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
