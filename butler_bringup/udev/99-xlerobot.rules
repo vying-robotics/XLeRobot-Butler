@@ -6,9 +6,9 @@
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91030994", SYMLINK+="xlerobot_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150860", SYMLINK+="xlerobot_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
-# Leader arm boards: add when they arrive (Sat Nov 21)
-# SUBSYSTEM=="tty", ATTRS{idVendor}=="VID", ATTRS{idProduct}=="PID", ATTRS{serial}=="SERIAL_LEADER_LEFT",  SYMLINK+="leader_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
-# SUBSYSTEM=="tty", ATTRS{idVendor}=="VID", ATTRS{idProduct}=="PID", ATTRS{serial}=="SERIAL_LEADER_RIGHT", SYMLINK+="leader_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+# Leader arm boards (by serial; left = the board whose servos answered with only it powered)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150417",  SYMLINK+="leader_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91043899", SYMLINK+="leader_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
 # Cameras (05a3:9230): all three report the same serial (USB2.0_CAM1), so they're matched by their port on the camera
 # hub: head = hub port 2, left wrist = 1, right wrist = 3. The hub itself can go in any computer port (workstation or
