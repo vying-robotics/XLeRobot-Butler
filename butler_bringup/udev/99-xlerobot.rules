@@ -1,8 +1,10 @@
-# XLeRobot USB devices: stable names (docs/hardware.md, "udev rules"). Install on every computer the robot plugs into,
-# from the repo root:
+# XLeRobot USB devices: stable names (docs/hardware.md, "udev rules"). 
+#   Install on every computer the robot plugs into, from repo root:
 #   sudo cp hardware/udev/99-xlerobot.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
 
-# Robot servo boards (WCH CH343, 1a86:55d3), matched by serial: any USB port works. Other boards: replace the serials
+# Robot servo boards (WCH CH343, 1a86:55d3), 
+#   matched by serial: any USB port works. 
+#   Other boards: replace serials
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91030994", SYMLINK+="xlerobot_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150860", SYMLINK+="xlerobot_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
@@ -14,13 +16,24 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{seria
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150417",  SYMLINK+="leader_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91043899", SYMLINK+="leader_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
-# Cameras (05a3:9230): all three report the same serial (USB2.0_CAM1), so they're matched by their port on the camera
-# hub: head = hub port 2, left wrist = 1, right wrist = 3. The hub itself can go in any computer port (workstation or
-# Jetson). ATTR{index}=="0" picks the image node. RUN sets 60 Hz flicker filtering and a fixed 30 fps (no drop in dim light)
+# Cameras (05a3:9230): 
+#   all three report the same serial (USB2.0_CAM1), so they're matched by their port on camera
+#   hub: head = hub port 2, left wrist = 1, right wrist = 3 
+#   The hub itself can go in any computer port (workstation or Jetson) 
+# ATTR{index}=="0" picks the image node
+# RUN sets 60 Hz flicker filtering and a fixed 30 fps (no drop in dim light)
 SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.2:1.0", SYMLINK+="cam_head",        GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
 SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.1:1.0", SYMLINK+="cam_left_wrist",  GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
 SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.3:1.0", SYMLINK+="cam_right_wrist", GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
 
-# reSpeaker XVF3800 4-mic array (USB firmware v2.1.1, 2886:001a): access for its control tool (xvf_host) without sudo
-# Also installed as /etc/udev/rules.d/99-respeaker.rules on the Jetson. User must be in plugdev.
+# reSpeaker XVF3800 4-mic array (USB firmware v2.1.1, 2886:001a):
+#   access for its control tool (xvf_host) without sudo
+#   Also installed as /etc/udev/rules.d/99-respeaker.rules on Jetson
+#   User must be in plugdev
 SUBSYSTEM=="usb", ATTRS{idVendor}=="2886", MODE="0660", GROUP="plugdev"
+
+# Xbox Series controller (wired 045e:0b12, or Bluetooth):
+#   ROS joy / game_controller_node read /dev/input/event*, which is otherwise only accessible from desktop session (not over SSH)
+#   id/vendor is the input device's own attribute, so this matches both USB and Bluetooth
+#   User must be in plugdev
+SUBSYSTEM=="input", KERNEL=="event*|js*", ATTRS{id/vendor}=="045e", MODE="0660", GROUP="plugdev"
