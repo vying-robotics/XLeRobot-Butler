@@ -11,11 +11,13 @@
 #   ./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place_tray
 #   EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to the same dataset
 #   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
+#   ./training/record_real.sh --display_data=true --display_mode=foxglove --display_ip=<robot ip> --display_port=8766
+#                                                         # same view in Foxglove app: ws://xlerobot.local:8766 (needs foxglove-sdk 0.25)
 #
 # Settings (environment variables): REPO_ID, EPISODES (10), EPISODE_S (30), RESET_S (15);
 #   ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
-# Keys while recording:
+# Keys while recording (keyboard on workstation, over ssh episodes run their fixed length, EPISODE_S / RESET_S):
 #   - right arrow = end the episode early
 #   - left arrow = re-record it
 #   - Esc = stop
