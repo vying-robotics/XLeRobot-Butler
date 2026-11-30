@@ -4,10 +4,11 @@
 #     and same features, units (degrees),
 #     and task text as the sim dataset (src/xlerobot_sim/scripts/hold_place_env.py),
 #     so real and sim demos train together.
-#   Put a green pad on the real table: the task text names it.
+#   Black tray (just beyond the pad or beside it) and green pad (11 cm from table edge) on the real table same as sim layout
+#   Arms starting from rest pose
 #
 # Usage:
-#   ./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place
+#   ./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place_tray
 #   EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to the same dataset
 #   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
 #
@@ -22,7 +23,9 @@
 #   Base: i/k forward/back, u/o turn, n/m speed (leader plugin)
 set -euo pipefail
 
-TASK="Lift the box with both hands and place it on the green pad"  # must match sim dataset's task
+# Task text read from sim (hold_place_env.py TASK), so real and sim demos always carry the same instruction
+TASK="$(sed -n 's/^TASK = "\(.*\)"$/\1/p' "$(dirname "$0")/../src/xlerobot_sim/scripts/hold_place_env.py")"
+[ -n "$TASK" ] || { echo "could not read TASK from hold_place_env.py" >&2; exit 1; }
 
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
 cam() { echo "$1: {type: opencv, index_or_path: $2, width: ${CAM_WIDTH}, height: ${CAM_HEIGHT}, fps: ${CAM_FPS}, fourcc: MJPG}"; }
@@ -58,7 +61,7 @@ lerobot-record \
   --teleop.use_degrees=true \
   --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
   --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
-  --dataset.repo_id="${REPO_ID:-local/xlerobot_hold_place}" \
+  --dataset.repo_id="${REPO_ID:-local/xlerobot_hold_place_tray}" \
   --dataset.single_task="$TASK" \
   --dataset.num_episodes="${EPISODES:-10}" \
   --dataset.episode_time_s="${EPISODE_S:-30}" \
