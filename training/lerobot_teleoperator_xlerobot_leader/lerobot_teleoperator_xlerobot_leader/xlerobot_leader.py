@@ -17,6 +17,7 @@ class XLerobotLeader(Teleoperator):
     Leader joint `shoulder_pan.pos` on the left arm becomes `left_arm_shoulder_pan.pos`,
     Leader joint `shoulder_pan.pos` on the right arm becomes `right_arm_shoulder_pan.pos`,
     Keyboard adds `x.vel` (m/s)  and `theta.vel` (deg/s) for the differential-drive base
+    (always present, 0 without keyboard: datasets need the same action keys either way)
     """
 
     config_class = XLerobotLeaderConfig
@@ -46,8 +47,7 @@ class XLerobotLeader(Teleoperator):
     def action_features(self) -> dict[str, type]:
         features = {f"left_arm_{k}": v for k, v in self.left_arm.action_features.items()}
         features.update({f"right_arm_{k}": v for k, v in self.right_arm.action_features.items()})
-        if self.keyboard is not None:
-            features.update({"x.vel": float, "theta.vel": float})
+        features.update({"x.vel": float, "theta.vel": float})
         return features
 
     @cached_property
@@ -108,8 +108,7 @@ class XLerobotLeader(Teleoperator):
     def get_action(self) -> dict[str, Any]:
         action = {f"left_arm_{k}": v for k, v in self.left_arm.get_action().items()}
         action.update({f"right_arm_{k}": v for k, v in self.right_arm.get_action().items()})
-        if self.keyboard is not None:
-            action.update(self._base_action())
+        action.update(self._base_action())  # zeros when the keyboard base is off
         return action
 
     def send_feedback(self, feedback: dict[str, Any]) -> None:
