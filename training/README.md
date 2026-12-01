@@ -69,41 +69,52 @@ Notes:
 
 ## Record real demonstrations
 
-`record_real.sh` records two-handed hold-and-place demos with the leader arms through `lerobot-record`, with same robot settings as `teleop_leader.sh` and same features, units and task text ("Lift box with both hands and place it on the green pad") as the sim dataset, so real and sim demos train together. Green pad should be placed on the table.
+`record_real.sh` records two-handed bucket-into-tray demos with leader arms through `lerobot-record`, with the same robot settings as `teleop_leader.sh` and same features, units, and task text as the sim dataset (from `src/xlerobot_sim/scripts/bucket_tray_env.py`), so real and sim demos train together.
+
+Bucket center 9 cm from table edge, blue tray's lip 18 cm out, both arms at rest. A live camera view streams to Foxglove (`ws://<robot ip>:8766`, layout `src/xlerobot_ui/config/foxglove_recording_layout.json`) while it runs
 
 ```bash
-./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place
-EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to same dataset
+./training/record_real.sh                  # into local/xlerobot_bucket_tray
+./training/record_real.sh --resume=true    # add to same dataset in a later session
 ```
 
-While recording:
-  - right arrow ends the episode early
-  - left arrow re-records it
-  - Esc stops
+Keys (this terminal focused, also over ssh):
+  - n: episode done (back at rest, held still ~2 s); during the reset: start the next episode
+  - r: re-record the last episode
+  - q: stop (during a reset, arms at rest)
 
-Settings: `REPO_ID`, `EPISODES` (10), `EPISODE_S` (30), `RESET_S` (15), plus port and camera variables of `teleop_leader.sh`. The dataset goes to LeRobot's cache (`~/.cache/huggingface/lerobot/<repo_id>`), not this repo.
+Settings: `REPO_ID`, `EPISODES` (50), `EPISODE_S` (300), and `RESET_S` (600) as limits only, plus port and camera
+variables of `teleop_leader.sh`. Dataset goes to LeRobot's cache (`$HF_HOME/lerobot/<repo_id>`), not this repo.
 
 ## Train a policy
 
+`train.sh` runs `lerobot-train` with this project's settings per policy (ACT, SmolVLA with its camera renaming, GR00T N1.7 in `lerobot-groot` env), logging to trackio project `xlerobot`.
+
+Checkpoints go to `runs/<name>/checkpoints/` next to this repo (`RUNS` to change):
+
 ```bash
-lerobot-train \
-  --dataset.repo_id=<user>/<dataset> \
-  --policy.type=act \
-  --policy.device=cuda \
-  --policy.push_to_hub=false \
-  --output_dir=runs/<run_name> \
-  --job_name=<run_name> \
-  --steps=<steps> \
-  --batch_size=8 \
-  --log_freq=50 \
-  --save_freq=<steps> \
-  --num_workers=4 \
-  --trackio.enable=true \
-  --trackio.project=xlerobot \
-  --trackio.run_name=<run_name>
+./training/train.sh act local/xlerobot_bucket_tray_trimmed act_real   # name defaults to <policy>_<dataset>
+./training/train.sh smolvla local/xlerobot_bucket_tray_trimmed smolvla_real
+STEPS=5000 ./training/train.sh groot local/xlerobot_bucket_tray_trimmed groot_quick --batch_size=16   # extra args to lerobot-train
 ```
 
-Checkpoints are saved to `runs/<run_name>/checkpoints/<step>/pretrained_model/`
+Before training on real demos, trim the idle time at rest (`trim_idle.py`: keeps 1 s before the arms first move, 2 s after
+they stop), and to train on real and simulated demos together, merge them (LeRobot 0.7 trains on one dataset at a time):
+
+```bash
+python training/trim_idle.py local/xlerobot_bucket_tray local/xlerobot_bucket_tray_trimmed
+./training/merge_datasets.sh local/bucket_real_sim local/xlerobot_bucket_tray_trimmed local/xlerobot_sim_bucket_tray_v8
+```
+
+## Evaluate in the twin
+
+`eval_sim.sh` runs a trained policy in the MuJoCo twin (`src/xlerobot_sim`, bucket into tray) and appends its success rate
+to `runs/sim_eval_summary.txt`; the policy type comes from the checkpoint:
+
+```bash
+./training/eval_sim.sh act_real            # 100 new layouts, 40 s each (SECONDS_PER_EPISODE), seed 1000 (SEED)
+./training/eval_sim.sh smolvla_real 20
+```
 
 ## Training graphs (Trackio)
 
