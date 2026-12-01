@@ -2,7 +2,7 @@
 # Record real two-handed hold-and-place demos with the leader arms, as a LeRobot dataset
 #   Same robot settings as teleop_leader.sh,
 #     and same features, units (degrees),
-#     and task text as sim dataset (src/xlerobot_sim/scripts/bucket_tray_env.py),
+#     and task text as sim dataset (src/xlerobot_sim/scripts/tasks/<TASK_NAME>.py INSTRUCTION),
 #     so real and sim demos train together.
 #   Orange bucket (center 9 cm from table edge, on the robot's centerline)
 #     and blue tray (centered, tray edge 18 cm from table edge)
@@ -10,6 +10,7 @@
 #
 # Usage:
 #   ./training/record_real.sh                             # keyed episodes into local/xlerobot_bucket_tray
+#   TASK_NAME=<task> ./training/record_real.sh            # another task (tasks/<task>.py): into local/xlerobot_<task>
 #   ./training/record_real.sh --resume=true               # add to same dataset in a later session
 #   ./training/record_real.sh --display_data=false        # without the live camera view
 #
@@ -21,7 +22,7 @@
 #
 #   Images sent as JPEG (--display_compressed_images): raw is ~80 MB/s, too much for Wi-Fi
 #
-# Settings (environment variables): REPO_ID, EPISODES (50), EPISODE_S (300), RESET_S (600);
+# Settings (environment variables): TASK_NAME (bucket_tray), REPO_ID, EPISODES (50), EPISODE_S (300), RESET_S (600);
 #   Timers only as limits: episodes and resets are ended by key (below)
 #   Ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
@@ -36,11 +37,13 @@
 #     --teleop.use_keyboard_base=true to drive with i/k/u/o
 set -euo pipefail
 
-# Task text read from sim (bucket_tray_env.py TASK), so real and sim demos always carry same instruction
-TASK="$(sed -n 's/^TASK = "\(.*\)"$/\1/p' "$(dirname "$0")/../src/xlerobot_sim/scripts/bucket_tray_env.py")"
-[ -n "$TASK" ] || { echo "could not read TASK from bucket_tray_env.py" >&2; exit 1; }
+# Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction
+TASK_NAME="${TASK_NAME:-bucket_tray}"
+TASK_FILE="$(dirname "$0")/../src/xlerobot_sim/scripts/tasks/$TASK_NAME.py"
+TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
+[ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
 
-REPO_ID="${REPO_ID:-local/xlerobot_bucket_tray}"
+REPO_ID="${REPO_ID:-local/xlerobot_$TASK_NAME}"
 # Explicit dataset folder: LeRobot 0.7's --resume refuses to write without one (Jetson: HF_HOME=/data/huggingface)
 DATASET_ROOT="${HF_LEROBOT_HOME:-${HF_HOME:-$HOME/.cache/huggingface}/lerobot}/$REPO_ID"
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Evaluate a trained policy in the MuJoCo twin (bucket into tray) and append its success rate to a summary file
+# Evaluate a trained policy in MuJoCo twin on a task (TASK_NAME, default bucket_tray) and append its success rate to summary file
 # Policy type is read from the checkpoint: SmolVLA gets its camera renaming, GR00T runs in the lerobot-groot env
 #
 #   ./training/eval_sim.sh act_real_v8                       # run name under $RUNS (last checkpoint)
 #   ./training/eval_sim.sh <checkpoint>/pretrained_model 20  # or a checkpoint folder; 20 episodes
 #
-# Settings (environment variables): RUNS, SUMMARY (default $RUNS/sim_eval_summary.txt), SECONDS_PER_EPISODE (40),
+# Settings (environment variables):
+#   TASK_NAME (bucket_tray), RUNS, SUMMARY (default $RUNS/sim_eval_summary.txt), SECONDS_PER_EPISODE (40),
 #   SEED (1000), LEROBOT_ENV, GROOT_ENV
 set -euo pipefail
 TARGET=${1:?usage: eval_sim.sh <run name | pretrained_model folder> [episodes]}
@@ -26,6 +27,6 @@ ENV=$LEROBOT_ENV; EXTRA=()
 
 echo "== $NAME ($TYPE): $EPISODES twin episodes ($(date '+%H:%M'))"
 LOG=$RUNS/${NAME}_eval_$(date +%Y%m%d_%H%M%S).log   # timestamped: never overwrites an earlier evaluation
-(cd "$REPO/src/xlerobot_sim" && MUJOCO_GL=egl "$ENV/bin/python" scripts/eval_policy.py --policy "$CKPT" \
+(cd "$REPO/src/xlerobot_sim" && MUJOCO_GL=egl "$ENV/bin/python" scripts/eval_policy.py --task "${TASK_NAME:-bucket_tray}" --policy "$CKPT" \
     --episodes "$EPISODES" --seconds "${SECONDS_PER_EPISODE:-40}" --seed "${SEED:-1000}" "${EXTRA[@]}" > "$LOG" 2>&1)
 echo "$NAME: twin $(grep 'success rate' "$LOG")" | tee -a "$SUMMARY"

@@ -69,7 +69,9 @@ Notes:
 
 ## Record real demonstrations
 
-`record_real.sh` records two-handed bucket-into-tray demos with leader arms through `lerobot-record`, with the same robot settings as `teleop_leader.sh` and same features, units, and task text as the sim dataset (from `src/xlerobot_sim/scripts/bucket_tray_env.py`), so real and sim demos train together.
+`record_real.sh` records two-handed bucket-into-tray demos with leader arms through `lerobot-record`, with same robot settings as `teleop_leader.sh` and same features, units, and task text as sim dataset (`INSTRUCTION` in `src/xlerobot_sim/scripts/tasks/<task>.py`), so real and sim demos train together. 
+
+`TASK_NAME` picks task (default `bucket_tray`; dataset `local/xlerobot_<task>`)
 
 Bucket center 9 cm from table edge, blue tray's lip 18 cm out, both arms at rest. A live camera view streams to Foxglove (`ws://<robot ip>:8766`, layout `src/xlerobot_ui/config/foxglove_recording_layout.json`) while it runs
 
