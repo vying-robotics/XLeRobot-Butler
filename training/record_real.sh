@@ -8,21 +8,25 @@
 #   Arms starting from rest pose
 #
 # Usage:
-#   ./training/record_real.sh                             # 10 episodes into local/xlerobot_hold_place_tray
-#   EPISODES=25 ./training/record_real.sh --resume=true   # add 25 more to the same dataset
+#   ./training/record_real.sh                             # keyed episodes into local/xlerobot_hold_place_tray
+#   ./training/record_real.sh --resume=true               # add to same dataset in a later session
 #   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
 #   ./training/record_real.sh --display_data=true --display_mode=foxglove --display_ip=<robot ip> --display_port=8766
 #                                                         # same view in Foxglove app: ws://xlerobot.local:8766 (needs foxglove-sdk 0.25)
 #
-# Settings (environment variables): REPO_ID, EPISODES (10), EPISODE_S (30), RESET_S (15);
-#   ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
+# Settings (environment variables): REPO_ID, EPISODES (50), EPISODE_S (300), RESET_S (600);
+#   Timers only as limits: episodes and resets are ended by key (below)
+#   Ports and cameras as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS=none, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
-# Keys while recording (keyboard on workstation, over ssh episodes run their fixed length, EPISODE_S / RESET_S):
-#   - right arrow = end the episode early
-#   - left arrow = re-record it
-#   - Esc = stop
+# Keys while recording:
+#   - n (or right arrow) = episode done: back at rest, held still ~2 s, then n
+#   - n during reset = start next episode (previous episode is saved first: wait for "Recording episode")
+#   - r (or left arrow) = re-record last episode
+#   - q = stop: press it during a reset, arms at rest
+#     (no reset after last episode or a q mid-episode: followers go limp where they are)
 #
-#   Base: i/k forward/back, u/o turn, n/m speed (leader plugin)
+#   Base keyboard is off (docked, its n/m speed keys clash with n above):
+#     --teleop.use_keyboard_base=true to drive with i/k/u/o
 set -euo pipefail
 
 # Task text read from sim (hold_place_env.py TASK), so real and sim demos always carry the same instruction
@@ -63,11 +67,13 @@ lerobot-record \
   --teleop.use_degrees=true \
   --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
   --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
+  --teleop.use_keyboard_base=false \
   --dataset.repo_id="${REPO_ID:-local/xlerobot_hold_place_tray}" \
+  --dataset.no_stamp=true \
   --dataset.single_task="$TASK" \
-  --dataset.num_episodes="${EPISODES:-10}" \
-  --dataset.episode_time_s="${EPISODE_S:-30}" \
-  --dataset.reset_time_s="${RESET_S:-15}" \
+  --dataset.num_episodes="${EPISODES:-50}" \
+  --dataset.episode_time_s="${EPISODE_S:-300}" \
+  --dataset.reset_time_s="${RESET_S:-600}" \
   --dataset.fps=30 \
   --dataset.video=true \
   --dataset.push_to_hub=false \
