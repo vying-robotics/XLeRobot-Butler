@@ -11,9 +11,15 @@
 # Usage:
 #   ./training/record_real.sh                             # keyed episodes into local/xlerobot_bucket_tray
 #   ./training/record_real.sh --resume=true               # add to same dataset in a later session
-#   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
-#   ./training/record_real.sh --display_data=true --display_mode=foxglove --display_ip=<robot ip> --display_port=8766
-#                                                         # same view in Foxglove app: ws://xlerobot.local:8766 (needs foxglove-sdk 0.25)
+#   ./training/record_real.sh --display_data=false        # without the live camera view
+#
+# Live camera view, on by default: 
+#   Foxglove app, ws://<robot ip>:8766 (only while recording runs, needs foxglove-sdk 0.25)
+#     layout: src/xlerobot_ui/config/foxglove_recording_layout.json (3 cameras)
+#   Rerun,
+#     --display_mode=rerun --display_ip=<viewer ip> for Rerun instead
+#
+#   Images sent as JPEG (--display_compressed_images): raw is ~80 MB/s, too much for Wi-Fi
 #
 # Settings (environment variables): REPO_ID, EPISODES (50), EPISODE_S (300), RESET_S (600);
 #   Timers only as limits: episodes and resets are ended by key (below)
@@ -78,4 +84,9 @@ lerobot-record \
   --dataset.fps=30 \
   --dataset.video=true \
   --dataset.push_to_hub=false \
+  --display_data=true \
+  --display_mode=foxglove \
+  --display_ip=0.0.0.0 \
+  --display_port=8766 \
+  --display_compressed_images=true \
   "$@"
