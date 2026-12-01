@@ -4,11 +4,12 @@
 #     and same features, units (degrees),
 #     and task text as the sim dataset (src/xlerobot_sim/scripts/hold_place_env.py),
 #     so real and sim demos train together.
-#   Black tray (just beyond the pad or beside it) and green pad (11 cm from table edge) on the real table same as sim layout
+#   Orange bucket (center 9 cm from table edge, on the robot's centerline)
+#     and blue tray (centered, tray edge 18 cm from table edge)
 #   Arms starting from rest pose
 #
 # Usage:
-#   ./training/record_real.sh                             # keyed episodes into local/xlerobot_hold_place_tray
+#   ./training/record_real.sh                             # keyed episodes into local/xlerobot_bucket_tray
 #   ./training/record_real.sh --resume=true               # add to same dataset in a later session
 #   ./training/record_real.sh --display_data=true         # live camera / joint view (Rerun)
 #   ./training/record_real.sh --display_data=true --display_mode=foxglove --display_ip=<robot ip> --display_port=8766
@@ -68,7 +69,7 @@ lerobot-record \
   --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
   --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
   --teleop.use_keyboard_base=false \
-  --dataset.repo_id="${REPO_ID:-local/xlerobot_hold_place_tray}" \
+  --dataset.repo_id="${REPO_ID:-local/xlerobot_bucket_tray}" \
   --dataset.no_stamp=true \
   --dataset.single_task="$TASK" \
   --dataset.num_episodes="${EPISODES:-50}" \
