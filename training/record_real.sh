@@ -2,7 +2,7 @@
 # Record real two-handed hold-and-place demos with the leader arms, as a LeRobot dataset
 #   Same robot settings as teleop_leader.sh,
 #     and same features, units (degrees),
-#     and task text as the sim dataset (src/xlerobot_sim/scripts/hold_place_env.py),
+#     and task text as sim dataset (src/xlerobot_sim/scripts/hold_bucket_env.py),
 #     so real and sim demos train together.
 #   Orange bucket (center 9 cm from table edge, on the robot's centerline)
 #     and blue tray (centered, tray edge 18 cm from table edge)
@@ -36,10 +36,13 @@
 #     --teleop.use_keyboard_base=true to drive with i/k/u/o
 set -euo pipefail
 
-# Task text read from sim (hold_place_env.py TASK), so real and sim demos always carry the same instruction
-TASK="$(sed -n 's/^TASK = "\(.*\)"$/\1/p' "$(dirname "$0")/../src/xlerobot_sim/scripts/hold_place_env.py")"
-[ -n "$TASK" ] || { echo "could not read TASK from hold_place_env.py" >&2; exit 1; }
+# Task text read from sim (hold_bucket_env.py TASK), so real and sim demos always carry same instruction
+TASK="$(sed -n 's/^TASK = "\(.*\)"$/\1/p' "$(dirname "$0")/../src/xlerobot_sim/scripts/hold_bucket_env.py")"
+[ -n "$TASK" ] || { echo "could not read TASK from hold_bucket_env.py" >&2; exit 1; }
 
+REPO_ID="${REPO_ID:-local/xlerobot_bucket_tray}"
+# Explicit dataset folder: LeRobot 0.7's --resume refuses to write without one (Jetson: HF_HOME=/data/huggingface)
+DATASET_ROOT="${HF_LEROBOT_HOME:-${HF_HOME:-$HOME/.cache/huggingface}/lerobot}/$REPO_ID"
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
 cam() { echo "$1: {type: opencv, index_or_path: $2, width: ${CAM_WIDTH}, height: ${CAM_HEIGHT}, fps: ${CAM_FPS}, fourcc: MJPG}"; }
 default_cameras="{ $(cam head /dev/cam_head), $(cam left_wrist /dev/cam_left_wrist), $(cam right_wrist /dev/cam_right_wrist) }"
@@ -75,7 +78,8 @@ lerobot-record \
   --teleop.left_arm_port="${LEADER_LEFT:-/dev/leader_left}" \
   --teleop.right_arm_port="${LEADER_RIGHT:-/dev/leader_right}" \
   --teleop.use_keyboard_base=false \
-  --dataset.repo_id="${REPO_ID:-local/xlerobot_bucket_tray}" \
+  --dataset.repo_id="$REPO_ID" \
+  --dataset.root="$DATASET_ROOT" \
   --dataset.no_stamp=true \
   --dataset.single_task="$TASK" \
   --dataset.num_episodes="${EPISODES:-50}" \
