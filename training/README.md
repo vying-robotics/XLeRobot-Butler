@@ -12,6 +12,7 @@ Datasets and checkpoints aren't in git
 | XLeRobot plugins | `xlerobot_model` and `lerobot_robot_xlerobot_2wheels` from `XLeRobot` |
 | PyTorch | 2.15.0 (CUDA 13.2) on RTX 5090; needs NVIDIA driver ≥ 580.65 (installed: 595) |
 | Video | ffmpeg from conda-forge (with `libsvtav1`), torchcodec 0.17 |
+| MolmoAct2 extras | peft 0.22, scipy 1.18 (`pip install "peft>=0.18,<1" "scipy>=1.14,<2"`: LeRobot's `molmoact2` extra minus already installed) |
 
 Conda is not initialized in `~/.bashrc` (it would put conda's Python ahead of ROS 2). Activate it per terminal:
 

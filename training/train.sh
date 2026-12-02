@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
-# Train ACT, SmolVLA or GR00T N1.7 on a LeRobot dataset with this project's settings
+# Train ACT, SmolVLA, GR00T N1.7, π0.5 or MolmoAct2 on LeRobot dataset with this project's settings
 #   ACT: batch 8, 60K steps, lr 1e-5, chunk 100
+#
 #   SmolVLA: from lerobot/smolvla_base, batch 64, 20K steps, cameras renamed to its camera1..3
-#   GR00T N1.7: bf16, batch 32, 10K steps, in the lerobot-groot env
-# Logs to trackio project xlerobot; checkpoints in $RUNS/<name>/checkpoints/
+#
+#   GR00T N1.7: bf16, batch 32, 10K steps, in lerobot-groot env
+#
+#   π0.5: from lerobot/pi05_base, VLM frozen (action expert only:
+#       full fine-tune doesn't fit 32 GB), bf16, batch 8, 8K steps, 
+#       cameras renamed to its base_0_rgb / left_wrist_0_rgb / right_wrist_0_rgb (~2.5 s/step on 5090)
+#
+#   MolmoAct2: from allenai/MolmoAct2, LoRA on VLM, bf16, batch 4, 6K steps, chunk 30, grippers normalized,
+#     prompt "bimanual so101 robotic arms" / "absolute joint pose" (~2.9 s/step on 5090; needs peft + scipy)
+#
+# Logs to trackio project xlerobot.
+# Checkpoints in $RUNS/<name>/checkpoints/
 #
 #   ./training/train.sh act local/xlerobot_bucket_tray_trimmed
 #   ./training/train.sh smolvla local/xlerobot_bucket_tray_real51_sim200 smolvla_realsim
@@ -11,8 +22,9 @@
 #
 # Settings (environment variables): RUNS (default: runs/ next to this repo), STEPS, LEROBOT_ENV, GROOT_ENV
 set -euo pipefail
-POLICY=${1:?usage: train.sh act|smolvla|groot <dataset> [name] [lerobot-train args...]}
-DATASET=${2:?usage: train.sh act|smolvla|groot <dataset> [name] [lerobot-train args...]}
+USAGE="usage: train.sh act|smolvla|groot|pi05|molmoact2 <dataset> [name] [lerobot-train args...]"
+POLICY=${1:?$USAGE}
+DATASET=${2:?$USAGE}
 NAME=${3:-${POLICY}_$(basename "$DATASET")}
 shift $(( $# < 3 ? $# : 3 ))
 RUNS=${RUNS:-$(cd "$(dirname "$0")/../.." && pwd)/runs}
@@ -20,6 +32,8 @@ LEROBOT_ENV=${LEROBOT_ENV:-$HOME/anaconda3/envs/lerobot}
 GROOT_ENV=${GROOT_ENV:-$HOME/anaconda3/envs/lerobot-groot}
 # SmolVLA expects camera1..3 (no spaces: eval_sim.sh passes the same map)
 RENAME='{"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+# π0.5 expects pretraining camera names (same three-camera layout)
+RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observation.images.left_wrist":"observation.images.left_wrist_0_rgb","observation.images.right_wrist":"observation.images.right_wrist_0_rgb"}'
 
 ENV=$LEROBOT_ENV
 case $POLICY in
@@ -28,7 +42,16 @@ case $POLICY in
     smolvla) ARGS=(--policy.path=lerobot/smolvla_base --batch_size=64 --steps="${STEPS:-20000}" --save_freq=5000 --rename_map="$RENAME") ;;
     groot)   ARGS=(--policy.type=groot --policy.dtype=bfloat16 --batch_size=32 --steps="${STEPS:-10000}" --save_freq=5000)
              ENV=$GROOT_ENV ;;
-    *) echo "unknown policy '$POLICY' (act, smolvla, groot)" >&2; exit 1 ;;
+    pi05)    ARGS=(--policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base --policy.dtype=bfloat16 --policy.gradient_checkpointing=true
+                   --policy.freeze_vision_encoder=true --policy.train_expert_only=true --batch_size=8 --steps="${STEPS:-8000}" --save_freq=2000
+                   --rename_map="$RENAME_PI05") ;;
+    molmoact2) ARGS=(--policy.type=molmoact2 --policy.checkpoint_path=allenai/MolmoAct2 --policy.action_mode=continuous
+                   --policy.train_mode_vlm=lora --policy.dtype=bfloat16 --policy.gradient_checkpointing=true
+                   --policy.chunk_size=30 --policy.n_action_steps=30 --policy.normalize_gripper=true
+                   --policy.setup_type="bimanual so101 robotic arms in molmoact2" --policy.control_mode="absolute joint pose"
+                   --policy.image_keys='["observation.images.head","observation.images.left_wrist","observation.images.right_wrist"]'
+                   --dataset.image_transforms.enable=true --batch_size=4 --steps="${STEPS:-6000}" --save_freq=2000) ;;
+    *) echo "unknown policy '$POLICY' (act, smolvla, groot, pi05, molmoact2)" >&2; exit 1 ;;
 esac
 
 mkdir -p "$RUNS"
