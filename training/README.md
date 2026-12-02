@@ -118,6 +118,23 @@ to `runs/sim_eval_summary.txt`; the policy type comes from the checkpoint:
 ./training/eval_sim.sh smolvla_real 20
 ```
 
+## Run on robot
+
+`rollout_real.sh` runs a trained policy on real robot through `lerobot-rollout`
+(episodic: one recorded episode per trial, arms back to their start pose between trials),
+with same robot settings and task text as `record_real.sh`. 
+
+Copy checkpoint's `pretrained_model` folder to the Jetson first:
+
+```bash
+./training/rollout_real.sh /data/policies/act_real_v8                     # 20 trials of 60 s -> local/rollout_act_real_v8_bucket_tray
+INFERENCE=rtc ./training/rollout_real.sh /data/policies/smolvla_real_v8   # Real-Time Chunking for slower VLAs
+```
+
+Keys: n ends a trial (and starts next one during the reset), r reruns it, q stops.
+
+Settings: `TRIALS` (20), `TRIAL_S` (60), `RESET_S` (600), `INFERENCE` (sync | rtc), `TASK_NAME`, `REPO_ID`
+
 ## Training graphs (Trackio)
 
 LeRobot logs to Trackio, a built-in TensorBoard-style dashboard. Runs with the same `--trackio.project` show up side by side.

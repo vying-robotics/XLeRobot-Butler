@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Run a trained policy on real robot for scored trials, recording each trial as a LeRobot episode
+#   Same robot settings as record_real.sh (no leader arms) and same task text,
+#     so trials can be compared and replayed like demos
+#   Between trials the arms go back to the pose they started in (rest)
+#
+# Usage:
+#   ./training/rollout_real.sh <policy folder> [lerobot-rollout args]
+#   ./training/rollout_real.sh /data/policies/act_real_v8                       # 20 trials into local/rollout_act_real_v8_bucket_tray
+#   ./training/rollout_real.sh /data/policies/act_real_v8 --resume=true         # continue in a later session
+#   INFERENCE=rtc ./training/rollout_real.sh /data/policies/smolvla_real_v8     # Real-Time Chunking for slow VLAs
+#
+#   Policy folder: checkpoint's pretrained_model folder or a folder containing it (runs/<name>/checkpoints/last/...)
+#   Policy type comes from its config.json.
+#   SmolVLA gets camera renaming used in training.
+#
+# Live camera view: Foxglove app, ws://<robot ip>:8766, layout src/xlerobot_ui/config/foxglove_recording_layout.json
+#
+# Settings (environment variables):
+#   TASK_NAME (bucket_tray), NAME (from the folder), REPO_ID, TRIALS (20),
+#   TRIAL_S (60), RESET_S (600), INFERENCE (sync | rtc), DEVICE (cuda),
+#   ports as in teleop_leader.sh (ROBOT_PORT1/2, CAMERAS, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
+#
+# Keys while running (in terminal):
+#   - n (or right arrow) = trial over (success, failure, or stuck): arms go back to start pose;
+#       during the reset: start next trial once bucket and tray are placed
+#   - r (or left arrow) = discard trial and run again (e.g. layout placed wrong)
+#   - q = stop: press it during a reset (q mid-trial or after last trial: followers go limp where they are)
+#   Score each trial on the sheet as it ends (runs/e1/)
+
+set -eo pipefail
+[ -n "${1:-}" ] || { sed -n 2,13p "$0" >&2; exit 1; }
+ARG="$1"; POLICY="$1"; shift
+[ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"
+[ -f "$POLICY/config.json" ] || POLICY="$ARG/pretrained_model"
+[ -f "$POLICY/config.json" ] || { echo "no config.json under $ARG" >&2; exit 1; }
+POLICY="$(cd "$POLICY" && pwd)"
+
+# Run name: folder above checkpoints/ (runs/<name>/checkpoints/last/pretrained_model), else the folder itself
+NAME="${NAME:-$(basename "$(echo "$POLICY" | sed 's|/checkpoints/.*||; s|/pretrained_model$||')")}"
+TYPE="$(sed -n 's/.*"type": *"\([a-z0-9_]*\)".*/\1/p' "$POLICY/config.json" | head -1)"
+
+# Task text from sim (tasks/<TASK_NAME>.py INSTRUCTION), as in record_real.sh
+TASK_NAME="${TASK_NAME:-bucket_tray}"
+TASK_FILE="$(dirname "$0")/../src/xlerobot_sim/scripts/tasks/$TASK_NAME.py"
+TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
+[ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
+
+# LeRobot requires rollout dataset names to start with rollout_
+REPO_ID="${REPO_ID:-local/rollout_${NAME}_$TASK_NAME}"
+DATASET_ROOT="${HF_LEROBOT_HOME:-${HF_HOME:-$HOME/.cache/huggingface}/lerobot}/$REPO_ID"
+
+policy_args=()
+# SmolVLA was trained with cameras renamed to its camera1..3 (train.sh)
+RENAME='{"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+[ "$TYPE" = smolvla ] && policy_args+=(--rename_map="$RENAME")
+case "${INFERENCE:-sync}" in
+  sync) ;;
+  rtc)  policy_args+=(--inference.type=rtc --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0) ;;
+  *)    echo "INFERENCE must be sync or rtc" >&2; exit 1 ;;
+esac
+
+CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
+cam() { echo "$1: {type: opencv, index_or_path: $2, width: ${CAM_WIDTH}, height: ${CAM_HEIGHT}, fps: ${CAM_FPS}, fourcc: MJPG}"; }
+default_cameras="{ $(cam head /dev/cam_head), $(cam left_wrist /dev/cam_left_wrist), $(cam right_wrist /dev/cam_right_wrist) }"
+CAMERAS="${CAMERAS:-$default_cameras}"
+
+# Workstation: LeRobot in Anaconda env `lerobot`. Jetson: LeRobot in system Python (no conda)
+if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
+  source ~/anaconda3/etc/profile.d/conda.sh
+  conda activate lerobot
+fi
+
+# Servo supply check (tools/check_voltage.py): refuses to start on weak supply (followers only: no leaders). SKIP_VOLTAGE_CHECK=1 skips it
+if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
+  python3 "$(dirname "$0")/../tools/check_voltage.py" --no-leaders || exit 1
+fi
+
+echo "policy $NAME ($TYPE, ${INFERENCE:-sync}) -> $REPO_ID: ${TRIALS:-20} trials of ${TRIAL_S:-60} s"
+lerobot-rollout \
+  --strategy.type=episodic \
+  --policy.path="$POLICY" \
+  --policy.device="${DEVICE:-cuda}" \
+  --robot.type=xlerobot_2wheels \
+  --robot.id=xlerobot \
+  --robot.use_head=false \
+  --robot.use_degrees=true \
+  --robot.port1="${ROBOT_PORT1:-/dev/xlerobot_left}" \
+  --robot.port2="${ROBOT_PORT2:-/dev/xlerobot_right}" \
+  --robot.wheel_radius=0.062 \
+  --robot.wheelbase=0.518 \
+  --robot.max_relative_target="${MAX_STEP:-15}" \
+  --robot.cameras="$CAMERAS" \
+  --dataset.repo_id="$REPO_ID" \
+  --dataset.root="$DATASET_ROOT" \
+  --dataset.no_stamp=true \
+  --dataset.single_task="$TASK" \
+  --dataset.num_episodes="${TRIALS:-20}" \
+  --dataset.episode_time_s="${TRIAL_S:-60}" \
+  --dataset.reset_time_s="${RESET_S:-600}" \
+  --dataset.fps=30 \
+  --dataset.video=true \
+  --dataset.push_to_hub=false \
+  --display_data=true \
+  --display_mode=foxglove \
+  --display_ip=0.0.0.0 \
+  --display_port=8766 \
+  --display_compressed_images=true \
+  "${policy_args[@]}" \
+  "$@"
