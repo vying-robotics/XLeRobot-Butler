@@ -7,18 +7,28 @@
 # Usage:
 #   ./training/rollout_real.sh <policy folder> [lerobot-rollout args]
 #   ./training/rollout_real.sh /data/policies/act_real_v8                       # 20 trials into local/rollout_act_real_v8_bucket_tray
-#   ./training/rollout_real.sh /data/policies/act_real_v8 --resume=true         # continue in a later session
+#   ./training/rollout_real.sh /data/policies/act_real_v8 --resume=true         # continue in later session
 #   INFERENCE=rtc ./training/rollout_real.sh /data/policies/smolvla_real_v8     # Real-Time Chunking for slow VLAs
+#   INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8   # served from workstation GPU
+#                                                                               #   (training/serve_policy.sh there first)
 #
 #   Policy folder: checkpoint's pretrained_model folder or a folder containing it (runs/<name>/checkpoints/last/...)
 #   Policy type comes from its config.json.
-#   SmolVLA gets camera renaming used in training.
+#
+#   Remote: policy folder optional (name is enough, with POLICY_TYPE);
+#     pause training on workstation during scored trials (shared GPU makes latency jitter)
+#
+#   SmolVLA and π0.5 get camera renaming used in training.
 #
 # Live camera view: Foxglove app, ws://<robot ip>:8766, layout src/xlerobot_ui/config/foxglove_recording_layout.json
 #
 # Settings (environment variables):
 #   TASK_NAME (bucket_tray), NAME (from the folder), REPO_ID, TRIALS (20),
-#   TRIAL_S (60), RESET_S (600), INFERENCE (sync | rtc), DEVICE (cuda),
+#   TRIAL_S (60), RESET_S (600), INFERENCE (sync | rtc | remote), DEVICE (cuda),
+#
+#   remote:
+#     SERVER (requires workstation hostname or IP), PORT (7447),
+#     DEPLOYMENT (xlerobot), POLICY_TYPE (when no local checkpoint),
 #   ports as in teleop_leader.sh (ROBOT_PORT1/2, CAMERAS, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
 # Keys while running (in terminal):
@@ -33,12 +43,20 @@ set -eo pipefail
 ARG="$1"; POLICY="$1"; shift
 [ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"
 [ -f "$POLICY/config.json" ] || POLICY="$ARG/pretrained_model"
-[ -f "$POLICY/config.json" ] || { echo "no config.json under $ARG" >&2; exit 1; }
-POLICY="$(cd "$POLICY" && pwd)"
+
+if [ -f "$POLICY/config.json" ]; then
+  POLICY="$(cd "$POLICY" && pwd)"
+  TYPE="$(sed -n 's/.*"type": *"\([a-z0-9_]*\)".*/\1/p' "$POLICY/config.json" | head -1)"
+elif [ "${INFERENCE:-sync}" = remote ]; then
+  # Served from workstation: no local checkpoint needed, name and type are enough
+  POLICY="$ARG"
+  TYPE="${POLICY_TYPE:?remote without a local checkpoint: set POLICY_TYPE (act, smolvla, pi05, molmoact2, groot)}"
+else
+  echo "no config.json under $ARG" >&2; exit 1
+fi
 
 # Run name: folder above checkpoints/ (runs/<name>/checkpoints/last/pretrained_model), else the folder itself
 NAME="${NAME:-$(basename "$(echo "$POLICY" | sed 's|/checkpoints/.*||; s|/pretrained_model$||')")}"
-TYPE="$(sed -n 's/.*"type": *"\([a-z0-9_]*\)".*/\1/p' "$POLICY/config.json" | head -1)"
 
 # Task text from sim (tasks/<TASK_NAME>.py INSTRUCTION), as in record_real.sh
 TASK_NAME="${TASK_NAME:-bucket_tray}"
@@ -51,13 +69,26 @@ REPO_ID="${REPO_ID:-local/rollout_${NAME}_$TASK_NAME}"
 DATASET_ROOT="${HF_LEROBOT_HOME:-${HF_HOME:-$HOME/.cache/huggingface}/lerobot}/$REPO_ID"
 
 policy_args=()
-# SmolVLA was trained with cameras renamed to its camera1..3 (train.sh)
+# SmolVLA and π0.5 were trained with cameras renamed (train.sh): camera1..3 / their pretraining names
 RENAME='{"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observation.images.left_wrist":"observation.images.left_wrist_0_rgb","observation.images.right_wrist":"observation.images.right_wrist_0_rgb"}'
+
 [ "$TYPE" = smolvla ] && policy_args+=(--rename_map="$RENAME")
+[ "$TYPE" = pi05 ] && policy_args+=(--rename_map="$RENAME_PI05")
+
+# Local checkpoint for sync/rtc; remote loads nothing here (server holds the weights)
+model_args=(--policy.path="$POLICY" --policy.device="${DEVICE:-cuda}")
 case "${INFERENCE:-sync}" in
-  sync) ;;
-  rtc)  policy_args+=(--inference.type=rtc --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0) ;;
-  *)    echo "INFERENCE must be sync or rtc" >&2; exit 1 ;;
+  sync)   ;;
+  rtc)    policy_args+=(--inference.type=rtc --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0) ;;
+  remote) model_args=()
+          # Must match server config written by training/serve_policy.sh
+          policy_args+=(--inference.type=remote
+                        --inference.endpoint="tcp/${SERVER:?INFERENCE=remote needs SERVER (workstation hostname or IP)}:${PORT:-7447}"
+                        --inference.deployment="${DEPLOYMENT:-xlerobot}" --inference.mode=chunk --inference.chunk_merge=aligned
+                        --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1)
+          echo "REMINDER: pause training on workstation during scored trials (shared GPU makes latency jitter)" ;;
+  *)      echo "INFERENCE must be sync, rtc or remote" >&2; exit 1 ;;
 esac
 
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
@@ -79,8 +110,7 @@ fi
 echo "policy $NAME ($TYPE, ${INFERENCE:-sync}) -> $REPO_ID: ${TRIALS:-20} trials of ${TRIAL_S:-60} s"
 lerobot-rollout \
   --strategy.type=episodic \
-  --policy.path="$POLICY" \
-  --policy.device="${DEVICE:-cuda}" \
+  "${model_args[@]}" \
   --robot.type=xlerobot_2wheels \
   --robot.id=xlerobot \
   --robot.use_head=false \
