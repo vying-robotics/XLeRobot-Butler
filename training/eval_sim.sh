@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Evaluate a trained policy in MuJoCo twin on a task (TASK_NAME, default bucket_tray) and append its success rate to summary file
-# Policy type is read from the checkpoint: SmolVLA gets its camera renaming, GR00T runs in the lerobot-groot env
+# Policy type is read from checkpoint: SmolVLA and pi0.5 get their camera renaming, GR00T runs in lerobot-groot env
 #
 #   ./training/eval_sim.sh act_real_v8                       # run name under $RUNS (last checkpoint)
 #   ./training/eval_sim.sh <checkpoint>/pretrained_model 20  # or a checkpoint folder; 20 episodes
@@ -23,6 +23,10 @@ else CKPT=$RUNS/$TARGET/checkpoints/last/pretrained_model; NAME=$TARGET; fi
 TYPE=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['type'])" "$CKPT/config.json")
 ENV=$LEROBOT_ENV; EXTRA=()
 [ "$TYPE" = smolvla ] && EXTRA=(--rename-map "$RENAME")
+
+# pi0.5 expects its pretraining camera names (same as train.sh and rollout_real.sh)
+RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observation.images.left_wrist":"observation.images.left_wrist_0_rgb","observation.images.right_wrist":"observation.images.right_wrist_0_rgb"}'
+[ "$TYPE" = pi05 ] && EXTRA=(--rename-map "$RENAME_PI05")
 [ "$TYPE" = groot ] && ENV=$GROOT_ENV
 
 echo "== $NAME ($TYPE): $EPISODES twin episodes ($(date '+%H:%M'))"

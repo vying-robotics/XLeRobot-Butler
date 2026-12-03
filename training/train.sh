@@ -30,9 +30,10 @@ shift $(( $# < 3 ? $# : 3 ))
 RUNS=${RUNS:-$(cd "$(dirname "$0")/../.." && pwd)/runs}
 LEROBOT_ENV=${LEROBOT_ENV:-$HOME/anaconda3/envs/lerobot}
 GROOT_ENV=${GROOT_ENV:-$HOME/anaconda3/envs/lerobot-groot}
-# SmolVLA expects camera1..3 (no spaces: eval_sim.sh passes the same map)
+
+# SmolVLA expects camera1..3 (no spaces: eval_sim.sh passes same map)
 RENAME='{"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
-# π0.5 expects pretraining camera names (same three-camera layout)
+# pi0.5 expects pretraining camera names (same three-camera layout)
 RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observation.images.left_wrist":"observation.images.left_wrist_0_rgb","observation.images.right_wrist":"observation.images.right_wrist_0_rgb"}'
 
 ENV=$LEROBOT_ENV
