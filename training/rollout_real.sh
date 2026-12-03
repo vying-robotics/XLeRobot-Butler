@@ -29,7 +29,8 @@
 #   remote:
 #     SERVER (requires workstation hostname or IP), PORT (7447),
 #     DEPLOYMENT (xlerobot), POLICY_TYPE (when no local checkpoint),
-#   ports as in teleop_leader.sh (ROBOT_PORT1/2, CAMERAS, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
+#     BLEND (off; e.g. 10: blend chunk seams over 10 steps, for pi0.5 / MolmoAct2 / GR00T), BLEND_WEIGHT (0.5),
+#     ports as in teleop_leader.sh (ROBOT_PORT1/2, CAMERAS, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
 # Keys while running (in terminal):
 #   - n (or right arrow) = trial over (success, failure, or stuck): arms go back to start pose;
@@ -87,6 +88,16 @@ case "${INFERENCE:-sync}" in
                         --inference.endpoint="tcp/${SERVER:?INFERENCE=remote needs SERVER (workstation hostname or IP)}:${PORT:-7447}"
                         --inference.deployment="${DEPLOYMENT:-xlerobot}" --inference.mode=chunk --inference.chunk_merge=aligned
                         --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1)
+          # BLEND=<steps>: average each new chunk into queued one over its first <steps> steps
+          #   (arm joints only, grippers and base take new chunk)
+          # Smooths chunk seams of sampled (flow-matching) policies such as pi0.5
+          if [ -n "${BLEND:-}" ]; then
+            arm_joints="[$(for s in left right; do for j in shoulder_pan shoulder_lift elbow_flex wrist_flex wrist_roll; do
+              printf '%s_arm_%s.pos,' "$s" "$j"; done; done | sed 's/,$//')]"
+            policy_args+=(--inference.blend_steps="$BLEND" --inference.blend_weight="${BLEND_WEIGHT:-0.5}"
+                          --inference.blend_components="$arm_joints")
+            echo "blending chunk seams: $BLEND steps, weight ${BLEND_WEIGHT:-0.5} (arm joints)"
+          fi
           echo "REMINDER: pause training on workstation during scored trials (shared GPU makes latency jitter)" ;;
   *)      echo "INFERENCE must be sync, rtc or remote" >&2; exit 1 ;;
 esac
