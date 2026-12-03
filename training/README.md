@@ -91,7 +91,7 @@ variables of `teleop_leader.sh`. Dataset goes to LeRobot's cache (`$HF_HOME/lero
 
 ## Train a policy
 
-`train.sh` runs `lerobot-train` with this project's settings per policy (ACT, SmolVLA with its camera renaming, GR00T N1.7 in `lerobot-groot` env), logging to trackio project `xlerobot`.
+`train.sh` runs `lerobot-train` with this project's settings per policy (ACT, SmolVLA and π0.5 with their camera renaming, GR00T N1.7 in `lerobot-groot` env, MolmoAct2 with LoRA), logging to trackio project `xlerobot`
 
 Checkpoints go to `runs/<name>/checkpoints/` next to this repo (`RUNS` to change):
 
@@ -99,6 +99,8 @@ Checkpoints go to `runs/<name>/checkpoints/` next to this repo (`RUNS` to change
 ./training/train.sh act local/xlerobot_bucket_tray_trimmed act_real   # name defaults to <policy>_<dataset>
 ./training/train.sh smolvla local/xlerobot_bucket_tray_trimmed smolvla_real
 STEPS=5000 ./training/train.sh groot local/xlerobot_bucket_tray_trimmed groot_quick --batch_size=16   # extra args to lerobot-train
+./training/train.sh pi05 local/xlerobot_bucket_tray_trimmed pi05_real             # VLM frozen, action expert only (fits 32 GB)
+./training/train.sh molmoact2 local/xlerobot_bucket_tray_trimmed molmoact2_real   # LoRA
 ```
 
 Before training on real demos, trim the idle time at rest (`trim_idle.py`: keeps 1 s before the arms first move, 2 s after
@@ -134,7 +136,18 @@ INFERENCE=rtc ./training/rollout_real.sh /data/policies/smolvla_real_v8   # Real
 
 Keys: n ends a trial (and starts next one during the reset), r reruns it, q stops.
 
-Settings: `TRIALS` (20), `TRIAL_S` (60), `RESET_S` (600), `INFERENCE` (sync | rtc), `TASK_NAME`, `REPO_ID`
+Settings: `TRIALS` (20), `TRIAL_S` (60), `RESET_S` (600), `INFERENCE` (sync | rtc | remote), `TASK_NAME`, `REPO_ID`
+
+### Served from the workstation GPU
+
+Policies too large or slow for Jetson (π0.5, MolmoAct2, GR00T N1.7) run on the workstation through LeRobot's remote inference (`lerobot-policy-server`, Zenoh). `serve_policy.sh` writes server config for the checkpoint's policy type (camera names, 14-value state and action) and listens on all interfaces, port 7447 (trusted LAN only: no authentication)
+
+Robot's XLeRobot driver needs command hold (fork branch `bimanual-fixes`), and Jetson needs `eclipse-zenoh` and `msgpack`
+
+```bash
+./training/serve_policy.sh ../runs/pi05_real_v8                                                 # workstation
+INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8   # Jetson
+```
 
 ## Training graphs (Trackio)
 
