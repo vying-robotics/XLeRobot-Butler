@@ -13,6 +13,8 @@
 #
 # Settings (environment variables):
 #   SERVER_IP (0.0.0.0: all interfaces; trusted LAN only, no authentication), PORT (7447), DEPLOYMENT (xlerobot),
+#   RTC (1 for SmolVLA and π0.5, else 0): also offer guided Real-Time Chunking (rollout_real.sh RTC=1),
+#     same settings as local RTC (execution horizon 10, guidance weight 10)
 #   LEROBOT_ENV, GROOT_ENV, RUNS
 #
 # Training on same GPU makes inference latency jitter: pause training while running scored trials
@@ -41,9 +43,12 @@ case $TYPE in
     *)       CAMS="head left_wrist right_wrist" ;;
 esac
 
-"$ENV/bin/python" - "$CONFIG" "$CKPT" "$CAMS" "${SERVER_IP:-0.0.0.0}" "${PORT:-7447}" "${DEPLOYMENT:-xlerobot}" <<'EOF'
+# Guided RTC: new chunk continues queued one (smooth seams for sampled policies). No retraining needed
+case $TYPE in smolvla|pi05) RTC=${RTC:-1} ;; *) RTC=${RTC:-0} ;; esac
+
+"$ENV/bin/python" - "$CONFIG" "$CKPT" "$CAMS" "${SERVER_IP:-0.0.0.0}" "${PORT:-7447}" "${DEPLOYMENT:-xlerobot}" "$RTC" <<'EOF'
 import sys
-config, ckpt, cams, ip, port, deployment = sys.argv[1:]
+config, ckpt, cams, ip, port, deployment, rtc = sys.argv[1:]
 
 joints = [f"{side}_arm_{j}.pos" for side in ("left", "right")
           for j in ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")]
@@ -51,8 +56,13 @@ names = joints + ["x.vel", "theta.vel"]
 semantics = "xlerobot-2wheels-degrees-gripper-percent-basevel-v1"
 
 lines = [f"deployment: {deployment}", "model:", f"  repo_or_path: {ckpt}", "  revision: null", "  device: cuda",
-         "execution:", "  supported_modes: [chunk]", "  action_fps: 30.0", "  action_deadline_s: 5.0",
-         "  idle_timeout_s: 10.0", "  warmup_calls: 2", "language:", "  enabled: false", "zenoh:", "  mode: peer",
+         "execution:", f"  supported_modes: [{'chunk, rtc_guided' if rtc == '1' else 'chunk'}]", "  action_fps: 30.0",
+         "  action_deadline_s: 5.0",
+         "  idle_timeout_s: 10.0", "  warmup_calls: 2"]
+
+if rtc == "1":
+    lines += ["  rtc:", "    enabled: true", "    mode: guided", "    execution_horizon: 10", "    max_guidance_weight: 10.0"]
+lines += ["language:", "  enabled: false", "zenoh:", "  mode: peer",
          f"  listen_endpoints: [tcp/{ip}:{port}]", f"semantics: {semantics}", "robot_type: xlerobot_2wheels", "features:",
          "  - name: observation.state", "    shape: [14]", "    dtype: float32", f"    names: [{', '.join(names)}]",
          f"    semantics: {semantics}"]
@@ -66,6 +76,6 @@ lines += ["action_feature:", "  name: action", "  shape: [14]", "  dtype: float3
 open(config, "w").write("\n".join(lines) + "\n")
 EOF
 
-echo "== serving $NAME ($TYPE) on tcp/${SERVER_IP:-0.0.0.0}:${PORT:-7447}, deployment ${DEPLOYMENT:-xlerobot} (config $CONFIG)"
+echo "== serving $NAME ($TYPE) on tcp/${SERVER_IP:-0.0.0.0}:${PORT:-7447}, deployment ${DEPLOYMENT:-xlerobot}, RTC $RTC (config $CONFIG)"
 echo "   Pause training while running scored trials: shared GPU makes latency jitter"
 exec "$ENV/bin/lerobot-policy-server" --config_path="$CONFIG" "$@"

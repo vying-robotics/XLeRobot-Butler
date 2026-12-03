@@ -29,7 +29,8 @@
 #   remote:
 #     SERVER (requires workstation hostname or IP), PORT (7447),
 #     DEPLOYMENT (xlerobot), POLICY_TYPE (when no local checkpoint),
-#     BLEND (off; e.g. 10: blend chunk seams over 10 steps, for pi0.5 / MolmoAct2 / GR00T), BLEND_WEIGHT (0.5),
+#     RTC (0; 1: guided Real-Time Chunking on server, smooth seams for SmolVLA / pi0.5),
+#     BLEND (off; e.g. 10: blend chunk seams over 10 steps, without RTC), BLEND_WEIGHT (0.5),
 #     ports as in teleop_leader.sh (ROBOT_PORT1/2, CAMERAS, CAM_WIDTH/HEIGHT/FPS), MAX_STEP (15)
 #
 # Keys while running (in terminal):
@@ -86,8 +87,17 @@ case "${INFERENCE:-sync}" in
           # Must match server config written by training/serve_policy.sh
           policy_args+=(--inference.type=remote
                         --inference.endpoint="tcp/${SERVER:?INFERENCE=remote needs SERVER (workstation hostname or IP)}:${PORT:-7447}"
-                        --inference.deployment="${DEPLOYMENT:-xlerobot}" --inference.mode=chunk --inference.chunk_merge=aligned
+                        --inference.deployment="${DEPLOYMENT:-xlerobot}"
                         --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1)
+          # RTC=1: server generates each chunk as continuation of queued one (no blending needed)
+          if [ "${RTC:-0}" = 1 ]; then
+            policy_args+=(--inference.mode=rtc_guided --inference.chunk_merge=append)
+            [ -n "${BLEND:-}" ] && echo "BLEND ignored with RTC=1"
+            BLEND=
+            echo "guided Real-Time Chunking on server"
+          else
+            policy_args+=(--inference.mode=chunk --inference.chunk_merge=aligned)
+          fi
           # BLEND=<steps>: average each new chunk into queued one over its first <steps> steps
           #   (arm joints only, grippers and base take new chunk)
           # Smooths chunk seams of sampled (flow-matching) policies such as pi0.5
