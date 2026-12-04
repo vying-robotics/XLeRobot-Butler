@@ -14,8 +14,8 @@ skill_runner:
       - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
       - --task=Lift bucket with both hands and place it in the blue tray
       - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
-      - --dataset.repo_id=local/flywheel_smolvla_butler_v1
-      - --dataset.root=/data/huggingface/lerobot/local/flywheel_smolvla_butler_v1   # Jetson data drive, as record_real.sh
+      - --dataset.repo_id=local/rollout_flywheel_smolvla_butler_v1   # LeRobot requires rollout_ for rollout datasets
+      - --dataset.root=/data/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1   # Jetson data drive, as record_real.sh
       - --dataset.single_task=Lift bucket with both hands and place it in the blue tray
       - --dataset.fps=30
       - --dataset.push_to_hub=false
