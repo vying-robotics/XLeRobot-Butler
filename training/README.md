@@ -111,6 +111,12 @@ python training/trim_idle.py local/xlerobot_bucket_tray local/xlerobot_bucket_tr
 ./training/merge_datasets.sh local/bucket_real_sim local/xlerobot_bucket_tray_trimmed local/xlerobot_sim_bucket_tray_v8
 ```
 
+Skill-runner recordings (data flywheel: `rollout_flywheel_...` datasets with `runs.csv`, labelled live with `skill_trials`) become a training dataset with `harvest_runs.py`: it adds LeRobot's per-frame `next.success` / `next.done` / `next.reward` on each episode's last frame, keeps human-verified successes (`--accept-auto` also keeps runner-labelled ones, `--labels-only` keeps all), re-encodes sessions with another video codec, merges, and writes `harvest_report.csv`. Inputs are never modified:
+
+```bash
+python training/harvest_runs.py /data/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1* --out local/harvest_butler_v1
+```
+
 ## Evaluate in the twin
 
 `eval_sim.sh` runs a trained policy in the MuJoCo twin (`src/xlerobot_sim`, bucket into tray) and appends its success rate
