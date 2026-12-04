@@ -1,0 +1,57 @@
+# Skill runner (xlerobot_policy/skill_runner.py, docs/skill_runner.md)
+#   session: one policy, kept warm; flags as for lerobot-rollout (training/rollout_real.sh)
+#     Skills switch by task text, which must be one the policy was trained on
+#   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
+skill_runner:
+  session:
+    policy: smolvla_butler_v1
+    args:
+      - --robot.type=xlerobot_ros
+      # cameras as in training/rollout_real.sh (udev names, MJPG)
+      - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
+      - --policy.path=/data/policies/smolvla_butler_v1
+      # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
+      - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+      - --task=Lift bucket with both hands and place it in the blue tray
+      - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
+      - --dataset.repo_id=local/flywheel_smolvla_butler_v1
+      - --dataset.single_task=Lift bucket with both hands and place it in the blue tray
+      - --dataset.fps=30
+      - --dataset.push_to_hub=false
+      - --interactive=true
+      - --fps=30
+  defaults:
+    timeout_s: 60.0
+    min_run_s: 5.0          # ignore stillness before this (reach starts slowly)
+    still_window_s: 2.0     # arms within still_deg for this long = skill finished (demos end at rest)
+    still_deg: 1.0
+    require_docked: true
+  skills:
+    place_bucket:
+      task: Lift bucket with both hands and place it in the blue tray
+      timeout_s: 45.0       # demos 18.5 s (large tray), 22.4 s (small tray) mean
+      done_check: Is the orange bucket standing upright inside the blue tray? Answer yes or no.
+    tidy_orange_pen:
+      task: Put the orange pen in the cup
+      timeout_s: 55.0       # tidy demos 26.1 s mean
+      done_check: Is the orange pen inside the cup? Answer yes or no.
+    tidy_purple_pen:
+      task: Put the purple pen in the cup
+      timeout_s: 55.0
+      done_check: Is the purple pen inside the cup? Answer yes or no.
+    tidy_pink_pen:
+      task: Put the pink pen in the cup
+      timeout_s: 55.0
+      done_check: Is the pink pen inside the cup? Answer yes or no.
+    tidy_spoon:
+      task: Put the spoon in the cup
+      timeout_s: 55.0
+      done_check: Is the spoon inside the cup? Answer yes or no.
+    tidy_fork:
+      task: Put the fork in the cup
+      timeout_s: 55.0
+      done_check: Is the fork inside the cup? Answer yes or no.
+    tidy_screwdriver:
+      task: Put the screwdriver in the bucket
+      timeout_s: 55.0
+      done_check: Is the screwdriver inside the orange bucket? Answer yes or no.
