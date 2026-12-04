@@ -9,12 +9,13 @@ skill_runner:
       - --robot.type=xlerobot_ros
       # cameras as in training/rollout_real.sh (udev names, MJPG)
       - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-      - --policy.path=/data/policies/smolvla_butler_v1
+      - --policy.path=/data/policies/smolvla_butler_v1/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
       # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
       - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
       - --task=Lift bucket with both hands and place it in the blue tray
       - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
       - --dataset.repo_id=local/flywheel_smolvla_butler_v1
+      - --dataset.root=/data/huggingface/lerobot/local/flywheel_smolvla_butler_v1   # Jetson data drive, as record_real.sh
       - --dataset.single_task=Lift bucket with both hands and place it in the blue tray
       - --dataset.fps=30
       - --dataset.push_to_hub=false
