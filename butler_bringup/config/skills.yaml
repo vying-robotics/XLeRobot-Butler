@@ -15,9 +15,9 @@ skill_runner:
       - --task=Lift bucket with both hands and place it in the blue tray
       - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
       - --dataset.repo_id=local/rollout_flywheel_smolvla_butler_v1   # LeRobot requires rollout_ for rollout datasets
-      - --dataset.root=/data/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1   # Jetson data drive, as record_real.sh
       - --dataset.single_task=Lift bucket with both hands and place it in the blue tray
       - --dataset.fps=30
+      - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
       - --dataset.push_to_hub=false
       - --interactive=true
       - --fps=30
@@ -27,10 +27,11 @@ skill_runner:
     still_window_s: 2.0     # arms within still_deg for this long = skill finished (demos end at rest)
     still_deg: 1.0
     require_docked: true
+    reset_timeout_s: 60.0   # return to rest after run
   skills:
     place_bucket:
       task: Lift bucket with both hands and place it in the blue tray
-      timeout_s: 45.0       # demos 18.5 s (large tray), 22.4 s (small tray) mean
+      timeout_s: 90.0       # demos 18.5 s (large tray), 22.4 s (small tray) mean
       done_check: Is the orange bucket standing upright inside the blue tray? Answer yes or no.
     tidy_orange_pen:
       task: Put the orange pen in the cup
