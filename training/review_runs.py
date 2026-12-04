@@ -1,0 +1,151 @@
+"""Bulk review of skill-runner recordings in FiftyOne: watch every camera, tag outcomes, write them back to runs.csv.
+
+Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
+    one sample per episode, video referenced in place.
+    Each episode gets its runs.csv row as fields (skill, outcome, outcome_source, detail, session) and as tags:
+        its outcome (succeeded / failed / discarded) plus "auto" when only the runner judged it.
+
+    P=~/anaconda3/envs/fiftyone/bin/python  # FiftyOne's own env (MongoDB: docker start fiftyone-mongo, done here)
+    $P training/review_runs.py load ~/.cache/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1*
+    $P training/review_runs.py app          # http://localhost:5151 in a browser; Ctrl-C here when done
+    $P training/review_runs.py save         # tags -> runs.csv (outcome_source human), then harvest_runs.py
+
+In app: filter by tag (e.g. "auto"), play an episode, then on its tags set exactly one verdict tag 
+(succeeded, failed or discarded) and optionally failure-mode tags (no_grasp, tipped, tray_shifted, ...).
+"auto" can stay, save ignores it. Save rewrites a row when verdict differs from runs.csv, the row was auto,
+or failure-mode tags changed. Runner's earlier verdict stays in the detail.
+
+Review workstation copies (rsync from Jetson first): save writes runs.csv where it loaded dataset from,
+so that copy becomes the reference for harvest_runs.py and training.
+"""
+import argparse
+import csv
+import subprocess
+from pathlib import Path
+
+import fiftyone as fo
+import fiftyone.types as fot
+
+NAME = "flywheel_review"
+VERDICTS = ("succeeded", "failed", "discarded")
+MARKERS = ("auto", "unlabelled")
+
+
+def ensure_db() -> None:
+    """Start the local MongoDB container if it isn't running (fiftyone-mongo, localhost only)."""
+    running = subprocess.run(["docker", "inspect", "-f", "{{.State.Running}}", "fiftyone-mongo"],
+                             capture_output=True, text=True, check=False).stdout.strip()   # not found: "" -> start
+    if running != "true":
+        subprocess.run(["docker", "start", "fiftyone-mongo"], check=True, capture_output=True)
+
+
+def read_runs(root: Path) -> tuple[list[dict], list[str]]:
+    with open(root / "runs.csv", newline="") as f:
+        reader = csv.DictReader(f)
+        return list(reader), list(reader.fieldnames or [])
+
+
+def failure_tags(tags: list[str]) -> list[str]:
+    return sorted(t for t in tags if t not in VERDICTS and t not in MARKERS)
+
+
+def split_detail(row: dict) -> tuple[str, list[str], str]:
+    """(note, failure-mode tags, runner part) of a runs.csv detail.
+
+    Auto rows hold runner's own detail.
+    Human rows read "note; tags: a, b | runner: ..." (label_run writes "note | runner: ...").
+    """
+    detail = row["detail"]
+    if row.get("outcome_source") != "human":
+        return "", [], f"runner: {row['outcome']}" + (f" ({detail})" if detail else "")
+    head, sep, runner = detail.partition(" | runner: ")
+    if not sep and head.startswith("runner: "):
+        head, runner = "", head[len("runner: "):]
+    note, _, tags = head.partition("tags: ")
+    return note.rstrip("; ").strip(), [t for t in tags.split(", ") if t], f"runner: {runner}" if runner else ""
+
+
+def load(paths: list[Path], name: str) -> None:
+    dataset = fo.load_dataset(name) if fo.dataset_exists(name) else fo.Dataset(name, persistent=True)
+    loaded = set(dataset.distinct("session")) if "session" in dataset.get_field_schema() else set()
+    for root in (p.resolve() for p in paths):
+        if root.name in loaded:
+            print(f"{root.name}: already loaded, skipped")
+            continue
+        if not (root / "runs.csv").exists():
+            print(f"{root.name}: no runs.csv, skipped")
+            continue
+        rows, _ = read_runs(root)
+        runs = {int(r["episode"]): r for r in rows if r["episode"].lstrip("-").isdigit() and int(r["episode"]) >= 0}
+        ids = dataset.add_dir(dataset_dir=str(root), dataset_type=fot.LeRobotDataset)
+        for sample in dataset.select(ids):
+            run = runs.get(sample.episode_index)
+            sample["session"], sample["source_root"] = root.name, str(root)
+            if run is None:
+                sample["outcome"], sample.tags = "", ["unlabelled"]
+            else:
+                sample["skill"], sample["outcome"] = run["skill"], run["outcome"]
+                sample["outcome_source"], sample["detail"] = run.get("outcome_source", ""), run["detail"]
+                sample.tags = [run["outcome"]] + (["auto"] if run.get("outcome_source") != "human" else [])
+            sample.save()
+        print(f"{root.name}: {len(ids)} episodes ({sum(1 for e in runs if e < len(ids))} with runs.csv rows)")
+    print(f"{name}: {len(dataset)} episodes; tag counts {dataset.count_sample_tags()}")
+
+
+def save(name: str) -> None:
+    dataset = fo.load_dataset(name)
+    changed, conflicts = 0, []
+    for root_str in dataset.distinct("source_root"):
+        root = Path(root_str)
+        rows, fields = read_runs(root)
+        by_episode = {int(r["episode"]): r for r in rows if r["episode"].lstrip("-").isdigit() and int(r["episode"]) >= 0}
+        dirty = False
+        for sample in dataset.match(fo.ViewField("source_root") == root_str):
+            verdict = [t for t in sample.tags if t in VERDICTS]
+            modes = failure_tags(sample.tags)
+            row = by_episode.get(sample.episode_index)
+            if row is None:
+                continue
+            if len(verdict) != 1:
+                conflicts.append(f"{root.name} episode {sample.episode_index}: tags {sample.tags}")
+                continue
+            note, old_modes, runner = split_detail(row)
+            if verdict[0] == row["outcome"] and row.get("outcome_source") == "human" and sorted(old_modes) == modes:
+                continue
+            head = "; ".join(p for p in (note, f"tags: {', '.join(modes)}" if modes else "") if p)
+            row.update(outcome=verdict[0], outcome_source="human",
+                       detail=" | ".join(p for p in (head, runner) if p))
+            dirty, changed = True, changed + 1
+        if dirty:
+            with open(root / "runs.csv", "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerows(rows)
+    print(f"{changed} runs.csv rows updated")
+    for c in conflicts:
+        print(f"skipped (needs exactly one of {', '.join(VERDICTS)}): {c}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p_load = sub.add_parser("load", help="add skill-runner datasets (folders with runs.csv) to the review dataset")
+    p_load.add_argument("datasets", nargs="+", type=Path)
+    sub.add_parser("app", help="open the review app on http://localhost:5151")
+    sub.add_parser("save", help="write verdict and failure-mode tags back to runs.csv")
+    for p in sub.choices.values():
+        p.add_argument("--name", default=NAME, help=f"FiftyOne dataset name (default {NAME})")
+    args = parser.parse_args()
+    ensure_db()
+    if args.cmd == "load":
+        load(args.datasets, args.name)
+    elif args.cmd == "app":
+        session = fo.launch_app(fo.load_dataset(args.name), address="127.0.0.1", port=5151)
+        print("review app: http://localhost:5151 (Ctrl-C to close)")
+        session.wait(-1)
+    else:
+        save(args.name)
+
+
+if __name__ == "__main__":
+    main()

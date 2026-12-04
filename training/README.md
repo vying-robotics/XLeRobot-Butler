@@ -117,6 +117,15 @@ Skill-runner recordings (data flywheel: `rollout_flywheel_...` datasets with `ru
 python training/harvest_runs.py /data/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1* --out local/harvest_butler_v1
 ```
 
+Runs whose outcome is unsure (outcome_source `auto`, or a second look wanted) get a bulk review in FiftyOne first (`review_runs.py`, FiftyOne's own LeRobot v3 support: one sample per episode, all cameras). Copy datasets to the workstation, then with FiftyOne's env and its MongoDB container (`fiftyone-mongo`, started by script):
+
+```bash
+P=~/anaconda3/envs/fiftyone/bin/python
+$P training/review_runs.py load ~/.cache/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1*
+$P training/review_runs.py app     # http://localhost:5151: filter by tag, play, set one verdict tag + failure-mode tags
+$P training/review_runs.py save    # tags -> runs.csv (outcome_source human), then harvest_runs.py
+```
+
 ## Evaluate in the twin
 
 `eval_sim.sh` runs a trained policy in the MuJoCo twin (`src/xlerobot_sim`, bucket into tray) and appends its success rate
