@@ -24,8 +24,10 @@ skill_runner:
   defaults:
     timeout_s: 60.0
     min_run_s: 5.0          # ignore stillness before this (reach starts slowly)
-    still_window_s: 2.0     # arms within still_deg for this long = skill finished (demos end at rest)
-    still_deg: 1.0
+    rest_deg: 5.0           # done = every arm joint within rest_deg of run's start (rest) pose ...
+    still_deg: 3.0          # ... and moving less than still_deg ...
+    still_window_s: 2.0     # ... over still_window_s (demos end at rest, policy keeps correcting by 1-3 deg)
+    stall_s: 8.0            # stalled = moving less than still_deg for stall_s while away from rest (hovering after miss)
     require_docked: true
     reset_timeout_s: 60.0   # return to rest after run
   skills:
