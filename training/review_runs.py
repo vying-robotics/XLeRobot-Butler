@@ -4,7 +4,8 @@ Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
     one sample per episode, video referenced in place.
     Each episode gets its runs.csv row as fields (skill, outcome, outcome_source, detail, session) and as tags:
         its outcome (succeeded / failed / discarded) plus "auto" when only the runner judged it.
-
+        start_time and run (e.g. "13:26 place_bucket") name an episode unambiguously.
+        
     P=~/anaconda3/envs/fiftyone/bin/python  # FiftyOne's own env (MongoDB: docker start fiftyone-mongo, done here)
     $P training/review_runs.py load ~/.cache/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1*
     $P training/review_runs.py app          # http://localhost:5151 in a browser; Ctrl-C here when done
@@ -21,6 +22,7 @@ so that copy becomes the reference for harvest_runs.py and training.
 import argparse
 import csv
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import fiftyone as fo
@@ -65,18 +67,34 @@ def split_detail(row: dict) -> tuple[str, list[str], str]:
     return note.rstrip("; ").strip(), [t for t in tags.split(", ") if t], f"runner: {runner}" if runner else ""
 
 
+def local_time(utc: str) -> str:
+    """runs.csv time as local time."""
+    return datetime.strptime(utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def name_runs(dataset, root: Path, runs: dict[int, dict]) -> None:
+    """Set start_time and run on a session's episodes from runs.csv; tags untouched."""
+    for sample in dataset.match(fo.ViewField("session") == root.name):
+        run = runs.get(sample.episode_index)
+        if run is not None:
+            sample["start_time"] = local_time(run["time"])
+            sample["run"] = f"{sample['start_time'][-5:]} {run['skill']}"
+            sample.save()
+
+
 def load(paths: list[Path], name: str) -> None:
     dataset = fo.load_dataset(name) if fo.dataset_exists(name) else fo.Dataset(name, persistent=True)
     loaded = set(dataset.distinct("session")) if "session" in dataset.get_field_schema() else set()
     for root in (p.resolve() for p in paths):
-        if root.name in loaded:
-            print(f"{root.name}: already loaded, skipped")
-            continue
         if not (root / "runs.csv").exists():
             print(f"{root.name}: no runs.csv, skipped")
             continue
         rows, _ = read_runs(root)
         runs = {int(r["episode"]): r for r in rows if r["episode"].lstrip("-").isdigit() and int(r["episode"]) >= 0}
+        if root.name in loaded:
+            name_runs(dataset, root, runs)
+            print(f"{root.name}: already loaded, start_time and run refreshed")
+            continue
         ids = dataset.add_dir(dataset_dir=str(root), dataset_type=fot.LeRobotDataset)
         for sample in dataset.select(ids):
             run = runs.get(sample.episode_index)
@@ -88,6 +106,7 @@ def load(paths: list[Path], name: str) -> None:
                 sample["outcome_source"], sample["detail"] = run.get("outcome_source", ""), run["detail"]
                 sample.tags = [run["outcome"]] + (["auto"] if run.get("outcome_source") != "human" else [])
             sample.save()
+        name_runs(dataset, root, runs)
         print(f"{root.name}: {len(ids)} episodes ({sum(1 for e in runs if e < len(ids))} with runs.csv rows)")
     print(f"{name}: {len(dataset)} episodes; tag counts {dataset.count_sample_tags()}")
 
