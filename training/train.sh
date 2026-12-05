@@ -19,8 +19,11 @@
 #   ./training/train.sh act local/xlerobot_bucket_tray_trimmed
 #   ./training/train.sh smolvla local/xlerobot_bucket_tray_real51_sim200 smolvla_realsim
 #   STEPS=5000 ./training/train.sh groot local/my_dataset groot_quick --batch_size=16   # extra args go to lerobot-train
+#   AUGMENT=1 ./training/train.sh smolvla local/xlerobot_tidy_trimmed smolvla_tidy_v2   # with image augmentation
 #
-# Settings (environment variables): RUNS (default: runs/ next to this repo), STEPS, LEROBOT_ENV, GROOT_ENV
+# Settings (environment variables): RUNS (default: runs/ next to this repo), STEPS, LEROBOT_ENV, GROOT_ENV, AUGMENT=1:
+#   LeRobot's image augmentation (random brightness, contrast, saturation, hue, sharpness, small shifts / rotations)
+#   for any policy
 set -euo pipefail
 USAGE="usage: train.sh act|smolvla|groot|pi05|molmoact2 <dataset> [name] [lerobot-train args...]"
 POLICY=${1:?$USAGE}
@@ -54,6 +57,7 @@ case $POLICY in
                    --dataset.image_transforms.enable=true --batch_size=4 --steps="${STEPS:-6000}" --save_freq=2000) ;;
     *) echo "unknown policy '$POLICY' (act, smolvla, groot, pi05, molmoact2)" >&2; exit 1 ;;
 esac
+[ "${AUGMENT:-0}" = 1 ] && [ "$POLICY" != molmoact2 ] && ARGS+=(--dataset.image_transforms.enable=true)
 
 mkdir -p "$RUNS"
 echo "== $NAME: $POLICY on $DATASET -> $RUNS/$NAME ($(date '+%H:%M'))"
