@@ -13,6 +13,7 @@ Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
             3. "left arm" / "right arm" the arm field
             4. snake_case misc entries become failure-mode tags
             5. The rest stays in the note field
+    no_close added: unsuccessful run whhose gripper command never drops
         
     P=~/anaconda3/envs/fiftyone/bin/python  # FiftyOne's own env (MongoDB: docker start fiftyone-mongo, done here)
     $P training/review_runs.py load ~/.cache/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1*
@@ -29,6 +30,8 @@ so that copy becomes the reference for harvest_runs.py and training.
 """
 import argparse
 import csv
+import glob
+import json
 import re
 import subprocess
 from datetime import UTC, datetime
@@ -36,6 +39,8 @@ from pathlib import Path
 
 import fiftyone as fo
 import fiftyone.types as fot
+import numpy as np
+import pandas as pd
 
 NAME = "flywheel_review"
 VERDICTS = ("succeeded", "failed", "discarded")
@@ -43,6 +48,8 @@ MARKERS = ("auto", "unlabelled")
 SIDES = {"L": "left", "C": "center", "R": "right"}
 TAG = re.compile(r"[a-z]+(_[a-z]+)+")         # failure mode entry, e.g. no_grasp
 ARM = re.compile(r"(left|right|both) arms?")
+# Gripper close: command falls >= DROP within WINDOW_S from >= DROP (relative: gripper opens to ~15-28, closes to ~0-2)
+DROP, WINDOW_S, REFRACTORY_S = 6.0, 0.5, 1.0
 
 
 def ensure_db() -> None:
@@ -98,6 +105,41 @@ def local_time(utc: str) -> str:
     return datetime.strptime(utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
 
 
+def gripper_closes(root: Path) -> dict[int, int]:
+    """Episode index -> number of gripper closes in its commands (either arm), from dataset's parquet files."""
+    info = json.loads((root / "meta/info.json").read_text())
+    grip = [i for i, n in enumerate(info["features"]["action"]["names"]) if "gripper" in n]
+    w, gap = max(1, int(WINDOW_S * info["fps"])), int(REFRACTORY_S * info["fps"])
+    files = sorted(glob.glob(str(root / "data/*/*.parquet")))
+    
+    if not files:
+        return {}
+    df = pd.concat(pd.read_parquet(f, columns=["episode_index", "action"]) for f in files)
+    closes = {}
+
+    for ep, g in df.groupby("episode_index"):
+        act, n = np.stack(g["action"].to_numpy()), 0
+        for k in grip:
+            last = -gap
+            for i in range(w, len(act)):
+                start = act[i - w:i, k].max()
+                if start >= DROP and start - act[i, k] >= DROP and act[i - 1, k] > act[i, k] and i - last >= gap:
+                    n, last = n + 1, i
+        closes[int(ep)] = n
+    return closes
+
+
+def tag_no_close(dataset, root: Path) -> list[str]:
+    """Add no_close to unsuccessful runs whose gripper never closed, never removes tags."""
+    closes, tagged = gripper_closes(root), []
+    for sample in dataset.match(fo.ViewField("session") == root.name):
+        if closes.get(sample.episode_index) == 0 and "succeeded" not in sample.tags and "no_close" not in sample.tags:
+            sample.tags = sample.tags + ["no_close"]
+            sample.save()
+            tagged.append(sample["run"] or str(sample.episode_index))
+    return tagged
+
+
 def name_runs(dataset, root: Path, runs: dict[int, dict]) -> None:
     """Set start_time, run, side, orientation, arm, and note on a session's episodes from runs.csv. Tags untouched."""
     for sample in dataset.match(fo.ViewField("session") == root.name):
@@ -121,7 +163,9 @@ def load(paths: list[Path], name: str) -> None:
         runs = {int(r["episode"]): r for r in rows if r["episode"].lstrip("-").isdigit() and int(r["episode"]) >= 0}
         if root.name in loaded:
             name_runs(dataset, root, runs)
-            print(f"{root.name}: already loaded, start_time, run, side, orientation, arm, and note refreshed")
+            tagged = tag_no_close(dataset, root)
+            print(f"{root.name}: already loaded, start_time, run, side, orientation, arm, and note refreshed"
+                  + (f"; no_close added: {', '.join(tagged)}" if tagged else ""))
             continue
         ids = dataset.add_dir(dataset_dir=str(root), dataset_type=fot.LeRobotDataset)
         for sample in dataset.select(ids):
@@ -136,7 +180,10 @@ def load(paths: list[Path], name: str) -> None:
                                + split_detail(run)[1])
             sample.save()
         name_runs(dataset, root, runs)
+        tagged = tag_no_close(dataset, root)
         print(f"{root.name}: {len(ids)} episodes ({sum(1 for e in runs if e < len(ids))} with runs.csv rows)")
+        if tagged:
+            print(f"  no_close added: {', '.join(tagged)}")
     print(f"{name}: {len(dataset)} episodes; tag counts {dataset.count_sample_tags()}")
 
 
