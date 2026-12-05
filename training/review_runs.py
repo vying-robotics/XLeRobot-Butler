@@ -5,10 +5,18 @@ Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
     Each episode gets its runs.csv row as fields (skill, outcome, outcome_source, detail, session) and as tags:
         its outcome (succeeded / failed / discarded) plus "auto" when only the runner judged it.
         start_time and run (e.g. "13:26 place_bucket") name an episode unambiguously.
+
+    Trial notes are read as comma-separated entries: position, orientation, arm, then misc
+        ("L, diag, left arm, no_grasp, cup_shifted"):
+            1. L / C / R is the side field
+            2. Entry after it the orientation field
+            3. "left arm" / "right arm" the arm field
+            4. snake_case misc entries become failure-mode tags
+            5. The rest stays in the note field
         
     P=~/anaconda3/envs/fiftyone/bin/python  # FiftyOne's own env (MongoDB: docker start fiftyone-mongo, done here)
     $P training/review_runs.py load ~/.cache/huggingface/lerobot/local/rollout_flywheel_smolvla_butler_v1*
-    $P training/review_runs.py app          # http://localhost:5151 in a browser; Ctrl-C here when done
+    $P training/review_runs.py app          # http://localhost:5151 in a browser
     $P training/review_runs.py save         # tags -> runs.csv (outcome_source human), then harvest_runs.py
 
 In app: filter by tag (e.g. "auto"), play an episode, then on its tags set exactly one verdict tag 
@@ -21,6 +29,7 @@ so that copy becomes the reference for harvest_runs.py and training.
 """
 import argparse
 import csv
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,6 +40,9 @@ import fiftyone.types as fot
 NAME = "flywheel_review"
 VERDICTS = ("succeeded", "failed", "discarded")
 MARKERS = ("auto", "unlabelled")
+SIDES = {"L": "left", "C": "center", "R": "right"}
+TAG = re.compile(r"[a-z]+(_[a-z]+)+")         # failure mode entry, e.g. no_grasp
+ARM = re.compile(r"(left|right|both) arms?")
 
 
 def ensure_db() -> None:
@@ -64,7 +76,21 @@ def split_detail(row: dict) -> tuple[str, list[str], str]:
     if not sep and head.startswith("runner: "):
         head, runner = "", head[len("runner: "):]
     note, _, tags = head.partition("tags: ")
-    return note.rstrip("; ").strip(), [t for t in tags.split(", ") if t], f"runner: {runner}" if runner else ""
+    entries = [e.strip() for e in note.rstrip("; ").split(",") if e.strip()]
+    note_tags = [e for e in entries if TAG.fullmatch(e)]   # snake_case note entries count as tags
+    note = ", ".join(e for e in entries if not TAG.fullmatch(e))
+    modes = list(dict.fromkeys([t for t in tags.split(", ") if t] + note_tags))
+    return note, modes, f"runner: {runner}" if runner else ""
+
+
+def placement(note: str) -> dict:
+    """side, orientation, arm and remaining note from note's entries (position, orientation, arm, misc)."""
+    entries = [e.strip() for e in note.split(",") if e.strip()]
+    side = SIDES.get(entries[0], "") if entries else ""
+    orientation = entries[1] if side and len(entries) > 1 and not ARM.fullmatch(entries[1]) else ""
+    arm = next((e for e in entries if ARM.fullmatch(e)), "")
+    rest = [e for e in entries[(1 if side else 0) + (1 if orientation else 0):] if e != arm]
+    return {"side": side, "orientation": orientation, "arm": arm, "note": ", ".join(rest)}
 
 
 def local_time(utc: str) -> str:
@@ -73,12 +99,14 @@ def local_time(utc: str) -> str:
 
 
 def name_runs(dataset, root: Path, runs: dict[int, dict]) -> None:
-    """Set start_time and run on a session's episodes from runs.csv; tags untouched."""
+    """Set start_time, run, side, orientation, arm, and note on a session's episodes from runs.csv. Tags untouched."""
     for sample in dataset.match(fo.ViewField("session") == root.name):
         run = runs.get(sample.episode_index)
         if run is not None:
             sample["start_time"] = local_time(run["time"])
             sample["run"] = f"{sample['start_time'][-5:]} {run['skill']}"
+            for key, value in placement(split_detail(run)[0]).items():
+                sample[key] = value
             sample.save()
 
 
@@ -93,7 +121,7 @@ def load(paths: list[Path], name: str) -> None:
         runs = {int(r["episode"]): r for r in rows if r["episode"].lstrip("-").isdigit() and int(r["episode"]) >= 0}
         if root.name in loaded:
             name_runs(dataset, root, runs)
-            print(f"{root.name}: already loaded, start_time and run refreshed")
+            print(f"{root.name}: already loaded, start_time, run, side, orientation, arm, and note refreshed")
             continue
         ids = dataset.add_dir(dataset_dir=str(root), dataset_type=fot.LeRobotDataset)
         for sample in dataset.select(ids):
@@ -104,7 +132,8 @@ def load(paths: list[Path], name: str) -> None:
             else:
                 sample["skill"], sample["outcome"] = run["skill"], run["outcome"]
                 sample["outcome_source"], sample["detail"] = run.get("outcome_source", ""), run["detail"]
-                sample.tags = [run["outcome"]] + (["auto"] if run.get("outcome_source") != "human" else [])
+                sample.tags = ([run["outcome"]] + (["auto"] if run.get("outcome_source") != "human" else [])
+                               + split_detail(run)[1])
             sample.save()
         name_runs(dataset, root, runs)
         print(f"{root.name}: {len(ids)} episodes ({sum(1 for e in runs if e < len(ids))} with runs.csv rows)")
