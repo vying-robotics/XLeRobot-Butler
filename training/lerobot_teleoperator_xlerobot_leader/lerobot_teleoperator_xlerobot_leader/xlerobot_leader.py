@@ -18,6 +18,8 @@ class XLerobotLeader(Teleoperator):
     Leader joint `shoulder_pan.pos` on the right arm becomes `right_arm_shoulder_pan.pos`,
     Keyboard adds `x.vel` (m/s)  and `theta.vel` (deg/s) for the differential-drive base
     (always present, 0 without keyboard: datasets need the same action keys either way)
+    Actuated for LeRobot's DAgger handover (feedback_features, send_feedback, enable/disable_torque):
+        on pause leaders are driven to the followers' last target, then go limp for the correction
     """
 
     config_class = XLerobotLeaderConfig
@@ -52,7 +54,7 @@ class XLerobotLeader(Teleoperator):
 
     @cached_property
     def feedback_features(self) -> dict[str, type]:
-        return {}
+        return {k: v for k, v in self.action_features.items() if k.endswith(".pos")}
 
     @property
     def is_connected(self) -> bool:
@@ -111,8 +113,27 @@ class XLerobotLeader(Teleoperator):
         action.update(self._base_action())  # zeros when the keyboard base is off
         return action
 
+    def _arms(self, values: dict[str, Any]) -> list[tuple[SOLeader, dict[str, Any]]]:
+        """Split robot-style keys per leader arm (`left_arm_elbow_flex.pos` -> left arm `elbow_flex.pos`), base keys dropped."""
+        return [(arm, {k.removeprefix(prefix): v for k, v in values.items() if k.startswith(prefix)})
+                for arm, prefix in ((self.left_arm, "left_arm_"), (self.right_arm, "right_arm_"))]
+
     def send_feedback(self, feedback: dict[str, Any]) -> None:
-        pass  # leader arms are moved by hand; no force feedback
+        """Drive leader joints to target positions (same units as actions), needs enable_torque() first."""
+        for arm, goals in self._arms(feedback):
+            if goals:
+                arm.send_feedback(goals)
+
+    def enable_torque(self) -> None:
+        """Hold leaders where they are: goal = present position before torque on (a stale goal would jerk arm)."""
+        for arm in (self.left_arm, self.right_arm):
+            arm.bus.sync_write("Goal_Position", arm.bus.sync_read("Present_Position"))
+            arm.enable_torque()
+
+    def disable_torque(self) -> None:
+        """Leaders go limp for hand guiding (they sag if let go: hold them or return them to rest first)."""
+        for arm in (self.left_arm, self.right_arm):
+            arm.disable_torque()
 
     def disconnect(self) -> None:
         self.left_arm.disconnect()

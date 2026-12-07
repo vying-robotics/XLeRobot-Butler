@@ -166,6 +166,20 @@ Robot's XLeRobot driver needs command hold (fork branch `bimanual-fixes`), and J
 INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8   # Jetson
 ```
 
+### Evaluation Corrections (DAgger)
+
+`dagger_real.sh` runs a policy with LeRobot's DAgger strategy: take over with leader arms just before it fails, and each correction is saved as its own episode (frames flagged `intervention=True`) for retraining with demos. On pause leaders are driven to the followers' pose (leader plugin's `send_feedback`), so takeover doesn't jump.
+
+```bash
+TASK="Put the orange pen in the cup" ./training/dagger_real.sh /data/policies/smolvla_butler_v2   # -> local/rollout_dagger_smolvla_butler_v2_orange_pen
+```
+
+Keys (terminal):
+- **space** pauses policy (leaders move to the followers in ~2 s, hands clear)
+- **tab** starts and ends a correction (leaders limp, then holding)
+- **space** resumes (leaders limp: set them on their rests first)
+- **ESC** stops
+
 ## Training graphs (Trackio)
 
 LeRobot logs to Trackio, a built-in TensorBoard-style dashboard. Runs with the same `--trackio.project` show up side by side.
