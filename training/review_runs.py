@@ -7,7 +7,7 @@ Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
         start_time and run (e.g. "13:26 place_bucket") name an episode unambiguously.
 
     Trial notes are read as comma-separated entries: position, orientation, arm, then misc
-        ("L, diag, left arm, no_grasp, cup_shifted"):
+        ("L, diag, left arm, no_grasp, shifted_container"):
             1. L / C / R is the side field
             2. Entry after it the orientation field
             3. "left arm" / "right arm" the arm field
@@ -21,7 +21,7 @@ Uses FiftyOne's own LeRobotDataset v3 support (fiftyone.types.LeRobotDataset):
     $P training/review_runs.py save         # tags -> runs.csv (outcome_source human), then harvest_runs.py
 
 In app: filter by tag (e.g. "auto"), play an episode, then on its tags set exactly one verdict tag 
-(succeeded, failed or discarded) and optionally failure-mode tags (no_grasp, tipped, tray_shifted, ...).
+(succeeded, failed or discarded) and optionally failure-mode tags (no_grasp, tilted_item, shifted_container, ...).
 "auto" can stay, save ignores it. Save rewrites a row when verdict differs from runs.csv, the row was auto,
 or failure-mode tags changed. Runner's earlier verdict stays in the detail.
 

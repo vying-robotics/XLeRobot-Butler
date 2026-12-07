@@ -126,7 +126,7 @@ $P training/review_runs.py app     # http://localhost:5151: filter by tag, play,
 $P training/review_runs.py save    # tags -> runs.csv (outcome_source human), then harvest_runs.py
 ```
 
-Trial notes (`skill_trials`) follow position, orientation, arm, misc: `L, diag, left arm, no_grasp, cup_shifted`. `load` turns them into `side`, `orientation`, and `arm` fields (filter in app's sidebar) and snake_case misc entries into failure-mode tags. Other words stay in `note`. `save` writes tags back as `note; tags: ...`.
+Trial notes (`skill_trials`) follow position, orientation, arm, misc: `L, diag, left arm, no_grasp, shifted_container`. `load` turns them into `side`, `orientation`, and `arm` fields (filter in app's sidebar) and snake_case misc entries into failure-mode tags. Other words stay in `note`. `save` writes tags back as `note; tags: ...`.
 
 ## Evaluate in the twin
 
