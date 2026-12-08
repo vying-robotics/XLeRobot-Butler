@@ -1,4 +1,4 @@
-"""This robot's UI: xlerobot_ui's ui.launch.py (Foxglove bridge, navigation skills) with its places and dock
+"""This robot's UI: xlerobot_ui's ui.launch.py (Foxglove bridge, navigation skills) with its places and dock.
 
     ros2 launch butler_bringup ui.launch.py
 """

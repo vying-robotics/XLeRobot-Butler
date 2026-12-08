@@ -13,6 +13,9 @@
   <exec_depend>xlerobot_navigation</exec_depend>
   <exec_depend>xlerobot_ui</exec_depend>
 
+  <test_depend>ament_cmake_flake8</test_depend>
+  <test_depend>ament_cmake_pep257</test_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>

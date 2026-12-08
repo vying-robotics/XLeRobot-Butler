@@ -1,4 +1,4 @@
-"""This robot's docking: xlerobot_navigation's docking.launch.py with its tag-to-dock calibration and dock pose
+"""This robot's docking: xlerobot_navigation's docking.launch.py with its tag-to-dock calibration and dock pose.
 
     ros2 launch butler_bringup docking.launch.py
 """

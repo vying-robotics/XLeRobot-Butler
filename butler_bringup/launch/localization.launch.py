@@ -1,4 +1,4 @@
-"""This robot's localization: xlerobot_navigation's localization.launch.py with its map and docked AMCL start
+"""This robot's localization: xlerobot_navigation's localization.launch.py with its map and docked AMCL start.
 
     ros2 launch butler_bringup localization.launch.py                          # maps/home.yaml, AMCL starts docked
     ros2 launch butler_bringup localization.launch.py hardware:=ros2_control   # other arguments pass through
