@@ -41,6 +41,7 @@
 #   Score each trial on the sheet as it ends (runs/e1/)
 
 set -eo pipefail
+source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
 [ -n "${1:-}" ] || { sed -n 2,13p "$0" >&2; exit 1; }
 ARG="$1"; POLICY="$1"; shift
 [ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"
@@ -123,9 +124,9 @@ if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
   conda activate lerobot
 fi
 
-# Servo supply check (tools/check_voltage.py): refuses to start on weak supply (followers only: no leaders). SKIP_VOLTAGE_CHECK=1 skips it
+# Servo supply check (xlerobot-tools servo/check_voltage.py): refuses to start on weak supply (followers only: no leaders). SKIP_VOLTAGE_CHECK=1 skips it
 if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
-  python3 "$(dirname "$0")/../tools/check_voltage.py" --no-leaders || exit 1
+  python3 "$(tools_script servo/check_voltage.py)" --no-leaders || exit 1
 fi
 
 echo "policy $NAME ($TYPE, ${INFERENCE:-sync}) -> $REPO_ID: ${TRIALS:-20} trials of ${TRIAL_S:-60} s"

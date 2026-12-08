@@ -36,6 +36,7 @@
 #   Base keyboard is off (docked, its n/m speed keys clash with n above):
 #     --teleop.use_keyboard_base=true to drive with i/k/u/o
 set -euo pipefail
+source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
 
 # Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction
 TASK_NAME="${TASK_NAME:-bucket_tray}"
@@ -59,9 +60,9 @@ if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
   conda activate lerobot
 fi
 
-# Servo supply check (tools/check_voltage.py): refuses to start on a weak / wrong supply. SKIP_VOLTAGE_CHECK=1 skips it
+# Servo supply check (xlerobot-tools servo/check_voltage.py): refuses to start on a weak / wrong supply. SKIP_VOLTAGE_CHECK=1 skips it
 if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
-  python3 "$(dirname "$0")/../tools/check_voltage.py" || exit 1
+  python3 "$(tools_script servo/check_voltage.py)" || exit 1
 fi
 
 lerobot-record \

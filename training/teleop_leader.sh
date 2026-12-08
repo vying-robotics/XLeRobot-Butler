@@ -11,6 +11,7 @@
 # Over ssh (no desktop), add
 #   --teleop.use_keyboard_base=false (the base keys need execution on Jetson's own desktop)
 set -euo pipefail
+source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
 
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"
 cam() { echo "$1: {type: opencv, index_or_path: $2, width: ${CAM_WIDTH}, height: ${CAM_HEIGHT}, fps: ${CAM_FPS}, fourcc: MJPG}"; }
@@ -25,9 +26,9 @@ if [ -f ~/anaconda3/etc/profile.d/conda.sh ]; then
   conda activate lerobot
 fi
 
-# Servo supply check (tools/check_voltage.py): refuses to start on a weak / wrong supply. SKIP_VOLTAGE_CHECK=1 skips it
+# Servo supply check (xlerobot-tools servo/check_voltage.py): refuses to start on a weak / wrong supply. SKIP_VOLTAGE_CHECK=1 skips it
 if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
-  python3 "$(dirname "$0")/../tools/check_voltage.py" || exit 1
+  python3 "$(tools_script servo/check_voltage.py)" || exit 1
 fi
 
 lerobot-teleoperate \

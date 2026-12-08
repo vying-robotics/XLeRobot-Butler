@@ -1,0 +1,28 @@
+# butler_bringup: robot profile of a bimanual butler XLeRobot
+
+**These are a particular robot's values:** its servo boards' serial numbers, its servos' calibration, its apartment map, places and dock. The platform (`xlerobot-ros2`) ships generic defaults; this package fills them in and wraps its launches.
+
+| Path | What it is | On another robot |
+| --- | --- | --- |
+| `udev/99-xlerobot.rules` | Stable device names: servo boards by USB serial, cameras by their port on the camera hub | Start from the platform's `hardware/udev/99-xlerobot.rules.template` with your serials |
+| `calibration/xlerobot.json` | LeRobot calibration for all 16 servos (arms, wheels, head) | **Don't copy it.** Run `lerobot-calibrate` (and `calibrate_head.py` from xlerobot-tools for the head) |
+| `calibration/xlerobot_leader_left.json`, `_right.json` | LeRobot calibration of the two SO-101 leader arms (`so101_leader`, ids `xlerobot_leader_left` / `_right`); LeRobot reads them from `teleoperators/so_leader/` | **Don't copy them.** Run `lerobot-calibrate --teleop.type=so101_leader` |
+| `maps/home.yaml`, `home.pgm` | The environment map (slam_toolbox, `xlerobot_navigation` mapping.launch.py) | Map your own |
+| `config/places.yaml` | Named places and dock for the navigation skills (map frame) | Your places |
+| `config/docking.yaml` | Tag-to-dock calibration of this tag mount and dock pose on the map, on top of the platform's docking config | Measure yours |
+| `config/amcl_start.yaml` | AMCL starts docked | Your start pose |
+| `config/skills.yaml` | Skill runner: policy session and skills (`ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=...`) | Your policies |
+
+**The twin offsets depend on the calibration:** `xlerobot_hardware/config/twin_bridge.yaml` (platform) was measured with
+this calibration. After any recalibration, remeasure them with `read_joints.py` (xlerobot-tools)
+
+## Launches (wrap xlerobot_navigation / xlerobot_ui with this robot's files)
+
+```bash
+ros2 launch butler_bringup localization.launch.py   # map, docked AMCL start (other arguments pass)
+ros2 launch xlerobot_navigation pathplanner.launch.py
+ros2 launch butler_bringup docking.launch.py        # tag-to-dock calibration, dock pose
+ros2 launch butler_bringup ui.launch.py             # Foxglove bridge, navigation skills with these places
+```
+
+Install steps and details: platform's `docs/hardware.md`, sections "udev rules" and "LeRobot calibration"

@@ -23,6 +23,7 @@
 # Live camera view: Foxglove app, ws://<robot ip>:8766, layout src/xlerobot_ui/config/foxglove_recording_layout.json
 
 set -eo pipefail
+source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
 [ -n "${1:-}" ] && [ -n "${TASK:-}" ] || { sed -n 2,13p "$0" >&2; exit 1; }
 ARG="$1"; POLICY="$1"; shift
 [ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"
@@ -57,7 +58,7 @@ fi
 
 # Servo supply check on followers and leaders (leaders are driven here). SKIP_VOLTAGE_CHECK=1 skips it
 if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
-  python3 "$(dirname "$0")/../tools/check_voltage.py" || exit 1
+  python3 "$(tools_script servo/check_voltage.py)" || exit 1
 fi
 
 echo "DAgger: policy $NAME ($TYPE) on \"$TASK\" -> $REPO_ID, up to ${EPISODES:-20} corrections"

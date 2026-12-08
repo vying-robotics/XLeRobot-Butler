@@ -1,0 +1,8 @@
+# This robot's AMCL start, on top of xlerobot_navigation/config/amcl.yaml (localization.launch.py amcl_params):
+#   docked at workbench (config/docking.yaml), where robot normally starts, so AMCL starts localized.
+#   From anywhere else, publish /initialpose (Foxglove 3D panel pose estimate, or RViz "2D Pose Estimate")
+#   The map origin (mapping start) faces away from workbench: starting docked with origin default flips the scan 180 deg
+amcl:
+  ros__parameters:
+    set_initial_pose: true
+    initial_pose: {x: -0.318, y: -0.013, z: 0.0, yaw: 3.0924}

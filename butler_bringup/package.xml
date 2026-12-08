@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>butler_bringup</name>
+  <version>0.0.0</version>
+  <description>Robot profile of the bimanual butler XLeRobot: calibration, udev rules, map, places, dock, skills, and launch wrappers</description>
+  <maintainer email="vincent@vincenty.ing">Vincent Ying</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>xlerobot_navigation</exec_depend>
+  <exec_depend>xlerobot_ui</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
