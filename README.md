@@ -39,6 +39,7 @@ source install/setup.bash
 
 ```bash
 ros2 launch xlerobot_navigation robot.launch.py         # driver, twist_mux, odometry (hardware:=ros2_control for the plugin)
+ros2 launch xlerobot_navigation lidar.launch.py         # /scan: needed to drive (safety layer 1 stops base without it)
 ros2 launch butler_bringup localization.launch.py       # this map, docked AMCL start
 ros2 launch xlerobot_navigation pathplanner.launch.py
 ros2 launch butler_bringup docking.launch.py            # this dock

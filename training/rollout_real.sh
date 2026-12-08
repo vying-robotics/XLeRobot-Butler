@@ -25,6 +25,8 @@
 # Settings (environment variables):
 #   TASK_NAME (bucket_tray), NAME (from the folder), REPO_ID, TRIALS (20),
 #   TRIAL_S (60), RESET_S (600), INFERENCE (sync | rtc | remote), DEVICE (cuda),
+#   rtc: RTC_HORIZON (10: guided overlap with previous chunk), RTC_GUIDANCE (10.0: max guidance weight),
+#     RTC_QUEUE (30: request a new chunk when this many actions are left; turnaround must stay below it)
 #
 #   remote:
 #     SERVER (requires workstation hostname or IP), PORT (7447),
@@ -83,7 +85,8 @@ RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observa
 model_args=(--policy.path="$POLICY" --policy.device="${DEVICE:-cuda}")
 case "${INFERENCE:-sync}" in
   sync)   ;;
-  rtc)    policy_args+=(--inference.type=rtc --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0) ;;
+  rtc)    policy_args+=(--inference.type=rtc --inference.rtc.execution_horizon="${RTC_HORIZON:-10}"
+                        --inference.rtc.max_guidance_weight="${RTC_GUIDANCE:-10.0}" --inference.queue_threshold="${RTC_QUEUE:-30}") ;;
   remote) model_args=()
           # Must match server config written by training/serve_policy.sh
           policy_args+=(--inference.type=remote
