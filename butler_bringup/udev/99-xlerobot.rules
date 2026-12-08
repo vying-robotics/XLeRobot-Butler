@@ -31,9 +31,3 @@ SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MO
 #   Also installed as /etc/udev/rules.d/99-respeaker.rules on Jetson
 #   User must be in plugdev
 SUBSYSTEM=="usb", ATTRS{idVendor}=="2886", MODE="0660", GROUP="plugdev"
-
-# Xbox Series controller (wired 045e:0b12, or Bluetooth):
-#   ROS joy / game_controller_node read /dev/input/event*, which is otherwise only accessible from desktop session (not over SSH)
-#   id/vendor is the input device's own attribute, so this matches both USB and Bluetooth
-#   User must be in plugdev
-SUBSYSTEM=="input", KERNEL=="event*|js*", ATTRS{id/vendor}=="045e", MODE="0660", GROUP="plugdev"
