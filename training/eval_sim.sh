@@ -12,6 +12,8 @@ set -euo pipefail
 TARGET=${1:?usage: eval_sim.sh <run name | pretrained_model folder> [episodes]}
 EPISODES=${2:-100}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
+source "$(dirname "$0")/_tools.sh"   # sim_package: finds xlerobot_sim
+SIM=$(sim_package)
 RUNS=${RUNS:-$(cd "$REPO/.." && pwd)/runs}
 SUMMARY=${SUMMARY:-$RUNS/sim_eval_summary.txt}
 LEROBOT_ENV=${LEROBOT_ENV:-$HOME/anaconda3/envs/lerobot}
@@ -31,6 +33,6 @@ RENAME_PI05='{"observation.images.head":"observation.images.base_0_rgb","observa
 
 echo "== $NAME ($TYPE): $EPISODES twin episodes ($(date '+%H:%M'))"
 LOG=$RUNS/${NAME}_eval_$(date +%Y%m%d_%H%M%S).log   # timestamped: never overwrites an earlier evaluation
-(cd "$REPO/src/xlerobot_sim" && MUJOCO_GL=egl "$ENV/bin/python" scripts/eval_policy.py --task "${TASK_NAME:-bucket_tray}" --policy "$CKPT" \
+(cd "$SIM" && MUJOCO_GL=egl "$ENV/bin/python" scripts/eval_policy.py --task "${TASK_NAME:-bucket_tray}" --policy "$CKPT" \
     --episodes "$EPISODES" --seconds "${SECONDS_PER_EPISODE:-40}" --seed "${SEED:-1000}" "${EXTRA[@]}" > "$LOG" 2>&1)
 echo "$NAME: twin $(grep 'success rate' "$LOG")" | tee -a "$SUMMARY"

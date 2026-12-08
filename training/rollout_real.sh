@@ -20,7 +20,7 @@
 #
 #   SmolVLA and π0.5 get camera renaming used in training.
 #
-# Live camera view: Foxglove app, ws://<robot ip>:8766, layout src/xlerobot_ui/config/foxglove_recording_layout.json
+# Live camera view: Foxglove app, ws://<robot ip>:8766, layout xlerobot_ui/config/foxglove_recording_layout.json (xlerobot-ros2)
 #
 # Settings (environment variables):
 #   TASK_NAME (bucket_tray), NAME (from the folder), REPO_ID, TRIALS (20),
@@ -41,7 +41,7 @@
 #   Score each trial on the sheet as it ends (runs/e1/)
 
 set -eo pipefail
-source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
+source "$(dirname "$0")/_tools.sh"   # tools_script, sim_package: find xlerobot-tools, xlerobot_sim
 [ -n "${1:-}" ] || { sed -n 2,13p "$0" >&2; exit 1; }
 ARG="$1"; POLICY="$1"; shift
 [ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"
@@ -63,7 +63,7 @@ NAME="${NAME:-$(basename "$(echo "$POLICY" | sed 's|/checkpoints/.*||; s|/pretra
 
 # Task text from sim (tasks/<TASK_NAME>.py INSTRUCTION), as in record_real.sh
 TASK_NAME="${TASK_NAME:-bucket_tray}"
-TASK_FILE="$(dirname "$0")/../src/xlerobot_sim/scripts/tasks/$TASK_NAME.py"
+TASK_FILE="$(sim_package)/scripts/tasks/$TASK_NAME.py" || exit 1
 TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
 [ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
 

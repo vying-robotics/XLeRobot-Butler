@@ -70,11 +70,11 @@ Notes:
 
 ## Record real demonstrations
 
-`record_real.sh` records two-handed bucket-into-tray demos with leader arms through `lerobot-record`, with same robot settings as `teleop_leader.sh` and same features, units, and task text as sim dataset (`INSTRUCTION` in `src/xlerobot_sim/scripts/tasks/<task>.py`), so real and sim demos train together. 
+`record_real.sh` records two-handed bucket-into-tray demos with leader arms through `lerobot-record`, with same robot settings as `teleop_leader.sh` and same features, units, and task text as sim dataset (`INSTRUCTION` in xlerobot-sim's `xlerobot_sim/scripts/tasks/<task>.py`), so real and sim demos train together.
 
 `TASK_NAME` picks task (default `bucket_tray`; dataset `local/xlerobot_<task>`)
 
-Bucket center 9 cm from table edge, blue tray's lip 18 cm out, both arms at rest. A live camera view streams to Foxglove (`ws://<robot ip>:8766`, layout `src/xlerobot_ui/config/foxglove_recording_layout.json`) while it runs
+Bucket center 9 cm from table edge, blue tray's lip 18 cm out, both arms at rest. A live camera view streams to Foxglove (`ws://<robot ip>:8766`, layout `xlerobot_ui/config/foxglove_recording_layout.json` in xlerobot-ros2) while it runs
 
 ```bash
 ./training/record_real.sh                  # into local/xlerobot_bucket_tray
@@ -130,8 +130,7 @@ Trial notes (`skill_trials`) follow position, orientation, arm, misc: `L, diag, 
 
 ## Evaluate in the twin
 
-`eval_sim.sh` runs a trained policy in the MuJoCo twin (`src/xlerobot_sim`, bucket into tray) and appends its success rate
-to `runs/sim_eval_summary.txt`; the policy type comes from the checkpoint:
+`eval_sim.sh` runs a trained policy the MuJoCo twin (xlerobot-sim, bucket into tray) and appends its success rate to `runs/sim_eval_summary.txt`; policy type comes from the checkpoint:
 
 ```bash
 ./training/eval_sim.sh act_real            # 100 new layouts, 40 s each (SECONDS_PER_EPISODE), seed 1000 (SEED)

@@ -1,0 +1,15 @@
+# vcstool: the butler workspace's other repos, cloned next to this one in src/ (see README.md)
+#   cd <workspace>/src && vcs import . < xlerobot-butler/butler.repos
+repositories:
+  xlerobot-ros2:
+    type: git
+    url: git@gitlab.com:vying/xlerobot-ros2.git
+    version: main
+  xlerobot-sim:
+    type: git
+    url: git@gitlab.com:vying/xlerobot-sim.git
+    version: main
+  xlerobot-tools:
+    type: git
+    url: git@gitlab.com:vying/xlerobot-tools.git
+    version: main

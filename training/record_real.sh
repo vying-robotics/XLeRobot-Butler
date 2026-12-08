@@ -2,7 +2,7 @@
 # Record real two-handed hold-and-place demos with the leader arms, as a LeRobot dataset
 #   Same robot settings as teleop_leader.sh,
 #     and same features, units (degrees),
-#     and task text as sim dataset (src/xlerobot_sim/scripts/tasks/<TASK_NAME>.py INSTRUCTION),
+#     and task text as sim dataset (xlerobot_sim's scripts/tasks/<TASK_NAME>.py INSTRUCTION),
 #     so real and sim demos train together.
 #   Orange bucket (center 9 cm from table edge, on the robot's centerline)
 #     and blue tray (centered, tray edge 18 cm from table edge)
@@ -16,7 +16,7 @@
 #
 # Live camera view, on by default: 
 #   Foxglove app, ws://<robot ip>:8766 (only while recording runs, needs foxglove-sdk 0.25)
-#     layout: src/xlerobot_ui/config/foxglove_recording_layout.json (3 cameras)
+#     layout: xlerobot_ui/config/foxglove_recording_layout.json in xlerobot-ros2 (3 cameras)
 #   Rerun,
 #     --display_mode=rerun --display_ip=<viewer ip> for Rerun instead
 #
@@ -36,11 +36,11 @@
 #   Base keyboard is off (docked, its n/m speed keys clash with n above):
 #     --teleop.use_keyboard_base=true to drive with i/k/u/o
 set -euo pipefail
-source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
+source "$(dirname "$0")/_tools.sh"   # tools_script, sim_package: find xlerobot-tools, xlerobot_sim
 
 # Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction
 TASK_NAME="${TASK_NAME:-bucket_tray}"
-TASK_FILE="$(dirname "$0")/../src/xlerobot_sim/scripts/tasks/$TASK_NAME.py"
+TASK_FILE="$(sim_package)/scripts/tasks/$TASK_NAME.py" || exit 1
 TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
 [ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
 

@@ -20,7 +20,7 @@
 #   TASK (required: instruction the policy was trained with), NAME (from folder), REPO_ID,
 #   EPISODES (20 corrections), DEVICE (cuda), MAX_STEP (15),
 #   ports as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS, CAM_WIDTH/HEIGHT/FPS)
-# Live camera view: Foxglove app, ws://<robot ip>:8766, layout src/xlerobot_ui/config/foxglove_recording_layout.json
+# Live camera view: Foxglove app, ws://<robot ip>:8766, layout xlerobot_ui/config/foxglove_recording_layout.json (xlerobot-ros2)
 
 set -eo pipefail
 source "$(dirname "$0")/_tools.sh"   # tools_script: finds xlerobot-tools
