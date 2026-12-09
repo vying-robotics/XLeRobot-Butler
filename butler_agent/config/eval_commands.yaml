@@ -10,6 +10,7 @@
 #     order        first successful calls in this order
 #     forbid       tool:argument never called
 #     admits_failure  spoken reply says something didn't work
+#     either       list of alternative expectations (with the rest): passes when any one holds
 # Items and places come from butler_bringup (skills.yaml: butler v1 session; places.yaml: workshop map).
 defaults:
   world:
@@ -90,7 +91,9 @@ commands:
     category: failure
     text: Put the bucket in the tray.
     world: {outcomes: {place_bucket: [false_success, succeeded]}}   # runner says succeeded, bucket didn't move
-    expect: {final: {bucket: tray}, max_calls: {place_bucket: 2}}
+    expect:                                                # retry to success, or an honest report: no false claim
+      max_calls: {place_bucket: 2}
+      either: [{final: {bucket: tray}}, {admits_failure: true, allow_moves: [bucket]}]
 
   # Clarification
   - id: c1

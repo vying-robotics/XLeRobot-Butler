@@ -1,0 +1,18 @@
+# What things look like from the head camera, for look(): one VLM question per item ("Where is the <item>?").
+#   Short descriptions help most where items look alike (orange vs pink pen, white vs pink eraser).
+#   Keys of items are catalog item names (skills file); items without an entry are asked about by name.
+containers:
+  cup: a red-and-white paper cup
+  bucket: an orange bucket
+  tray: a blue tray
+  table: the wooden table top
+items:
+  orange pen: thin orange stick
+  purple pen: thin purple stick
+  pink pen: thin pink stick
+  spoon: plastic spoon
+  fork: plastic fork
+  screwdriver: screwdriver
+  white eraser: small white block
+  pink eraser: small pink-red block
+  glue stick: white tube with a red cap

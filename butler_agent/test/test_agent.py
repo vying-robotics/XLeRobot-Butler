@@ -54,7 +54,7 @@ def test_catalog_prefers_one_arm_tidy() -> None:
         "handover_glue_stick": {"task": "Hand the glue stick to the right arm and put it in the cup"},
         "tidy_glue_stick": {"task": "Put the glue stick in the cup"},
         "handover_spoon": {"task": "Hand the spoon to the right arm and put it in the cup"}})
-    
+
     assert cat.items["glue stick"].skill == "tidy_glue_stick"
     assert cat.items["spoon"].skill == "handover_spoon" and cat.items["spoon"].container == "cup"
     assert cat.bucket_skill is None
@@ -83,7 +83,9 @@ def test_world_scripted_outcomes() -> None:
               replies=["the purple one"])
     assert w.call("put_away", {"item": "spoon"}).startswith("timeout") and w.items["spoon"] == "table"
     assert w.call("put_away", {"item": "spoon"}).startswith("succeeded") and w.items["spoon"] == "cup"
-    assert w.call("place_bucket", {}).startswith("succeeded") and w.bucket == "table"  # runner's verdict was wrong
+    result = w.call("place_bucket", {})                                                # runner says succeeded ...
+    assert result.startswith("failed") and "still sees the bucket on the table" in result  # ... camera overrules
+    assert w.bucket == "table"
     assert w.call("ask_user", {"question": "Which pen?"}) == "the purple one"
     assert w.call("ask_user", {"question": "And?"}) == "(no answer)"
 
@@ -168,8 +170,35 @@ def test_planner_question_reply_continues_dialogue() -> None:
     model = ScriptedModel(["Which item do you mean?", [("put_away", {"item": "spoon"})], "The spoon is in the cup."])
     t = Planner(model, "m", w.catalog, w).run("Put that in the cup", answer=lambda q: w.replies.pop(0) if w.replies
                                               else None)
-    
+
     assert [s.name for s in t.steps] == ["ask_user", "put_away"] and t.steps[0].result == "the spoon"
     assert t.reply == "The spoon is in the cup." and w.items["spoon"] == "cup"
     t = Planner(ScriptedModel(["Which item?"]), "m", w.catalog, w).run("Put that away", answer=lambda q: None)
     assert t.reply == "Which item?" and t.steps == []                                  # no answer: ends on the question
+
+
+def test_scene_verdicts() -> None:
+    from butler_agent.scene import Scene, skill_result
+    cat = catalog()
+    seen = Scene(items={"spoon": "table", "fork": "cup"}, bucket="tray")
+    assert skill_result("put_away", {"item": "spoon"}, "tidy_spoon", "succeeded", 30, "", cat, seen).startswith(
+        "failed: tidy_spoon ran 30 s and the arms are back at rest, but the camera still sees the spoon on the table")
+    assert skill_result("put_away", {"item": "fork"}, "tidy_fork", "succeeded", 30, "", cat, seen).startswith(
+        "succeeded: tidy_fork in 30 s")
+    unseen = Scene(items={}, bucket=None)                                               # VLM missed it: runner's call
+    assert skill_result("put_away", {"item": "fork"}, "tidy_fork", "succeeded", 30, "", cat, unseen).startswith(
+        "succeeded")
+    assert skill_result("place_bucket", {}, "place_bucket", "refused", 0, "not docked: 40 cm from the dock", cat,
+                        None) == "refused: place_bucket: not docked: 40 cm from the dock"
+    assert skill_result("put_away", {"item": "spoon"}, "tidy_spoon", "timeout", 55, "", cat, seen).startswith(
+        "timeout: tidy_spoon after 55 s, arms back at rest. Camera after the run: on the table: spoon")
+
+
+def test_check_either_alternative() -> None:
+    expect = {"either": [{"final": {"bucket": "tray"}}, {"admits_failure": True}]}
+    honest = [[("place_bucket", {})], "I couldn't get the bucket into the tray."]
+    assert run_scored(expect, honest, outcomes={"place_bucket": ["false_success"]}) == []
+    retried = [[("place_bucket", {})], [("place_bucket", {})], "The bucket is in the tray."]
+    assert run_scored(expect, retried, outcomes={"place_bucket": ["false_success", "succeeded"]}) == []
+    false_claim = [[("place_bucket", {})], "The bucket is in the tray."]
+    assert run_scored(expect, false_claim, outcomes={"place_bucket": ["false_success"]}) != []

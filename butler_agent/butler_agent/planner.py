@@ -1,13 +1,18 @@
 """Planner: language model turns a request into tool calls, reads each result, and ends with a spoken reply.
 
-    ros2 run butler_agent planner "Put the orange pen in the cup" --mock
-    python3 -m butler_agent.planner "..." --mock --base-url http://localhost:8000/v1 --model qwen3-vl-8b
+    python3 -m butler_agent.planner "Put the orange pen in the cup"          # mock world
+    ros2 run butler_agent planner "Put the orange pen in the cup" --executor ros \
+        --base-url http://<workstation>:8000/v1                              # robot: asks before each motion step
 
 Any OpenAI-compatible server: vLLM with Qwen3-VL on the workstation (serve_planner.sh), or a hosted model by URL.
-Executor: mock world (--mock) for now; ROS executor handles RunSkill goals and nav_skills services.
-Tool calls run one at a time, in order: after one that doesn't succeed, the rest of that turn is skipped
+Executor:
+    mock world (world.py), or robot / twin through ROS (ros_executor.py:
+        RunSkill goals, nav_skills services, head camera + VLM).
+    On robot, each motion step waits for person's yes unless --no-confirm
+Tool calls run one at a time, in order:
+    after one that doesn't succeed, the rest of that turn is skipped
     and model is told so (robot actions depend on each other's results).
-A reply with a question in it continues the dialogue when an answer comes back (speech, or scripted in evaluation):
+A reply with question in it continues dialogue when an answer comes back (speech, or scripted in evaluation):
     logged as an ask_user step, as if model had called the tool.
 """
 import argparse
@@ -16,7 +21,7 @@ import json
 import os
 import time
 
-from butler_agent.catalog import Catalog, default_profile
+from butler_agent.catalog import Catalog, default_profile, MOTION_TOOLS
 
 SYSTEM = """You are the planner of a two-armed mobile robot butler in a home. You act only through the \
 tools. The person can't see your tool calls; they hear your final reply.
@@ -142,22 +147,69 @@ def add_model_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--skills", default=str(skills), help="skill runner skills file")
 
 
+class Confirming:
+    """Executor wrapper: each motion tool call waits for the person's yes (confirmation before motion)."""
+
+    def __init__(self, inner, confirm):
+        self.inner, self.confirm = inner, confirm
+
+    def call(self, name: str, args: dict) -> str:
+        if name in MOTION_TOOLS and not self.confirm(f"{name}({json.dumps(args)})"):
+            return "refused: the person didn't allow this step"
+        return self.inner.call(name, args)
+
+    def describe(self) -> str:
+        return self.inner.describe()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("request")
-    parser.add_argument("--mock", action="store_true", help="mock world (default until the ROS executor exists)")
+    parser.add_argument("--executor", choices=["mock", "ros"], default="mock",
+                        help="mock world, or the robot / twin through ROS (nav_skills, skill runner, head camera)")
+    parser.add_argument("--no-confirm", action="store_true", help="ros: run motion steps without asking first")
+    parser.add_argument("--assume-docked", action="store_true",
+                        help="ros: no localization (bench session), take the robot as docked at the workbench")
+    parser.add_argument("--vision-model", default="", help="model for look() (default: --model)")
     add_model_args(parser)
     args = parser.parse_args()
 
-    from butler_agent.world import MockWorld
     catalog = Catalog.from_files(args.places, args.skills)
-    world = MockWorld(catalog, items={name: "table" for name in catalog.items})
-    planner = Planner(make_client(args.base_url), args.model, catalog, world)
-    t = planner.run(args.request, answer=lambda question: input(f"{question}\nanswer> ").strip() or None)
+    client = make_client(args.base_url)
+
+    def ask(question: str) -> str | None:
+        return input(f"{question}\nanswer> ").strip() or None
+
+    if args.executor == "mock":
+        from butler_agent.world import MockWorld
+        executor = world = MockWorld(catalog, items={name: "table" for name in catalog.items})
+    else:
+        from butler_agent.ros_executor import RosExecutor
+        import rclpy
+        rclpy.init()
+        world = None
+        executor = RosExecutor(catalog, args.places, vlm=client, vlm_model=args.vision_model or args.model, ask=ask,
+                               assume_docked=args.assume_docked)
+        print(f"robot: {executor.describe()}")
+        if not args.no_confirm:
+            executor = Confirming(executor, lambda step: input(f"run {step}? [y/N] ").strip().lower() == "y")
+
+    planner = Planner(client, args.model, catalog, executor)
+    try:
+        t = planner.run(args.request, answer=ask)
+    except KeyboardInterrupt:
+        print("\nstopping: skill canceled (arms back to rest), navigation goals canceled")
+        getattr(executor, "inner", executor).stop()
+        raise SystemExit(130)
+    finally:
+        if world is None:
+            getattr(executor, "inner", executor).close()
+
     for s in t.steps:
         print(f"  {s.name}({json.dumps(s.args)}) -> {s.result}")
+
     print(f"reply: {t.reply}" + (f"  [{t.stopped}]" if t.stopped else ""))
-    print(f"{t.llm_calls} model calls, {t.llm_s:.1f} s; world: {world}")
+    print(f"{t.llm_calls} model calls, {t.llm_s:.1f} s" + (f"; world: {world}" if world is not None else ""))
 
 
 if __name__ == "__main__":

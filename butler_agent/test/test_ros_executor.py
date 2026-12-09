@@ -1,0 +1,173 @@
+"""ROS executor against fake nav_skills, skill runner, and head camera (one process, own ROS domain)."""
+from pathlib import Path
+import random
+import re
+import threading
+import time
+from types import SimpleNamespace
+
+from butler_agent.catalog import Catalog
+from butler_agent.ros_executor import RosExecutor
+from geometry_msgs.msg import TransformStamped
+import pytest
+import rclpy
+from rclpy.action import ActionServer
+from rclpy.executors import MultiThreadedExecutor
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile
+from sensor_msgs.msg import CompressedImage
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+from tf2_ros import TransformBroadcaster
+from xlerobot_interfaces.action import RunSkill
+
+CONFIG = Path(__file__).resolve().parents[2] / "butler_bringup" / "config"
+DOCK_XY = (-0.318, -0.013)                                   # places.yaml dock_xy
+
+
+class FakeRobot(Node):
+    """nav_skills' Trigger services + latched status, skill runner's action, head camera frames, map pose."""
+
+    def __init__(self):
+        super().__init__("fake_robot")
+        self.nav = {}                                        # label -> outcome text (default succeeded)
+        self.skill_outcome = "succeeded"
+        self.goals = []
+        self.status = self.create_publisher(String, "skills/status",
+                                            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        labels = {"undock": "undock", "dock": "dock at workbench", "go_to_room_left": "go_to room_left",
+                  "go_to_room_center": "go_to room_center", "go_to_workbench_front": "go_to workbench_front"}
+        for service, label in labels.items():
+            self.create_service(Trigger, f"skills/{service}", lambda req, res, label=label: self.start(res, label))
+
+        self.create_service(Trigger, "skills/stop", lambda req, res: self.reply(res, "stop"))
+        self.create_service(Trigger, "skills/stop_skill", lambda req, res: self.reply(res, "stop_skill"))
+        ActionServer(self, RunSkill, "skills/run_skill", self.execute)
+        self.image = self.create_publisher(CompressedImage, "cams/head/image/compressed", qos_profile_sensor_data)
+        self.create_timer(0.1, lambda: self.image.publish(CompressedImage(format="jpeg", data=b"\xff\xd8fake")))
+        self.tf = TransformBroadcaster(self)
+        self.xy = DOCK_XY
+        self.create_timer(0.05, self.publish_pose)                # map pose, as AMCL + odometry give it
+
+    def place(self, x: float, y: float) -> None:
+        self.xy = (x, y)
+
+    def publish_pose(self) -> None:
+        x, y = self.xy
+        t = TransformStamped()
+        t.header.frame_id, t.child_frame_id = "map", "base_footprint"
+        t.header.stamp = self.get_clock().now().to_msg()
+        t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = x, y, 1.0
+        self.tf.sendTransform(t)
+
+    def reply(self, res, text: str):
+        res.success, res.message = True, text
+        return res
+
+    def start(self, res, label: str):
+        outcome = self.nav.get(label, "succeeded")
+        if outcome.startswith("refused"):
+            res.success, res.message = False, f"{label} {outcome}"
+            return res
+        threading.Timer(0.2, lambda: self.status.publish(String(data=f"{label}: {outcome}"))).start()
+        return self.reply(res, f"started: {label}")
+
+    def execute(self, goal_handle):
+        self.goals.append(goal_handle.request.skill)
+        goal_handle.succeed()
+        detail = "not docked: 40 cm from the dock" if self.skill_outcome == "refused" else ""
+        return RunSkill.Result(outcome=self.skill_outcome, detail=detail, duration_s=3.0, episode=-1)
+
+
+class FakeVlm:
+    """chat.completions.create() answering scene.py's one-word "where is it?" questions from a scripted scene."""
+
+    def __init__(self):
+        self.scene = {"items": {"spoon": "table"}, "bucket": "table"}
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **kw):
+        image, question = kw["messages"][0]["content"]
+        assert image["image_url"]["url"].startswith("data:image/jpeg;base64,")
+        text = question["text"]
+
+        if "Is the bucket standing inside the tray" in text:
+            answer = {"tray": "inside", "table": "outside"}.get(self.scene["bucket"], "none")
+        elif "Answer yes or no" in text:                                       # is the item inside its container?
+            answer = "yes" if self.scene.get("inside") else "no"
+        else:
+            item = re.search(r"Where is the (.+?)\?", text).group(1)
+            answer = self.scene["items"].get(item, "none")
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=answer.capitalize() + "."))])
+
+
+@pytest.fixture(scope="module")
+def robot():
+    rclpy.init(domain_id=random.randint(100, 200))
+    fake = FakeRobot()
+    spinner = MultiThreadedExecutor()
+    spinner.add_node(fake)
+    threading.Thread(target=spinner.spin, daemon=True).start()
+    vlm = FakeVlm()
+    catalog = Catalog.from_files(CONFIG / "places.yaml", CONFIG / "skills.yaml")
+    ex = RosExecutor(catalog, CONFIG / "places.yaml", vlm=vlm, vlm_model="fake", ask=lambda q: "the spoon")
+    deadline = time.monotonic() + 5.0
+
+    while ex.describe() != "docked at the workbench" and time.monotonic() < deadline:
+        time.sleep(0.1)
+    yield SimpleNamespace(fake=fake, vlm=vlm, ex=ex)
+    ex.close()
+    spinner.shutdown()
+    fake.destroy_node()
+    rclpy.shutdown()
+
+
+def test_describe_docked_and_dock_noop(robot) -> None:
+    assert robot.ex.describe() == "docked at the workbench"
+    assert robot.ex.call("dock", {}) == "succeeded: already docked at the workbench"
+
+
+def test_navigation_results(robot) -> None:
+    assert robot.ex.call("undock", {}) == "succeeded: undocked"
+    assert robot.ex.call("navigate_to", {"place": "room_left"}) == "succeeded: at room_left"
+    robot.fake.nav["go_to room_center"] = "aborted (error 104)"
+    assert robot.ex.call("navigate_to", {"place": "room_center"}) == \
+        "aborted (error 104): go_to room_center didn't finish"
+    robot.fake.nav["go_to workbench_front"] = "refused: 0.10 m from the dock, undock first"
+    assert robot.ex.call("navigate_to", {"place": "workbench_front"}).startswith(
+        "refused: go_to workbench_front refused")
+    assert robot.ex.call("navigate_to", {"place": "garage"}).startswith("refused: unknown place 'garage'")
+
+
+def test_skill_checked_by_camera(robot) -> None:
+    robot.vlm.scene = {"items": {"spoon": "table"}, "bucket": "table"}               # runner says succeeded ...
+    result = robot.ex.call("put_away", {"item": "spoon"})
+    assert result.startswith("failed: tidy_spoon ran 3 s and the arms are back at rest, but the camera still sees")
+    robot.vlm.scene = {"items": {"spoon": "cup", "marker": "table"}, "bucket": "tray"}  # unknown item dropped
+    result = robot.ex.call("put_away", {"item": "spoon"})
+    assert result == ("succeeded: tidy_spoon in 3 s, arms back at rest. Camera after the run: on the table: none of "
+                      "the known items; in the cup: spoon; the bucket is in the blue tray")
+    robot.vlm.scene = {"items": {"spoon": "table"}, "bucket": "tray", "inside": True}  # look-alike on table,
+    result = robot.ex.call("put_away", {"item": "spoon"})                        # but spoon is in the cup
+
+    assert result.startswith("succeeded: tidy_spoon") and "in the cup: spoon" in result
+    assert robot.fake.goals[-3:] == ["tidy_spoon", "tidy_spoon", "tidy_spoon"]
+    robot.fake.skill_outcome = "refused"
+    assert robot.ex.call("place_bucket", {}) == "refused: place_bucket: not docked: 40 cm from the dock"
+    robot.fake.skill_outcome = "succeeded"
+    assert robot.ex.call("put_away", {"item": "marker"}) == "refused: no skill for 'marker'"
+
+
+def test_look_ask_and_errors(robot) -> None:
+    robot.vlm.scene = {"items": {"fork": "table", "orange pen": "cup"}, "bucket": "unseen"}
+    assert robot.ex.call("look", {}) == ("on the table: fork; in the cup: orange pen; the bucket isn't in view")
+    assert robot.ex.call("ask_user", {"question": "Which item?"}) == "the spoon"
+    assert robot.ex.call("fly", {}).startswith("error: no tool")
+    assert robot.ex.call("put_away", {}).startswith("error: bad arguments")
+    robot.fake.place(0.9, 0.0)                                                     # room_center, off the dock
+    deadline = time.monotonic() + 3.0
+
+    while robot.ex.describe() == "docked at the workbench" and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert robot.ex.describe() == "at room_center, not docked"
+    assert robot.ex.call("look", {}) == "the workbench isn't in view: dock first"

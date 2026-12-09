@@ -8,13 +8,14 @@ Results read like real ones (skill runner's RunSkill outcomes, nav_skills' refus
 Scripted outcomes (per command) inject failures, consumed one per call:
     outcomes: {"put_away:orange pen": [timeout, succeeded], "navigate_to:room_left": [aborted]}
     false_success: runner says succeeded (arms back at rest) but nothing moved, as in real trials without done check.
-Every arm skill result ends with what head camera sees after run (look), so success is checked by observation,
-    not left to planner (on robot: VLM look, or skill runner's done check once configured).
+Every arm skill result ends with what head camera sees after run, and a success the camera contradicts becomes
+    a failure (scene.py), as ROS executor does with its VLM look: verdict isn't left to planner.
 """
 from dataclasses import dataclass, field
 import json
 
 from butler_agent.catalog import Catalog
+from butler_agent.scene import Scene, skill_result
 
 DOCK = "dock"
 SKILL_TIME_S = {"put_away": 34, "place_bucket": 41}      # typical successful run lengths on robot
@@ -88,13 +89,10 @@ class MockWorld:
     def _look(self) -> str:
         if self.at != DOCK:
             return "the workbench isn't in view: dock first"
-        where: dict[str, list[str]] = {}
-        for item, loc in self.items.items():
-            where.setdefault(loc, []).append(item)
-        parts = [f"on the table: {', '.join(where.get('table', [])) or 'none of the known items'}"]
-        parts += [f"in the {loc}: {', '.join(names)}" for loc, names in where.items() if loc != "table"]
-        parts.append(f"the bucket is {'in the blue tray' if self.bucket == 'tray' else 'on the table'}")
-        return "; ".join(parts)
+        return self.scene().text()
+
+    def scene(self) -> Scene:
+        return Scene(items=dict(self.items), bucket=self.bucket)
 
     # Learned arm skills (skill runner: RunSkill action)
     def _skill_preconditions(self, skill: str) -> str | None:
@@ -111,7 +109,7 @@ class MockWorld:
             return refused
         outcome = self._scripted(f"put_away:{item}") or "succeeded"
         return self._skill_result("put_away", spec.skill, outcome,
-                                  done=self.items.get(item) == "table",
+                                  args={"item": item}, done=self.items.get(item) == "table",
                                   apply=lambda: self.items.__setitem__(item, spec.container))
 
     def _place_bucket(self) -> str:
@@ -121,23 +119,19 @@ class MockWorld:
         if refused:
             return refused
         outcome = self._scripted("place_bucket") or "succeeded"
-        return self._skill_result("place_bucket", self.catalog.bucket_skill, outcome, done=self.bucket == "table",
+        return self._skill_result("place_bucket", self.catalog.bucket_skill, outcome, args={},
+                                  done=self.bucket == "table",
                                   apply=lambda: setattr(self, "bucket", "tray"))
 
-    def _skill_result(self, tool: str, skill: str, outcome: str, done: bool, apply) -> str:
+    def _skill_result(self, tool: str, skill: str, outcome: str, args: dict, done: bool, apply) -> str:
         if outcome == "succeeded" and not done:
             outcome = "timeout"                          # nothing there to grasp: policy keeps searching
         if outcome == "succeeded":
             apply()
-        if outcome in ("succeeded", "false_success"):
-            text = f"succeeded: {skill} in {SKILL_TIME_S[tool]} s, arms back at rest"
-        elif outcome == "timeout":
-            text = f"timeout: {skill} after {TIMEOUT_S[tool]} s, arms back at rest"
-        elif outcome == "stalled":
-            text = f"stalled: {skill} after 21 s (arm stopped away from rest), arms back at rest"
-        else:
-            text = f"{outcome}: {skill}"
-        return f"{text}. Camera after the run: {self._look()}"
+        runner = "succeeded" if outcome == "false_success" else outcome   # runner's verdict, camera checks it
+        duration = {"succeeded": SKILL_TIME_S[tool], "stalled": 21}.get(runner, TIMEOUT_S[tool])
+        detail = "arm stopped away from rest" if runner == "stalled" else ""
+        return skill_result(tool, args, skill, runner, duration, detail, self.catalog, self.scene())
 
     # Dialogue
     def _ask_user(self, question: str) -> str:

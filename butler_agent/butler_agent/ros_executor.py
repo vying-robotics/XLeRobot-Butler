@@ -1,0 +1,238 @@
+"""ROS executor: planner's tools on robot (or twin), same results as mock world.
+
+    navigate_to, undock, dock   nav_skills Trigger services (/skills/go_to_<place>, /skills/undock, /skills/dock),
+                                result from latched /skills/status ("<label>: succeeded | aborted (error N) | canceled")
+    put_away, place_bucket      skill runner's /skills/run_skill (xlerobot_interfaces/RunSkill), then look:
+                                a success the camera contradicts comes back as failed (scene.py)
+    look                        newest /cams/head/image/compressed frame (skill runner republishes its cameras;
+                                usb_cams.py when runner doesn't hold them) -> VLM, one question per item
+                                (scene.py, config/looks.yaml)
+    ask_user                    ask callable (console now, speech later)
+    describe                    map -> base_footprint: docked (within 5 cm of dock, as runner checks), at a place,
+                                or position
+
+One rclpy node, spun in a background thread; tool calls block planner's thread until robot is done.
+stop() cancels running skill and every navigation goal (Ctrl-C in planner CLI).
+"""
+import math
+from pathlib import Path
+import threading
+import time
+
+from butler_agent.catalog import Catalog
+from butler_agent.scene import checked_scene, Looks, Scene, skill_result, vlm_scene
+import rclpy
+from rclpy.action import ActionClient
+from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.executors import MultiThreadedExecutor
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile
+from sensor_msgs.msg import CompressedImage
+from std_msgs.msg import String
+from std_srvs.srv import Trigger
+from tf2_ros import Buffer, TransformListener
+from xlerobot_interfaces.action import RunSkill
+import yaml
+
+HEAD_TOPIC = "cams/head/image/compressed"
+
+
+class RosExecutor:
+    def __init__(self, catalog: Catalog, places_file: str | Path, vlm=None, vlm_model: str = "", ask=None,
+                 nav_timeout_s: float = 240.0, skill_timeout_s: float = 300.0, assume_docked: bool = False,
+                 looks: Looks | None = None, node_name: str = "butler_agent"):
+        params = yaml.safe_load(Path(places_file).read_text())["nav_skills"]["ros__parameters"]
+        self.catalog, self.vlm, self.vlm_model, self.ask = catalog, vlm, vlm_model, ask
+        self.looks = looks or Looks.load()
+        self.dock_id, self.dock_xy = params.get("dock_id", "workbench"), list(params.get("dock_xy", [0.0, 0.0]))
+        self.place_xy = {n: params[f"place_{n}"][:2] for n in params.get("place_names", []) if f"place_{n}" in params}
+        self.nav_timeout_s, self.skill_timeout_s = nav_timeout_s, skill_timeout_s
+        self.docked_tolerance, self.place_radius = 0.05, 0.4
+        self.assume_docked = assume_docked             # bench sessions without localization (runner check_docked off)
+
+        self.node = Node(node_name)
+        cb = ReentrantCallbackGroup()
+        self.cond = threading.Condition()
+        self.status: list[str] = []                    # every /skills/status text since start, in order
+        self.frame: tuple[float, bytes] | None = None  # (receive time, JPEG) of newest head image
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.node.create_subscription(String, "skills/status", self.on_status, latched, callback_group=cb)
+        self.node.create_subscription(CompressedImage, HEAD_TOPIC, self.on_image, qos_profile_sensor_data,
+                                      callback_group=cb)
+        self.triggers = {name: self.node.create_client(Trigger, f"skills/{name}", callback_group=cb)
+                         for name in ["dock", "undock", "stop", "stop_skill",
+                                      *[f"go_to_{p}" for p in catalog.places]]}
+        self.run_skill = ActionClient(self.node, RunSkill, "skills/run_skill", callback_group=cb)
+        self.goal_handle = None
+
+        self.tf = Buffer()
+        TransformListener(self.tf, self.node)
+        self.spinner = MultiThreadedExecutor()
+        self.spinner.add_node(self.node)
+        self.thread = threading.Thread(target=self.spinner.spin, daemon=True)
+        self.thread.start()
+
+    # Callbacks (spinner thread)
+    def on_status(self, msg: String) -> None:
+        with self.cond:
+            self.status.append(msg.data)
+            self.cond.notify_all()
+
+    def on_image(self, msg: CompressedImage) -> None:
+        with self.cond:
+            self.frame = (time.monotonic(), bytes(msg.data))
+            self.cond.notify_all()
+
+    # Planner interface
+    def call(self, name: str, args: dict) -> str:
+        handler = getattr(self, f"_{name}", None)
+        if handler is None:
+            return f"error: no tool named {name}"
+        try:
+            return handler(**args)
+        except TypeError as e:
+            return f"error: bad arguments for {name}: {e}"
+
+    def describe(self) -> str:
+        xy = self.position()
+        if xy is None:
+            return "docked at the workbench" if self.assume_docked else \
+                "position unknown (no map pose: is localization running?)"
+        if math.dist(xy, self.dock_xy) <= self.docked_tolerance:
+            return "docked at the workbench"
+        near = min(self.place_xy, key=lambda p: math.dist(xy, self.place_xy[p]), default=None)
+        if near is not None and math.dist(xy, self.place_xy[near]) <= self.place_radius:
+            return f"at {near}, not docked"
+        return f"in the room at x {xy[0]:.1f} m, y {xy[1]:.1f} m, not docked"
+
+    def stop(self) -> None:
+        """Cancel the running skill (arms back to rest) and every navigation goal."""
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()
+        for name in ("stop_skill", "stop"):
+            if self.triggers[name].service_is_ready():
+                self.triggers[name].call_async(Trigger.Request())
+
+    def close(self) -> None:
+        self.spinner.shutdown()
+        self.node.destroy_node()
+
+    # Helpers
+    def position(self) -> tuple[float, float] | None:
+        try:
+            t = self.tf.lookup_transform("map", "base_footprint", rclpy.time.Time())
+        except Exception:  # noqa: BLE001 - no localization yet
+            return None
+        return t.transform.translation.x, t.transform.translation.y
+
+    @staticmethod
+    def wait(future, timeout: float):
+        done = threading.Event()
+        future.add_done_callback(lambda _: done.set())
+        return future.result() if done.wait(timeout) else None
+
+    def trigger(self, service: str, label: str, timeout: float) -> str:
+        """Call a nav_skills Trigger, then wait on /skills/status for that label's result."""
+        client = self.triggers[service]
+        if not client.wait_for_service(timeout_sec=2.0):
+            return f"refused: /skills/{service} isn't available (is nav_skills running?)"
+        with self.cond:
+            seen = len(self.status)
+        res = self.wait(client.call_async(Trigger.Request()), 5.0)
+
+        if res is None:
+            return f"error: /skills/{service} didn't answer"
+        if not res.success:
+            return f"refused: {res.message}"
+        prefix = f"{label}: "
+
+        with self.cond:
+            ok = self.cond.wait_for(lambda: any(s.startswith(prefix) for s in self.status[seen:]), timeout)
+            text = next((s for s in self.status[seen:] if s.startswith(prefix)), "") if ok else ""
+        if not text:
+            self.triggers["stop"].call_async(Trigger.Request())
+            return f"timeout: {label} didn't finish in {timeout:.0f} s, stopped"
+        return text[len(prefix):]
+
+    # Navigation
+    def _navigate_to(self, place: str) -> str:
+        if place not in self.catalog.places:
+            return f"refused: unknown place '{place}'. Known places: {', '.join(self.catalog.places)}"
+        outcome = self.trigger(f"go_to_{place}", f"go_to {place}", self.nav_timeout_s)
+        return f"succeeded: at {place}" if outcome == "succeeded" else self.nav_failure(outcome, f"go_to {place}")
+
+    def _undock(self) -> str:
+        outcome = self.trigger("undock", "undock", 60.0)
+        return "succeeded: undocked" if outcome == "succeeded" else self.nav_failure(outcome, "undock")
+
+    def _dock(self) -> str:
+        if self.describe() == "docked at the workbench":
+            return "succeeded: already docked at the workbench"
+        outcome = self.trigger("dock", f"dock at {self.dock_id}", self.nav_timeout_s)
+        return "succeeded: docked at the workbench" if outcome == "succeeded" else self.nav_failure(outcome, "dock")
+
+    @staticmethod
+    def nav_failure(outcome: str, label: str) -> str:
+        return outcome if outcome.startswith(("refused", "error", "timeout")) else f"{outcome}: {label} didn't finish"
+
+    # Arm skills
+    def _put_away(self, item: str) -> str:
+        spec = self.catalog.items.get(item)
+        if spec is None:
+            return f"refused: no skill for '{item}'"
+        return self.skill("put_away", {"item": item}, spec.skill)
+
+    def _place_bucket(self) -> str:
+        if not self.catalog.bucket_skill:
+            return "refused: no bucket skill"
+        return self.skill("place_bucket", {}, self.catalog.bucket_skill)
+
+    def skill(self, tool: str, args: dict, skill: str) -> str:
+        if not self.run_skill.wait_for_server(timeout_sec=2.0):
+            return f"refused: {skill}: skill runner isn't running (/skills/run_skill)"
+        handle = self.wait(self.run_skill.send_goal_async(RunSkill.Goal(skill=skill, record=True)), 10.0)
+        if handle is None or not handle.accepted:
+            return f"refused: {skill}: goal not accepted"
+        self.goal_handle = handle
+        wrapped = self.wait(handle.get_result_async(), self.skill_timeout_s)
+        self.goal_handle = None
+
+        if wrapped is None:
+            handle.cancel_goal_async()
+            return f"timeout: {skill} gave no result in {self.skill_timeout_s:.0f} s, canceled"
+        r = wrapped.result
+
+        scene = None
+        if r.outcome != "refused":
+            scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
+            scene = scene if isinstance(scene, Scene) else None
+        return skill_result(tool, args, skill, r.outcome, r.duration_s, r.detail, self.catalog, scene)
+
+    # Perception
+    def _look(self) -> str:
+        if self.describe() != "docked at the workbench":
+            return "the workbench isn't in view: dock first"
+        scene = self.scene()
+        return scene.text() if isinstance(scene, Scene) else scene
+
+    def scene(self, fresh_after: float | None = None, wait_s: float = 3.0, check=None) -> Scene | str:
+        """Ask VLM what newest head frame shows; error text when there's no frame or no VLM.
+
+        check: (tool, args) of the skill just run: its target gets a confirming question (checked_scene).
+        """
+        with self.cond:
+            self.cond.wait_for(lambda: self.frame is not None and (fresh_after is None or self.frame[0] > fresh_after),
+                               wait_s)
+            frame = self.frame
+        if frame is None or time.monotonic() - frame[0] > 5.0:
+            return f"error: no head camera image on /{HEAD_TOPIC} (skill runner or usb_cams running?)"
+        if self.vlm is None:
+            return "error: no vision model configured"
+        if check is not None:
+            return checked_scene(self.vlm, self.vlm_model, frame[1], self.catalog, self.looks, *check)
+        return vlm_scene(self.vlm, self.vlm_model, frame[1], self.catalog, self.looks)
+
+    # Dialogue
+    def _ask_user(self, question: str) -> str:
+        answer = self.ask(question) if self.ask else None
+        return answer or "(no answer)"

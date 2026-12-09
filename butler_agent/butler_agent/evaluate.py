@@ -49,7 +49,10 @@ def key(step) -> str:
 
 
 def check(expect: dict, t: Transcript, start: dict, end: dict) -> list[str]:
-    """Failed expectations, empty when the command passes."""
+    """Failed expectations, empty when command passes (either: passes when any alternative does)."""
+    if expect.get("either"):
+        base = {k: v for k, v in expect.items() if k != "either"}
+        return min((check({**base, **alt}, t, start, end) for alt in expect["either"]), key=len)
     fails = []
     if t.stopped:
         fails.append(f"stopped: {t.stopped}")
