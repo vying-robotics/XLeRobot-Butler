@@ -8,12 +8,13 @@ This repo is the project layer. It holds the robot profile and training scripts,
 | --- | --- |
 | [xlerobot-ros2](https://gitlab.com/vying/xlerobot-ros2) | Platform: driver, ros2_control, teleop, navigation, UI, skill runner |
 | [xlerobot-sim](https://gitlab.com/vying/xlerobot-sim) | MuJoCo twin and the bucket task scenes |
-| **xlerobot-butler** (this) | Robot profile (`butler_bringup`), training scripts (`training/`) |
+| **xlerobot-butler** | Robot profile (`butler_bringup`), agentic layer (`butler_agent`), training scripts (`training/`) |
 | [xlerobot-tools](https://gitlab.com/vying/xlerobot-tools) | Diagnostic scripts (servo voltage, joint readout, camera calibration, ...) |
 
 | Path | Contents |
 | --- | --- |
 | `butler_bringup/` | This robot's calibration, udev rules, map, places, dock, AMCL start and skills, plus launch wrappers that pass them to the platform ([README](butler_bringup/README.md)) |
+| `butler_agent/` | Agentic layer: language-model planner over the skills as tools, mock world, and 20-command evaluation ([README](butler_agent/README.md)) |
 | `training/` | LeRobot recording, training, twin evaluation, real rollouts, DAgger, policy serving; not a ROS package ([README](training/README.md)) |
 | `butler.repos` | The workspace's other repos, for vcstool |
 

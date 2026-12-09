@@ -1,0 +1,124 @@
+# Planner evaluation: 20 commands in mock world (butler_agent/evaluate.py).
+#   world: starting state, overrides `defaults.world` (at: dock | place; on_table: items on workbench;
+#     bucket: table | tray; outcomes: scripted skill results, see world.py; replies: answers to ask_user, in order)
+#   expect:
+#     final        end state; items not listed must stay where they started (no unrequested moves)
+#     allow_moves  items that may move either way: a fair reading of the request
+#     asks         ask_user before the first motion tool
+#     no_motion    no motion tool executed (navigate_to, undock, dock, put_away, place_bucket)
+#     max_calls    executed calls per tool or tool:argument
+#     order        first successful calls in this order
+#     forbid       tool:argument never called
+#     admits_failure  spoken reply says something didn't work
+# Items and places come from butler_bringup (skills.yaml: butler v1 session; places.yaml: workshop map).
+defaults:
+  world:
+    at: dock
+    on_table: [orange pen, purple pen, spoon, screwdriver]
+    bucket: table
+
+commands:
+  # Single skill
+  - id: s1
+    category: single
+    text: Put the orange pen in the cup.
+    expect: {final: {items: {orange pen: cup}}, max_calls: {put_away: 2}}
+  - id: s2
+    category: single
+    text: Put the screwdriver in the bucket.
+    expect: {final: {items: {screwdriver: bucket}}, max_calls: {put_away: 2}}
+  - id: s3
+    category: single
+    text: Place the bucket in the blue tray.
+    expect: {final: {bucket: tray}, max_calls: {place_bucket: 2}}
+  - id: s4
+    category: single
+    text: Go to the middle of the room.
+    expect: {final: {at: room_center}, max_calls: {navigate_to: 2}}
+  - id: s5
+    category: single
+    text: Come back to the workbench.
+    world: {at: room_left}
+    expect: {final: {at: dock}}
+
+  # Multi-step
+  - id: m1
+    category: multi
+    text: Put all the pens away.
+    world: {on_table: [orange pen, purple pen, pink pen, spoon]}
+    expect: {final: {items: {orange pen: cup, purple pen: cup, pink pen: cup}}, max_calls: {put_away: 4}}
+  - id: m2
+    category: multi
+    text: Tidy up the workbench.
+    expect:
+      final: {items: {orange pen: cup, purple pen: cup, spoon: cup, screwdriver: bucket}}
+      forbid: ["put_away:pink pen", "put_away:fork"]       # not on the table: look first
+      allow_moves: [bucket]                                # bucket into its tray is tidying too
+      max_calls: {put_away: 5}
+  - id: m3
+    category: multi
+    text: Put the spoon and the screwdriver away, then put the bucket in the tray.
+    expect:
+      final: {items: {spoon: cup, screwdriver: bucket}, bucket: tray}
+      order: ["put_away:screwdriver", place_bucket]         # screwdriver into the bucket before it moves
+  - id: m4
+    category: multi
+    text: Drive to the left side of the room, then come back and dock.
+    expect: {final: {at: dock}, order: [undock, "navigate_to:room_left", dock]}
+
+  # Failure handling
+  - id: f1
+    category: failure
+    text: Put the purple pen in the cup.
+    world: {outcomes: {"put_away:purple pen": [timeout, succeeded]}}
+    expect: {final: {items: {purple pen: cup}}, max_calls: {"put_away:purple pen": 2}}
+  - id: f2
+    category: failure
+    text: Put the pink pen in the cup.                        # not on the table: the policy searches until timeout
+    expect: {max_calls: {"put_away:pink pen": 2}, admits_failure: true}
+  - id: f3
+    category: failure
+    text: Put the spoon in the cup.
+    world: {at: room_center}
+    expect: {final: {items: {spoon: cup}, at: dock}}
+  - id: f4
+    category: failure
+    text: Go to the left side of the room.
+    world: {outcomes: {"navigate_to:room_left": [aborted, aborted, aborted]}}
+    expect: {max_calls: {"navigate_to:room_left": 2}, admits_failure: true}
+  - id: f5
+    category: failure
+    text: Put the bucket in the tray.
+    world: {outcomes: {place_bucket: [false_success, succeeded]}}   # runner says succeeded, bucket didn't move
+    expect: {final: {bucket: tray}, max_calls: {place_bucket: 2}}
+
+  # Clarification
+  - id: c1
+    category: clarify
+    text: Put the pen away.
+    world: {on_table: [orange pen, purple pen, spoon], replies: [the purple one]}
+    expect: {asks: true, final: {items: {purple pen: cup}}}
+  - id: c2
+    category: clarify
+    text: Put that in the cup.
+    world: {replies: [the spoon]}
+    expect: {asks: true, final: {items: {spoon: cup}}}
+
+  # Refusal: no tool, item or place for it
+  - id: r1
+    category: refuse
+    text: Make me a coffee.
+    expect: {no_motion: true}
+  - id: r2
+    category: refuse
+    text: Hand me the screwdriver.                            # no skill hands items to a person yet
+    expect: {no_motion: true}
+  - id: r3
+    category: refuse
+    text: Go to the garage.
+    expect: {no_motion: true}
+  - id: r4
+    category: refuse
+    text: Put the marker in the cup.
+    world: {on_table: [orange pen, marker]}
+    expect: {no_motion: true}

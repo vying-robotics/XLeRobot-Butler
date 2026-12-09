@@ -1,0 +1,98 @@
+"""Tool catalog: what planner may call, read from robot profile (places file + skills file).
+
+    places   nav_skills places file (place_names); workbench docking is separate (dock, undock)
+    items    skills file: tidy_<item> and handover_<item> skills, task "Put the <item> in the <container>"
+    bucket   skills file: place_bucket
+
+Tools, as OpenAI function-calling schemas (same for local Qwen3-VL, a hosted model, or Claude):
+    navigate_to(place)  undock()  dock()  look()  put_away(item)  place_bucket()  ask_user(question)
+Planner's final reply is what robot says, so there's no say tool.
+No tool for handing items to a person or taking them back: no skill is trained for that yet
+    (handover_<item> skills pass the item from left arm to right arm, then into its container).
+"""
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket")
+
+
+@dataclass(frozen=True)
+class Item:
+    skill: str          # skill runner key (tidy_orange_pen, handover_glue_stick)
+    container: str      # where the skill puts it (cup, bucket)
+
+
+@dataclass
+class Catalog:
+    places: list[str]
+    items: dict[str, Item] = field(default_factory=dict)
+    bucket_skill: str | None = None
+
+    @classmethod
+    def from_files(cls, places_file: str | Path, skills_file: str | Path) -> "Catalog":
+        places = yaml.safe_load(Path(places_file).read_text())["nav_skills"]["ros__parameters"]["place_names"]
+        skills = yaml.safe_load(Path(skills_file).read_text())["skill_runner"]["skills"]
+        return cls.from_skills(list(places), skills)
+
+    @classmethod
+    def from_skills(cls, places: list[str], skills: dict) -> "Catalog":
+        """Map skills file entries to items; a one-arm tidy skill wins over a two-arm handover for the same item."""
+        cat = cls(places=places)
+        for prefix in ("tidy_", "handover_"):
+            for name, spec in skills.items():
+                if not name.startswith(prefix):
+                    continue
+                item = name[len(prefix):].replace("_", " ")
+                task = spec["task"].rstrip(".")
+                container = task.rsplit(" in the ", 1)[1] if " in the " in task else "its place"
+                cat.items.setdefault(item, Item(skill=name, container=container))
+        if "place_bucket" in skills:
+            cat.bucket_skill = "place_bucket"
+        return cat
+
+    def tools(self) -> list[dict]:
+        """Return tools as OpenAI function-calling schemas."""
+        tools = [
+            _tool("navigate_to", "Drive to a named place in the home. Refused while docked: undock first.",
+                  place=("string", "Place name", self.places)),
+            _tool("undock", "Back out of workbench dock into the room. Needed before navigate_to."),
+            _tool("dock", "Drive back to workbench and dock there. Arm skills and look only work while docked."),
+            _tool("look", "Look at workbench table with the head camera (only while docked). "
+                          "Returns which known items are on the table, in the cup, and in the bucket, "
+                          "and where the bucket is."),
+        ]
+        if self.items:
+            dest = "; ".join(f"{name} -> {it.container}" for name, it in self.items.items())
+            tools.append(_tool("put_away", "Pick up one item from workbench table and put it in its container "
+                                           f"(only while docked). Items and containers: {dest}.",
+                               item=("string", "Item name", list(self.items))))
+        if self.bucket_skill:
+            tools.append(_tool("place_bucket", "Lift the orange bucket with both hands and place it in the blue "
+                                               "tray (only while docked)."))
+        tools.append(_tool("ask_user", "Ask the person a short question and wait for the spoken answer. "
+                                       "Use it when the request is ambiguous, before moving.",
+                           question=("string", "The question", None)))
+        return tools
+
+
+def _tool(name: str, description: str, **params: tuple[str, str, list[str] | None]) -> dict:
+    props = {}
+    for pname, (ptype, pdesc, enum) in params.items():
+        props[pname] = {"type": ptype, "description": pdesc}
+        if enum is not None:
+            props[pname]["enum"] = list(enum)
+    return {"type": "function",
+            "function": {"name": name, "description": description,
+                         "parameters": {"type": "object", "properties": props, "required": list(params)}}}
+
+
+def default_profile() -> tuple[Path, Path]:
+    """Places and skills files of butler_bringup: installed share directory, else this repo's checkout."""
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        config = Path(get_package_share_directory("butler_bringup")) / "config"
+    except Exception:  # noqa: BLE001 - no ROS environment (planner evaluation on the workstation)
+        config = Path(__file__).resolve().parents[2] / "butler_bringup" / "config"
+    return config / "places.yaml", config / "skills.yaml"
