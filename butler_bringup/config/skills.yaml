@@ -1,27 +1,52 @@
 # Skill runner (xlerobot_policy/skill_runner.py, docs/skill_runner.md)
-#   session: one policy, kept warm; flags as for lerobot-rollout (training/rollout_real.sh)
+#   session: default policy, kept warm; flags as for lerobot-rollout (training/rollout_real.sh)
 #     Skills switch by task text, which must be one the policy was trained on
+#   sessions: more policies; a skill with `session: <name>` runs on one (runner switches, ~15-30 s, one open at a time)
 #   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
+# Policies: butler v2 for the bucket and glue stick; tidy-only v2 for the other tidy items
+#   (its 8 tasks: butler v1's pens, spoon, fork, screwdriver + both erasers).
+#   Butler v2's own tidying was 0/10 (reaches go to the cup).
+#   The planner's items are these skills' items (butler_agent catalog).
 skill_runner:
   session:
-    policy: smolvla_butler_v1
+    policy: smolvla_butler_v2
     args:
       - --robot.type=xlerobot_ros
       # cameras as in training/rollout_real.sh (udev names, MJPG)
       - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-      - --policy.path=/data/policies/smolvla_butler_v1/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+      - --policy.path=/data/policies/smolvla_butler_v2/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
       # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
       - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
       - --task=Lift bucket with both hands and place it in the blue tray
       - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
       - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
-      - --dataset.repo_id=local/rollout_flywheel_smolvla_butler_v1   # LeRobot requires rollout_ for rollout datasets
+      - --dataset.repo_id=local/rollout_flywheel_smolvla_butler_v2   # LeRobot requires rollout_ for rollout datasets
       - --dataset.single_task=Lift bucket with both hands and place it in the blue tray
       - --dataset.fps=30
       - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
       - --dataset.push_to_hub=false
       - --interactive=true
       - --fps=30
+  sessions:
+    tidy_v2:
+      policy: smolvla_tidy_v2
+      args:
+        - --robot.type=xlerobot_ros
+        # cameras as in training/rollout_real.sh (udev names, MJPG)
+        - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
+        - --policy.path=/data/policies/smolvla_tidy_v2/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+        # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
+        - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+        - --task=Put the white eraser in the cup
+        - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
+        - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_v2   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.single_task=Put the white eraser in the cup
+        - --dataset.fps=30
+        - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
+        - --dataset.push_to_hub=false
+        - --interactive=true
+        - --fps=30
   defaults:
     timeout_s: 60.0
     min_run_s: 5.0          # ignore stillness before this (reach starts slowly)
@@ -40,23 +65,43 @@ skill_runner:
       task: Put the orange pen in the cup
       timeout_s: 55.0       # tidy demos 26.1 s mean
       done_check: Is the orange pen inside the cup? Answer yes or no.
+      session: tidy_v2
     tidy_purple_pen:
       task: Put the purple pen in the cup
       timeout_s: 55.0
       done_check: Is the purple pen inside the cup? Answer yes or no.
+      session: tidy_v2
     tidy_pink_pen:
       task: Put the pink pen in the cup
       timeout_s: 55.0
       done_check: Is the pink pen inside the cup? Answer yes or no.
+      session: tidy_v2
     tidy_spoon:
       task: Put the spoon in the cup
       timeout_s: 55.0
       done_check: Is the spoon inside the cup? Answer yes or no.
+      session: tidy_v2
     tidy_fork:
       task: Put the fork in the cup
       timeout_s: 55.0
       done_check: Is the fork inside the cup? Answer yes or no.
+      session: tidy_v2
     tidy_screwdriver:
       task: Put the screwdriver in the bucket
       timeout_s: 55.0
       done_check: Is the screwdriver inside the orange bucket? Answer yes or no.
+      session: tidy_v2
+    tidy_white_eraser:
+      task: Put the white eraser in the cup
+      timeout_s: 55.0
+      done_check: Is the white eraser inside the cup? Answer yes or no.
+      session: tidy_v2
+    tidy_pink_eraser:
+      task: Put the pink eraser in the cup
+      timeout_s: 55.0
+      done_check: Is the pink eraser inside the cup? Answer yes or no.
+      session: tidy_v2
+    tidy_glue_stick:        # butler v2 (default session): tidy-only v2 wasn't trained on it
+      task: Put the glue stick in the cup
+      timeout_s: 55.0
+      done_check: Is the glue stick inside the cup? Answer yes or no.

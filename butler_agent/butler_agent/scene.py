@@ -10,7 +10,7 @@ vlm_scene():
     head camera JPEG -> Scene,
     one targeted question per item ("Where is the <item>?") to same OpenAI-compatible server as planner (Qwen3-VL);
     look-alikes (two items of one kind reported in one place, looks.yaml colours) kept only if that place's colour
-    list names their colour: "where is the pink pen?" answered with purple pen's place (bench session Dec 10).
+    list names their color: "where is the pink pen?" answered with purple pen's place.
 """
 import base64
 from concurrent.futures import ThreadPoolExecutor

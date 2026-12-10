@@ -11,7 +11,9 @@
 #     forbid       tool:argument never called
 #     admits_failure  spoken reply says something didn't work
 #     either       list of alternative expectations (with the rest): passes when any one holds
-# Items and places come from butler_bringup (skills.yaml: butler v1 session; places.yaml: mapped rooms).
+# Items and places come from butler_bringup
+#   (skills.yaml: butler v1's items + erasers and glue stick, on butler v2 and tidy-only v2;
+#   places.yaml: mapped rooms). Commands use butler v1's items.
 defaults:
   world:
     at: dock
