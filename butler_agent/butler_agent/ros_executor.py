@@ -20,7 +20,7 @@ import threading
 import time
 
 from butler_agent.catalog import Catalog
-from butler_agent.scene import checked_scene, Looks, Scene, skill_result, vlm_scene
+from butler_agent.scene import checked_scene, Looks, Scene, skill_result, unseen, vlm_scene
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -55,6 +55,7 @@ class RosExecutor:
         self.cond = threading.Condition()
         self.status: list[str] = []                    # every /skills/status text since start, in order
         self.frame: tuple[float, bytes] | None = None  # (receive time, JPEG) of newest head image
+        self.last_scene: Scene | None = None           # latest camera view (look, or check after a skill)
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.node.create_subscription(String, "skills/status", self.on_status, latched, callback_group=cb)
         self.node.create_subscription(CompressedImage, HEAD_TOPIC, self.on_image, qos_profile_sensor_data,
@@ -180,7 +181,7 @@ class RosExecutor:
         spec = self.catalog.items.get(item)
         if spec is None:
             return f"refused: no skill for '{item}'"
-        return self.skill("put_away", {"item": item}, spec.skill)
+        return unseen(item, self.last_scene) or self.skill("put_away", {"item": item}, spec.skill)
 
     def _place_bucket(self) -> str:
         if not self.catalog.bucket_skill:
@@ -206,6 +207,7 @@ class RosExecutor:
         if r.outcome != "refused":
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
+            self.last_scene = scene or self.last_scene
         return skill_result(tool, args, skill, r.outcome, r.duration_s, r.detail, self.catalog, scene)
 
     # Perception
@@ -213,7 +215,10 @@ class RosExecutor:
         if self.describe() != "docked at the workbench":
             return "the workbench isn't in view: dock first"
         scene = self.scene()
-        return scene.text() if isinstance(scene, Scene) else scene
+        if isinstance(scene, Scene):
+            self.last_scene = scene
+            return scene.text()
+        return scene
 
     def scene(self, fresh_after: float | None = None, wait_s: float = 3.0, check=None) -> Scene | str:
         """Ask VLM what newest head frame shows; error text when there's no frame or no VLM.

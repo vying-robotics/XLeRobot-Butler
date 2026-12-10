@@ -81,6 +81,9 @@ while robot talks.
 - **Planner knows where the robot is.** The prompt says whether it's docked or at which place; on the robot, this comes from nav_skills and docking.
 - **Camera decides a skill's success, not planner.** The runner's "succeeded" only means arms came back to rest. After each arm skill, executor asks VLM about the head image: a success camera contradicts (item still on table, bucket not in tray) comes back as failed. The planner model alone didn't catch this: it believed "succeeded" over a contradicting camera view.
 - **One short question per item** ("Where is the orange pen?"), asked in parallel, not one inventory prompt: the inventory found item on the table in 7/24 demo frames, targeted questions in 24/24. An item seen on table after its skill gets a second question (inside its container?) before it counts as a failure.
+- **No skill for an item camera didn't see.** `put_away` is refused when latest camera view (look, or the check
+  after a skill) didn't see the item. The prompt rule alone didn't hold on robot: planner ran the skill for
+  an absent pen, then claimed it was still on the table.
 - **Look-alike pens get a colour check.** When two or more pens are reported in one place, one question lists that
   place's pen colours, and a pen whose colour isn't named is dropped: "where is the pink pen?" was answered with the
   purple pen's place on the robot. Pens only (`config/looks.yaml` `colours`): for erasers it hid real failures.

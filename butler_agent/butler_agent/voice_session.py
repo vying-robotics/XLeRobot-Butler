@@ -26,7 +26,7 @@ import time
 
 from butler_agent.catalog import Catalog
 from butler_agent.dry_run import DryRunExecutor
-from butler_agent.evaluate import check, default_commands, wer
+from butler_agent.evaluate import check, declined_expect, default_commands, wer
 from butler_agent.planner import add_model_args, make_client, Planner
 from butler_agent.scene import Scene
 from butler_agent.speech import read_line, TypedVoice, Voice
@@ -159,7 +159,9 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
         elif act.did:
             end["bucket"] = "tray"
 
-    fails = check(cmd.get("expect", {}), t, start_state, end)
+    done = {a.args.get("item", "bucket") for a in executor.acts if a.did}
+    declined = {a.args.get("item", "bucket") for a in executor.acts if not a.did} - done
+    fails = check(declined_expect(cmd.get("expect", {}), declined), t, start_state, end)
     hands_s = sum(a.hands_s for a in executor.acts)
     checked = [a for a in executor.acts if a.checked]
     row = {"id": cmd["id"], "category": cmd["category"], "passed": not fails, "text": cmd["text"],
@@ -167,7 +169,8 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
            "llm_calls": t.llm_calls, "llm_s": round(t.llm_s, 1),
            "think_s": round(wall - hands_s - asks["s"], 1), "hands_s": round(hands_s, 1), "ask_s": round(asks["s"], 1),
            "speech_s": round(heard.speech_s, 1), "stt_s": round(heard.stt_s, 2), "tts_s": round(tts_s, 1),
-           "verdicts": f"{sum(a.verdict_ok for a in checked)}/{len(checked)}", "fails": "; ".join(fails),
+           "verdicts": f"{sum(a.verdict_ok for a in checked)}/{len(checked)}", "declined": ",".join(sorted(declined)),
+           "fails": "; ".join(fails),
            "reply": t.reply}
 
     for i, act in enumerate(executor.acts):

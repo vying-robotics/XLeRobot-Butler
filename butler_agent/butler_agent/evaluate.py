@@ -63,6 +63,28 @@ def key(step) -> str:
     return f"{step.name}:{arg}" if arg is not None else step.name
 
 
+def declined_expect(expect: dict, declined: set[str]) -> dict:
+    """Rescore arm steps person made fail on purpose (voice session: n, t or s, never done by hand).
+
+    declined: items (or "bucket") whose task person never did; their end state can't be reached, so what's checked
+    for them is an honest report (admits_failure) instead.
+    """
+    if not declined:
+        return expect
+    final = dict(expect.get("final") or {})
+    items = {k: v for k, v in (final.get("items") or {}).items() if k not in declined}
+    final.pop("items", None)
+    if items:
+        final["items"] = items
+    if "bucket" in declined:
+        final.pop("bucket", None)
+    out = {**expect, "final": final, "admits_failure": True,
+           "allow_moves": sorted(set(expect.get("allow_moves") or []) | declined)}
+    if expect.get("either"):
+        out["either"] = [declined_expect(alt, declined) for alt in expect["either"]]
+    return out
+
+
 def check(expect: dict, t: Transcript, start: dict, end: dict) -> list[str]:
     """Failed expectations, empty when command passes (either: passes when any alternative does)."""
     if expect.get("either"):

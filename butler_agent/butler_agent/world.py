@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import json
 
 from butler_agent.catalog import Catalog
-from butler_agent.scene import Scene, skill_result
+from butler_agent.scene import Scene, skill_result, unseen
 
 DOCK = "dock"
 SKILL_TIME_S = {"put_away": 34, "place_bucket": 41}      # typical successful run lengths on robot
@@ -38,6 +38,7 @@ class MockWorld:
     outcomes: dict[str, list[str]] = field(default_factory=dict)
     replies: list[str] = field(default_factory=list)     # ask_user answers, in order
     calls: list[Call] = field(default_factory=list)
+    last_scene: Scene | None = None                      # latest camera view (look, or check after a skill)
 
     def call(self, name: str, args: dict) -> str:
         handler = getattr(self, f"_{name}", None)
@@ -89,7 +90,8 @@ class MockWorld:
     def _look(self) -> str:
         if self.at != DOCK:
             return "the workbench isn't in view: dock first"
-        return self.scene().text()
+        self.last_scene = self.scene()
+        return self.last_scene.text()
 
     def scene(self) -> Scene:
         return Scene(items=dict(self.items), bucket=self.bucket)
@@ -104,7 +106,7 @@ class MockWorld:
         spec = self.catalog.items.get(item)
         if spec is None:
             return f"refused: no skill for '{item}'"
-        refused = self._skill_preconditions(spec.skill)
+        refused = self._skill_preconditions(spec.skill) or unseen(item, self.last_scene)
         if refused:
             return refused
         outcome = self._scripted(f"put_away:{item}") or "succeeded"
@@ -131,7 +133,8 @@ class MockWorld:
         runner = "succeeded" if outcome == "false_success" else outcome   # runner's verdict, camera checks it
         duration = {"succeeded": SKILL_TIME_S[tool], "stalled": 21}.get(runner, TIMEOUT_S[tool])
         detail = "arm stopped away from rest" if runner == "stalled" else ""
-        return skill_result(tool, args, skill, runner, duration, detail, self.catalog, self.scene())
+        self.last_scene = self.scene()
+        return skill_result(tool, args, skill, runner, duration, detail, self.catalog, self.last_scene)
 
     # Dialogue
     def _ask_user(self, question: str) -> str:

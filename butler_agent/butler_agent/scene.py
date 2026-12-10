@@ -106,6 +106,18 @@ def contradiction(tool: str, args: dict, catalog: Catalog, scene: Scene) -> str 
     return None
 
 
+def unseen(item: str, scene: Scene | None) -> str | None:
+    """Refusal for put_away of an item latest camera view didn't see anywhere; None: go ahead (or no look yet).
+
+    The prompt's rule (don't run a skill for an item look didn't see) didn't hold: on the robot planner
+    called put_away twice for an absent pink pen in both bench sessions, then claimed it was still on the table.
+    """
+    if scene is None or item in scene.items:
+        return None
+    return (f"refused: the camera didn't see the {item} at the last look ({scene.text()}). Don't run its skill: tell "
+            f"the person, or look again if it was just put there")
+
+
 def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: float, detail: str,
                  catalog: Catalog, scene: Scene | None) -> str:
     """Tool result for a finished arm skill: runner's outcome, overruled by camera when it contradicts a success."""

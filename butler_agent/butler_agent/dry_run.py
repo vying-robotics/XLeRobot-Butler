@@ -50,6 +50,7 @@ class DryRunExecutor(RosExecutor):
         """Start a command: simulated place and scripted navigation outcomes as mock world's, no arm steps yet."""
         self.world = MockWorld(self.catalog, at=at, outcomes={k: list(v) for k, v in (outcomes or {}).items()})
         self.acts: list[Act] = []
+        self.last_scene = None
 
     def describe(self) -> str:
         return self.world.describe()
@@ -77,6 +78,7 @@ class DryRunExecutor(RosExecutor):
         if outcome != "refused":
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
+            self.last_scene = scene or self.last_scene
             jpeg = self.frame[1] if self.frame else b""
         detail = "arm stopped away from rest" if outcome == "stalled" else ""
         result = skill_result(tool, args, skill, outcome, hands_s, detail, self.catalog, scene)
