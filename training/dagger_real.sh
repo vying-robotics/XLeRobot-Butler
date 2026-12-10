@@ -8,18 +8,26 @@
 #   TASK="Put the orange pen in the cup" ./training/dagger_real.sh <policy folder> [lerobot-rollout args]
 #   TASK="Put the white eraser in the cup" EPISODES=20 ./training/dagger_real.sh /data/policies/smolvla_butler_v2
 #
-# Keys (in this terminal, no desktop needed):
-#   space = pause policy: followers hold, leaders move to the followers' pose in ~2 s and hold (hands clear)
-#   tab   = start a correction: leaders go limp, guide them, followers follow (recorded)
-#   tab   = end correction: leaders hold where they are
-#   space = resume policy: leaders go limp again (hold them or set them on their rests first)
-#   ESC   = stop session
-#   enter = upload to Hub: don't (local only); background uploads are switched off below
+# Keys (in this terminal); a highlighted [DAgger] line shows the phase, keys that apply now
+#   and corrections saved (dagger_rollout.py).
+#   Only corrections are recorded, never the policy's own motion:
+#     space = pause policy: followers hold, leaders move to followers' pose in ~2 s and hold (hands clear)
+#     tab   = start a correction: leaders go limp, guide them, followers follow (recorded)
+#     tab   = end correction and save it (leaders hold where they are);
+#         finish it with the arms back at rest then reset the scene (next layout) and
+#     space = let policy drive again, from where the arms are (leaders go limp: set them on their rests first)
+#     ESC   = stop session (saved corrections stay; running script again resumes the same dataset)
+#   (LeRobot's upload key, enter by default, pushes to Hub without checking push_to_hub=false: switched off below,
+#     as are background uploads: data stays local)
+#
+# To drop a bad correction afterwards: lerobot-edit-dataset --repo_id <REPO_ID> --root <dataset folder>
+#   --operation.type=delete_episodes --operation.episode_indices='[N]'
 #
 # Settings (environment variables):
-#   TASK (required: instruction the policy was trained with), NAME (from folder), REPO_ID,
+#   TASK (required: instruction policy was trained with), NAME (from folder), REPO_ID,
 #   EPISODES (20 corrections), DEVICE (cuda), MAX_STEP (15),
 #   ports as in teleop_leader.sh (ROBOT_PORT1/2, LEADER_LEFT/RIGHT, CAMERAS, CAM_WIDTH/HEIGHT/FPS)
+#
 # Live camera view: Foxglove app, ws://<robot ip>:8766, layout xlerobot_ui/config/foxglove_recording_layout.json (xlerobot-ros2)
 
 set -eo pipefail
@@ -61,10 +69,14 @@ if [ "${SKIP_VOLTAGE_CHECK:-0}" != 1 ]; then
   python3 "$(tools_script servo/check_voltage.py)" || exit 1
 fi
 
-echo "DAgger: policy $NAME ($TYPE) on \"$TASK\" -> $REPO_ID, up to ${EPISODES:-20} corrections"
-lerobot-rollout \
+# An existing correction dataset is continued (LeRobot would refuse to create it again)
+resume_args=()
+[ -f "$DATASET_ROOT/meta/info.json" ] && resume_args=(--resume=true)
+echo "DAgger: policy $NAME ($TYPE) on \"$TASK\" -> $REPO_ID, up to ${EPISODES:-20} corrections"${resume_args:+ (continuing the existing dataset)}
+python3 "$(dirname "$0")/dagger_rollout.py" \
   --strategy.type=dagger \
   --strategy.upload_every_n_episodes=1000000 \
+  --strategy.keyboard.upload=none \
   --policy.path="$POLICY" \
   --policy.device="${DEVICE:-cuda}" \
   --robot.type=xlerobot_2wheels \
@@ -98,4 +110,5 @@ lerobot-rollout \
   --display_port=8766 \
   --display_compressed_images=true \
   "${policy_args[@]}" \
+  "${resume_args[@]}" \
   "$@"
