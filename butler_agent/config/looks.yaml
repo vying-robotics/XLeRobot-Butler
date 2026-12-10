@@ -16,3 +16,12 @@ items:
   white eraser: small white block
   pink eraser: small pink-red block
   glue stick: white tube with a red cap
+# Look-alikes: when two or more items of one kind are reported in one place (table, cup, bucket),
+#   one question lists that place's colours of the kind,
+#   and an item whose colour isn't named is dropped from the scene.
+#   "Where is the pink pen?" was answered with the purple pen's place on 4 of 6 bench frames; the colour list never named pink.
+#   Pens only: for erasers (small blocks) the list missed real ones and hid 2 of 24 failed skills (runs/agent_eval).
+colours:
+  pens:
+    describe: pens (thin sticks)
+    items: {orange pen: orange, purple pen: purple, pink pen: pink}

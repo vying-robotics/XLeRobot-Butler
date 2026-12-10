@@ -68,11 +68,9 @@ SPEECH_HOST=0.0.0.0 ~/anaconda3/envs/agent/bin/python butler_agent/scripts/serve
 ros2 run butler_agent voice_session --base-url http://meshy.local:8000/v1 --speech-url http://meshy.local:8001/v1
 ```
 
-Defaults to 10 workbench-friendly commands (`--commands s1,c1` or `all`); `--typed` uses keyboard and screen. For
-each command it shows how to set the table and what to say. Press Enter, speak, and recording stops at a pause.
-Results go to `~/skill_runner_logs/voice_<date>`: `sessions.jsonl`, `results.csv`, `summary.md`. They cover the
-mock evaluation's checks (end state = simulated place + what the person did), word error rate, camera verdicts right,
-and time per stage.
+Defaults to 10 workbench-friendly commands (`--commands s1,c1` or `all`); `--typed` uses keyboard and screen. For each command it shows how to set the table and what to say. Press Enter, speak, and recording stops at a pause; the screen shows "listening... recording...". Recording starts after 150 ms of sound above `--vad-db` (-47 dBFS), and under 0.3 s of sound counts as noise. At an arm step, answer `y` (done by hand), `n` (left it, runner says succeeded), `t` (timeout) or `s` (stalled); a bare Enter asks again.
+
+Results go to `~/skill_runner_logs/voice_<date>`: `sessions.jsonl`, `results.csv`, `summary.md`. They cover mock evaluation's checks (end state = simulated place + what the person did), word error rate, camera verdicts right, and time per stage.
 
 Microphone is array channel 1: both channels cancel the robot's own sound, but channel 0 shuts the room out
 while robot talks.
@@ -83,6 +81,9 @@ while robot talks.
 - **Planner knows where the robot is.** The prompt says whether it's docked or at which place; on the robot, this comes from nav_skills and docking.
 - **Camera decides a skill's success, not planner.** The runner's "succeeded" only means arms came back to rest. After each arm skill, executor asks VLM about the head image: a success camera contradicts (item still on table, bucket not in tray) comes back as failed. The planner model alone didn't catch this: it believed "succeeded" over a contradicting camera view.
 - **One short question per item** ("Where is the orange pen?"), asked in parallel, not one inventory prompt: the inventory found item on the table in 7/24 demo frames, targeted questions in 24/24. An item seen on table after its skill gets a second question (inside its container?) before it counts as a failure.
+- **Look-alike pens get a colour check.** When two or more pens are reported in one place, one question lists that
+  place's pen colours, and a pen whose colour isn't named is dropped: "where is the pink pen?" was answered with the
+  purple pen's place on the robot. Pens only (`config/looks.yaml` `colours`): for erasers it hid real failures.
 - **Ambiguous requests get a question**, through `ask_user` or reply with a question in it. The answer continues same dialogue.
 - **Unknown places, items, and actions aren't substituted:** planner says what it can do instead.
 

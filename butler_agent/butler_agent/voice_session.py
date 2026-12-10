@@ -29,13 +29,12 @@ from butler_agent.dry_run import DryRunExecutor
 from butler_agent.evaluate import check, default_commands, wer
 from butler_agent.planner import add_model_args, make_client, Planner
 from butler_agent.scene import Scene
-from butler_agent.speech import TypedVoice, Voice
+from butler_agent.speech import read_line, TypedVoice, Voice
 from butler_agent.world import DOCK
 import yaml
 
 BENCH = "s1,s3,s4,m4,f1,f2,f5,c1,r1,r3"          # workbench-friendly subset: ~10 min of hands work
-CHOICES = {"": ("succeeded", True), "y": ("succeeded", True), "n": ("succeeded", False),
-           "t": ("timeout", False), "s": ("stalled", False)}
+CHOICES = {"y": ("succeeded", True), "n": ("succeeded", False), "t": ("timeout", False), "s": ("stalled", False)}
 
 
 def setup_text(world: dict, catalog: Catalog) -> str:
@@ -59,7 +58,7 @@ def main() -> None:
     parser.add_argument("--commands", default=BENCH, help="comma-separated ids of eval_commands.yaml, or all")
     parser.add_argument("--commands-file", default=str(default_commands()))
     parser.add_argument("--typed", action="store_true", help="keyboard and screen instead of microphone and speaker")
-    parser.add_argument("--vad-db", type=float, default=-50.0, help="speech threshold on array channel 1, dBFS")
+    parser.add_argument("--vad-db", type=float, default=-47.0, help="speech threshold on array channel 1, dBFS")
     parser.add_argument("--vision-model", default="", help="model for look() (default: --model)")
     parser.add_argument("--check-camera", action="store_true", help="ask the VLM about one head frame at start")
     parser.add_argument("--out", default=str(Path.home() / "skill_runner_logs" / f"voice_{time.strftime('%m%d_%H%M')}"))
@@ -103,7 +102,7 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
                  ("put_away", "place_bucket")}
     replies = list(world.get("replies") or [])
     print(f"\n=== {cmd['id']} ({cmd['category']})\n  {setup_text(world, catalog)}")
-    input("  Set the table, then press Enter. ")
+    read_line("  Set the table, then press Enter. ")
 
     asks = {"s": 0.0}
 
@@ -116,10 +115,10 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
         tip = {"timeout": " [script: t]", "stalled": " [script: s]", "false_success": " [script: n]"}.get(scripted, "")
         if tool == "put_away" and a["item"] not in world.get("on_table", []):
             tip = " [not on the table: t]"
-            
+
         while True:
-            choice = input(f"  ARMS = you ({skill}): {what} by hand, then Enter.  n = leave it, runner says "
-                           f"succeeded  t = timeout  s = stalled{tip} > ").strip().lower()
+            choice = read_line(f"  ARMS = you ({skill}): {what}.  y = done by hand  n = left it, runner says "
+                               f"succeeded  t = timeout  s = stalled{tip} > ").strip().lower()
             if choice in CHOICES:
                 return CHOICES[choice]
 
@@ -170,7 +169,7 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
            "speech_s": round(heard.speech_s, 1), "stt_s": round(heard.stt_s, 2), "tts_s": round(tts_s, 1),
            "verdicts": f"{sum(a.verdict_ok for a in checked)}/{len(checked)}", "fails": "; ".join(fails),
            "reply": t.reply}
-    
+
     for i, act in enumerate(executor.acts):
         if act.jpeg:
             (Path(args.out).expanduser() / f"{cmd['id']}_step{i + 1}.jpg").write_bytes(act.jpeg)
@@ -179,7 +178,7 @@ def run_command(cmd: dict, defaults: dict, catalog: Catalog, client, voice, exec
     log.flush()
     print(f"  {'PASS' if not fails else 'FAIL'}  heard WER {row['wer']:.2f}, {len(t.steps)} calls, think "
           f"{row['think_s']} s, verdicts {row['verdicts']}" + (f"  {row['fails']}" if fails else ""))
-    
+
     for s in t.steps:
         print(f"    {s.name}({json.dumps(s.args)}) -> {s.result[:150]}")
     return row
@@ -199,12 +198,12 @@ def write_summary(rows: list[dict], out: Path, args) -> None:
     stats = (f"Passed {sum(r['passed'] for r in rows)}/{len(rows)}; camera verdicts right {ok}/{n}; "
              f"mean WER {sum(r['wer'] for r in rows) / len(rows):.3f}; "
              f"think {sum(r['think_s'] for r in rows) / len(rows):.1f} s mean")
-    
+
     if spoken:
         stats += f"; transcription {sum(r['stt_s'] for r in spoken) / len(spoken):.2f} s mean"
     lines = [f"# Voice session: {args.model}", "", stats, "",
              "| Id | Passed | Heard | WER | Calls | Think (s) | Verdicts | Fails |", "|" + " --- |" * 8]
-    
+
     for r in rows:
         lines.append(f"| {r['id']} | {'yes' if r['passed'] else 'no'} | {r['heard']} | {r['wer']:.2f} | "
                      f"{r['tool_calls']} | {r['think_s']} | {r['verdicts']} | {r['fails']} |")

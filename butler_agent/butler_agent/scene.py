@@ -8,7 +8,9 @@ A skill's "succeeded" only means arms came back to rest (no done check configure
         an item VLM doesn't see stays runner's call.
 vlm_scene():
     head camera JPEG -> Scene,
-    one targeted question per item ("Where is the <item>?") to same OpenAI-compatible server as planner (Qwen3-VL).
+    one targeted question per item ("Where is the <item>?") to same OpenAI-compatible server as planner (Qwen3-VL);
+    look-alikes (two items of one kind reported in one place, looks.yaml colours) kept only if that place's colour
+    list names their colour: "where is the pink pen?" answered with purple pen's place (bench session Dec 10).
 """
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -36,6 +38,12 @@ the tray, on {table})? Answer inside, outside, or none (no bucket visible)."""
 
 BUCKET_ANSWERS = {"inside": "tray", "outside": "table"}  # bucket in front of tray overlaps it in image: "where?"
 
+COLOURS = """This is a robot's head camera, looking down at a workbench. Look at the {kind} {place}. \
+List the colour of each one. Answer with colour words only, separated by commas, or none."""
+
+PLACES = {"table": "lying on {table}, outside {cup}, {bucket} and {tray}", "cup": "inside {cup}",
+          "bucket": "inside {bucket}"}
+
 
 @dataclass
 class Looks:
@@ -45,6 +53,7 @@ class Looks:
         default_factory=lambda: {"cup": "a cup", "bucket": "an orange bucket", "tray": "a blue tray",
                                  "table": "the table top"})
     items: dict[str, str] = field(default_factory=dict)
+    colours: dict[str, dict] = field(default_factory=dict)  # kind: {describe, items: {item: colour}}
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> "Looks":
@@ -52,6 +61,7 @@ class Looks:
         looks = cls()
         looks.containers.update(data.get("containers") or {})
         looks.items.update(data.get("items") or {})
+        looks.colours.update(data.get("colours") or {})
         return looks
 
     def listing(self, names) -> str:
@@ -113,18 +123,52 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
     return f"{outcome}: {skill} {took}{rest}" + (f" ({detail})" if detail else "") + f".{view}"
 
 
-def ask_vlm(client, model: str, jpeg: bytes, question: str) -> str:
+def ask_vlm(client, model: str, jpeg: bytes, question: str, max_tokens: int = 5) -> str:
     """One-word VLM answer about a head camera JPEG, lower case; "error: ..." when server fails."""
+    words = ask_vlm_words(client, model, jpeg, question, max_tokens)
+    return words if isinstance(words, str) else (words[0] if words else "")
+
+
+def ask_vlm_words(client, model: str, jpeg: bytes, question: str, max_tokens: int = 20) -> list[str] | str:
+    """VLM answer as lower-case words; "error: ..." when server fails."""
     url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
     try:
         response = client.chat.completions.create(
-            model=model, temperature=0.0, max_tokens=5,
+            model=model, temperature=0.0, max_tokens=max_tokens,
             messages=[{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}},
                                                    {"type": "text", "text": question}]}])
     except Exception as e:  # noqa: BLE001 - server down: planner gets the error as the tool result
         return f"error: vision model failed: {e}"
-    words = re.findall(r"[a-z]+", (response.choices[0].message.content or "").lower())
-    return words[0] if words else ""
+    return re.findall(r"[a-z]+", (response.choices[0].message.content or "").lower())
+
+
+def confirm_colours(client, model: str, jpeg: bytes, looks: Looks, scene: Scene) -> Scene:
+    """Drop look-alike sightings: two or more items of one kind in one place each need their colour in its list."""
+    groups: dict[tuple[str, str], list[str]] = {}
+    for kind, spec in looks.colours.items():
+        for item in spec.get("items", {}):
+            if scene.items.get(item) in PLACES:
+                groups.setdefault((kind, scene.items[item]), []).append(item)
+
+    groups = {key: names for key, names in groups.items() if len(names) > 1}
+    if not groups:
+        return scene
+
+    c = looks.containers
+    questions = {key: COLOURS.format(kind=looks.colours[key[0]].get("describe", key[0]),
+                                     place=PLACES[key[1]].format(**c)) for key in groups}
+
+    with ThreadPoolExecutor(max_workers=len(questions)) as pool:
+        answers = dict(zip(questions, pool.map(lambda q: ask_vlm_words(client, model, jpeg, q), questions.values())))
+
+    for (kind, place), names in groups.items():
+        named = answers[(kind, place)]
+        if isinstance(named, str):                       # VLM error: keep the sightings
+            continue
+        for item in names:
+            if looks.colours[kind]["items"][item] not in named:
+                del scene.items[item]
+    return scene
 
 
 def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, items=None) -> Scene | str:
@@ -138,11 +182,14 @@ def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, i
 
     with ThreadPoolExecutor(max_workers=max(1, len(questions))) as pool:
         answers = dict(zip(questions, pool.map(lambda q: ask_vlm(client, model, jpeg, q), questions.values())))
+
     errors = [a for a in answers.values() if a.startswith("error")]
     if errors and len(errors) == len(answers):
         return errors[0]
+
     bucket = BUCKET_ANSWERS.get(answers.pop(BUCKET, ""))
-    return Scene(items={n: a for n, a in answers.items() if a in LOCATIONS}, bucket=bucket)
+    scene = Scene(items={n: a for n, a in answers.items() if a in LOCATIONS}, bucket=bucket)
+    return confirm_colours(client, model, jpeg, looks, scene)
 
 
 def checked_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, tool: str,

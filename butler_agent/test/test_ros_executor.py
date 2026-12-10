@@ -193,11 +193,11 @@ def test_dry_run_simulates_navigation_and_checks_hands(robot) -> None:
         robot.vlm.scene = {"items": {"spoon": "table"}, "bucket": "table"}          # person left it: caught
         did[:] = [("succeeded", False)]
         assert ex.call("put_away", {"item": "spoon"}).startswith("failed: tidy_spoon ran 0 s")
-        
+
         robot.vlm.scene = {"items": {"spoon": "cup"}, "bucket": "table"}            # person did it
         did[:] = [("succeeded", True)]
         assert ex.call("put_away", {"item": "spoon"}).startswith("succeeded: tidy_spoon in 0 s")
-        
+
         robot.vlm.scene = {"items": {}, "bucket": "table"}                           # runner timed out
         did[:] = [("timeout", False)]
         assert ex.call("place_bucket", {}).startswith("timeout: place_bucket after 0 s, arms back at rest.")

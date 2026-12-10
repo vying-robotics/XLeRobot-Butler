@@ -7,13 +7,17 @@
 Channel 1, not 0 (runs/mic_check_2026-12-09, barge-in test):
     both are echo-cancelled, but channel 0 gates room out whenever robot plays sound and clips after;
     channel 1 keeps person's voice over robot's own.
-End of speech: 50 ms frames, louder than vad_db (default -50 dBFS: room ~-58, voice at 1 m ~-45..-35 on channel 1),
-    stop after silence_s quiet once speech started; nobody speaking within wait_s returns no text.
+Speech detection on 50 ms frames of channel 1 (room -53..-58 dBFS, voice at 1 m ~-45..-35):
+    recording starts after onset_s of frames above vad_db (default -47; one noise frame doesn't start it),
+    stops after silence_s below it;
+    under min_speech_s of sound in all is noise (cough, chair): dropped, listening goes on.
+    Nobody speaking within wait_s returns no text.
 TypedVoice: same interface on keyboard and screen, for desk tests without array.
 """
 from dataclasses import dataclass
 import io
 import subprocess
+import sys
 import time
 import wave
 
@@ -28,6 +32,14 @@ class Heard:
     speech_s: float = 0.0       # recorded utterance length
     stt_s: float = 0.0          # transcription round trip
     peak_db: float = -120.0     # loudest frame, dBFS
+
+
+def read_line(prompt: str) -> str:
+    """input(), after dropping keys typed ahead: a stray Enter mustn't answer the next prompt."""
+    if sys.stdin.isatty():
+        import termios
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
+    return input(prompt)
 
 
 def to_16k(x: np.ndarray) -> np.ndarray:
@@ -50,16 +62,17 @@ def wav_bytes(x: np.ndarray, rate: int) -> bytes:
 class Voice:
     def __init__(self, client, prompt: str = "", device: str = "hw:Array,0", channel: int = 1,
                  play_device: str = "plughw:Array,0", stt_model: str = "whisper-large-v3-turbo",
-                 tts_model: str = "piper", vad_db: float = -50.0, silence_s: float = 1.0, wait_s: float = 8.0,
-                 max_s: float = 15.0):
+                 tts_model: str = "piper", vad_db: float = -47.0, onset_s: float = 0.15, min_speech_s: float = 0.3,
+                 silence_s: float = 1.0, wait_s: float = 8.0, max_s: float = 15.0):
         self.client, self.prompt = client, prompt
         self.device, self.channel, self.play_device = device, channel, play_device
         self.stt_model, self.tts_model = stt_model, tts_model
-        self.vad_db, self.silence_s, self.wait_s, self.max_s = vad_db, silence_s, wait_s, max_s
+        self.vad_db, self.onset_s, self.min_speech_s = vad_db, onset_s, min_speech_s
+        self.silence_s, self.wait_s, self.max_s = silence_s, wait_s, max_s
 
     def listen(self, cue: str = "") -> Heard:
         """Wait for Enter, record one utterance, transcribe it; empty text when nobody spoke."""
-        input(f"{cue}[Enter, then speak] ")
+        read_line(f"{cue}[Enter, then speak] ")
         audio, peak = self.record()
         if audio is None:
             print("(heard nothing)")
@@ -76,7 +89,10 @@ class Voice:
     def record(self) -> tuple[np.ndarray | None, float]:
         """One utterance from array channel: (48 kHz samples incl. 0.3 s before speech, peak dBFS) or (None, peak)."""
         proc = self.open_capture()
-        frames, started, quiet, peak = [], None, 0, -120.0
+        onset = max(1, round(self.onset_s * RATE / FRAME))
+        frames, peak = [], -120.0
+        started, run, loud, quiet = None, 0, 0, 0
+        print("listening...", end="", flush=True)
         try:
             while True:
                 buf = proc.stdout.read(FRAME * CHANNELS * 2)
@@ -86,19 +102,28 @@ class Voice:
                 frames.append(x)
                 db = 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
                 peak = max(peak, db)
-                
+
                 if started is None:
-                    if db > self.vad_db:
-                        started = max(len(frames) - 7, 0)             # keep 0.3 s before the first loud frame
+                    run = run + 1 if db > self.vad_db else 0
+                    if run >= onset:                                  # keep 0.3 s before first loud frame
+                        started, loud, quiet = max(len(frames) - onset - 6, 0), run, 0
+                        print(" recording...", end="", flush=True)
                     elif len(frames) * FRAME / RATE > self.wait_s:
-                        return None, peak
-                else:
-                    quiet = quiet + 1 if db < self.vad_db - 3 else 0
-                    if quiet * FRAME / RATE >= self.silence_s or len(frames) * FRAME / RATE > self.max_s:
                         break
+                    continue
+
+                loud += db > self.vad_db
+                quiet = quiet + 1 if db < self.vad_db - 3 else 0
+
+                if quiet * FRAME / RATE >= self.silence_s or (len(frames) - started) * FRAME / RATE > self.max_s:
+                    if loud * FRAME / RATE >= self.min_speech_s:
+                        break
+                    started, run = None, 0                            # noise, not speech: keep listening
+                    print(" (noise)", end="", flush=True)
         finally:
             proc.terminate()
             proc.wait()
+            print()
         if started is None:
             return None, peak
         return np.concatenate(frames[started:len(frames) - max(quiet - 4, 0)]), peak   # keep 0.2 s of the pause
@@ -131,7 +156,7 @@ class TypedVoice:
     """Keyboard in, screen out: same interface as Voice, for desk tests."""
 
     def listen(self, cue: str = "") -> Heard:
-        return Heard(input(f"{cue}type> ").strip())
+        return Heard(read_line(f"{cue}type> ").strip())
 
     def say(self, text: str) -> float:
         print(f"robot says: {text}")
