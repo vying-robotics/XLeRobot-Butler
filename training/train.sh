@@ -20,6 +20,8 @@
 #   ./training/train.sh smolvla local/xlerobot_bucket_tray_real51_sim200 smolvla_realsim
 #   STEPS=5000 ./training/train.sh groot local/my_dataset groot_quick --batch_size=16   # extra args go to lerobot-train
 #   AUGMENT=1 ./training/train.sh smolvla local/xlerobot_tidy_trimmed smolvla_tidy_v2   # with image augmentation
+#   INIT=<run>/checkpoints/020000/pretrained_model STEPS=6000 ./training/train.sh smolvla <dataset> <name>
+#       # SmolVLA fine-tuned from a trained checkpoint (e.g. demos + DAgger corrections) instead of smolvla_base
 #
 # Settings (environment variables): RUNS (default: runs/ next to this repo), STEPS, LEROBOT_ENV, GROOT_ENV, AUGMENT=1:
 #   LeRobot's image augmentation (random brightness, contrast, saturation, hue, sharpness, small shifts / rotations)
@@ -43,7 +45,7 @@ ENV=$LEROBOT_ENV
 case $POLICY in
     act)     ARGS=(--policy.type=act --batch_size=8 --steps="${STEPS:-60000}" --save_freq=10000 --policy.optimizer_lr=1e-5
                    --policy.chunk_size=100 --policy.n_action_steps=100) ;;
-    smolvla) ARGS=(--policy.path=lerobot/smolvla_base --batch_size=64 --steps="${STEPS:-20000}" --save_freq=5000 --rename_map="$RENAME") ;;
+    smolvla) ARGS=(--policy.path="${INIT:-lerobot/smolvla_base}" --batch_size=64 --steps="${STEPS:-20000}" --save_freq=5000 --rename_map="$RENAME") ;;
     groot)   ARGS=(--policy.type=groot --policy.dtype=bfloat16 --batch_size=32 --steps="${STEPS:-10000}" --save_freq=5000)
              ENV=$GROOT_ENV ;;
     pi05)    ARGS=(--policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base --policy.dtype=bfloat16 --policy.gradient_checkpointing=true
