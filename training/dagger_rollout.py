@@ -12,7 +12,11 @@ Two wraps around LeRobot (its code unchanged) make attempts:
     DAggerStrategy._apply_transition before policy drives again (paused -> autonomous),
                                     arms glide back to the pose captured at connect
                                     (rest, 3 s, LeRobot's return_to_initial_position):
-                                    every resume is a new attempt from rest
+                                        every resume is a new attempt from rest;
+                                    before a correction (paused -> correcting), each leader joint must be
+                                    within LEADER_GAP_DEG of follower arm's pose:
+                                        else LeRobot's leader move runs once more,
+                                        and if it still falls short the correction doesn't start
 The cycle: policy drives -> space just before it misses -> tab, correct, back at rest,
     tab (saved) -> operator resets the scene -> space (arms to rest, next attempt).
     If policy succeeds: space, reset the scene, space.
@@ -29,6 +33,7 @@ from lerobot.scripts.lerobot_rollout import main
 
 BOLD, YELLOW, GREEN, CYAN, RESET = "\033[1m", "\033[33m", "\033[32m", "\033[36m", "\033[0m"
 PAUSED, CORRECTING, AUTONOMOUS = dagger.DAggerPhase.PAUSED, dagger.DAggerPhase.CORRECTING, dagger.DAggerPhase.AUTONOMOUS
+LEADER_GAP_DEG = 15.0      # guard against a stalled leader that is off from follower
 
 
 def arg(name: str, default: str = "") -> str:
@@ -76,6 +81,21 @@ class Status:
                      "tab = take over and correct (hold the leader arm first)   space = next attempt (arms back "
                      "to rest first)   ESC = finish")
 
+    def blocked(self, joint: str, gap: float) -> None:
+        self.say(f"{YELLOW}CORRECTION NOT STARTED{RESET}: leader {joint} still {gap:.0f} deg from follower arm "
+                 f"(the robot would snap to it)",
+                 "still PAUSED: tab = try again (hands off leader arms while they move)   "
+                 "space = next attempt   ESC = finish")
+
+
+def leader_gap(teleop, target: dict) -> tuple[str, float]:
+    """Largest gap (deg) between leader arms and target pose, over arm joints (grippers left out)."""
+    leader = teleop.get_action()
+    gaps = {k: abs(float(leader[k]) - float(v)) for k, v in target.items()
+            if k in leader and k.endswith(".pos") and "arm_" in k and "gripper" not in k}
+    joint = max(gaps, key=gaps.get) if gaps else ""
+    return joint, gaps.get(joint, 0.0)
+
 
 def install(status: Status) -> None:
     consume = dagger.DAggerEvents.consume_transition
@@ -89,10 +109,24 @@ def install(status: Status) -> None:
     signature = inspect.signature(apply)
 
     def apply_from_rest(self, old_phase, new_phase, *args, **kwargs):
+        bound = signature.bind(self, old_phase, new_phase, *args, **kwargs).arguments
         if old_phase == PAUSED and new_phase == AUTONOMOUS:
-            ctx = signature.bind(self, old_phase, new_phase, *args, **kwargs).arguments["ctx"]
-            if not self.return_to_initial_position(ctx.hardware):
+            if not self.return_to_initial_position(bound["ctx"].hardware):
                 print(f"\n{BOLD}[DAgger]{RESET} could not return to rest: the attempt starts from here\n", flush=True)
+        elif old_phase == PAUSED and new_phase == CORRECTING:
+            teleop, target = bound["teleop"], bound["prev_action"]
+            if target is None:                                    # no policy command yet: robot's measured pose
+                target = bound["ctx"].hardware.robot_wrapper.get_observation()
+            joint, gap = leader_gap(teleop, target)
+            if gap > LEADER_GAP_DEG:
+                print(f"\n{BOLD}[DAgger]{RESET} leader {joint} is {gap:.0f} deg from the robot arm: moving it again"
+                      f" (hands off)\n", flush=True)
+                dagger.teleop_smooth_move_to(teleop, target)
+                joint, gap = leader_gap(teleop, target)
+            if gap > LEADER_GAP_DEG:                              # robot would copy the leader and snap
+                self._events.phase = PAUSED
+                status.blocked(joint, gap)
+                return None
         return apply(self, old_phase, new_phase, *args, **kwargs)
 
     dagger.DAggerEvents.consume_transition = consume_and_report
