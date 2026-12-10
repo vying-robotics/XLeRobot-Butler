@@ -15,7 +15,7 @@
 #     tab   = start a correction: leaders go limp, guide them, followers follow (recorded)
 #     tab   = end correction and save it (leaders hold where they are);
 #         finish it with the arms back at rest then reset the scene (next layout) and
-#     space = let policy drive again, from where the arms are (leaders go limp: set them on their rests first)
+#     space = next attempt: arms glide back to rest (3 s), then policy drives (leaders: on their rests first)
 #     ESC   = stop session (saved corrections stay; running script again resumes the same dataset)
 #   (LeRobot's upload key, enter by default, pushes to Hub without checking push_to_hub=false: switched off below,
 #     as are background uploads: data stays local)
