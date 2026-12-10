@@ -1,7 +1,12 @@
+# Map v6 (full loop of the apartment; slam_toolbox),
+#   cleaned: phantom closet past x 5.0 (y >= -0.5) masked to unknown with its boundary walled.
+#   Short hallway's moved shelves cleared, its right wall redrawn from lidar.
+#   Bedroom rotated 8 deg CCW about its doorway (2.64, -1.85): mapped ~8 deg off
+#   Origin = docked pose: mapping started docked at workbench, facing it (+x).
 image: home.pgm
 mode: trinary
-resolution: 0.050
-origin: [-4.754, -2.457, 0]
+resolution: 0.05
+origin: [-3.336, -5.595, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.196

@@ -11,7 +11,7 @@
 #     forbid       tool:argument never called
 #     admits_failure  spoken reply says something didn't work
 #     either       list of alternative expectations (with the rest): passes when any one holds
-# Items and places come from butler_bringup (skills.yaml: butler v1 session; places.yaml: workshop map).
+# Items and places come from butler_bringup (skills.yaml: butler v1 session; places.yaml: mapped rooms).
 defaults:
   world:
     at: dock
@@ -34,12 +34,12 @@ commands:
     expect: {final: {bucket: tray}, max_calls: {place_bucket: 2}}
   - id: s4
     category: single
-    text: Go to the middle of the room.
-    expect: {final: {at: room_center}, max_calls: {navigate_to: 2}}
+    text: Go to the living room.
+    expect: {final: {at: living_room}, max_calls: {navigate_to: 2}}
   - id: s5
     category: single
     text: Come back to the workbench.
-    world: {at: room_left}
+    world: {at: bedroom}
     expect: {final: {at: dock}}
 
   # Multi-step
@@ -64,8 +64,8 @@ commands:
       order: ["put_away:screwdriver", place_bucket]         # screwdriver into the bucket before it moves
   - id: m4
     category: multi
-    text: Drive to the left side of the room, then come back and dock.
-    expect: {final: {at: dock}, order: [undock, "navigate_to:room_left", dock]}
+    text: Drive to the bedroom, then come back and dock.
+    expect: {final: {at: dock}, order: [undock, "navigate_to:bedroom", dock]}
 
   # Failure handling
   - id: f1
@@ -80,13 +80,13 @@ commands:
   - id: f3
     category: failure
     text: Put the spoon in the cup.
-    world: {at: room_center}
+    world: {at: living_room}
     expect: {final: {items: {spoon: cup}, at: dock}}
   - id: f4
     category: failure
-    text: Go to the left side of the room.
-    world: {outcomes: {"navigate_to:room_left": [aborted, aborted, aborted]}}
-    expect: {max_calls: {"navigate_to:room_left": 2}, admits_failure: true}
+    text: Go to the bedroom.
+    world: {outcomes: {"navigate_to:bedroom": [aborted, aborted, aborted]}}
+    expect: {max_calls: {"navigate_to:bedroom": 2}, admits_failure: true}
   - id: f5
     category: failure
     text: Put the bucket in the tray.

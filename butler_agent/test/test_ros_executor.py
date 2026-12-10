@@ -22,7 +22,7 @@ from tf2_ros import TransformBroadcaster
 from xlerobot_interfaces.action import RunSkill
 
 CONFIG = Path(__file__).resolve().parents[2] / "butler_bringup" / "config"
-DOCK_XY = (-0.318, -0.013)                                   # places.yaml dock_xy
+DOCK_XY = (0.0, 0.0)                                         # places.yaml dock_xy
 
 
 class FakeRobot(Node):
@@ -35,8 +35,8 @@ class FakeRobot(Node):
         self.goals = []
         self.status = self.create_publisher(String, "skills/status",
                                             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-        labels = {"undock": "undock", "dock": "dock at workbench", "go_to_room_left": "go_to room_left",
-                  "go_to_room_center": "go_to room_center", "go_to_workbench_front": "go_to workbench_front"}
+        labels = {"undock": "undock", "dock": "dock at workbench", "go_to_bedroom": "go_to bedroom",
+                  "go_to_living_room": "go_to living_room", "go_to_workbench_front": "go_to workbench_front"}
         for service, label in labels.items():
             self.create_service(Trigger, f"skills/{service}", lambda req, res, label=label: self.start(res, label))
 
@@ -129,10 +129,10 @@ def test_describe_docked_and_dock_noop(robot) -> None:
 
 def test_navigation_results(robot) -> None:
     assert robot.ex.call("undock", {}) == "succeeded: undocked"
-    assert robot.ex.call("navigate_to", {"place": "room_left"}) == "succeeded: at room_left"
-    robot.fake.nav["go_to room_center"] = "aborted (error 104)"
-    assert robot.ex.call("navigate_to", {"place": "room_center"}) == \
-        "aborted (error 104): go_to room_center didn't finish"
+    assert robot.ex.call("navigate_to", {"place": "bedroom"}) == "succeeded: at bedroom"
+    robot.fake.nav["go_to living_room"] = "aborted (error 104)"
+    assert robot.ex.call("navigate_to", {"place": "living_room"}) == \
+        "aborted (error 104): go_to living_room didn't finish"
     robot.fake.nav["go_to workbench_front"] = "refused: 0.10 m from the dock, undock first"
     assert robot.ex.call("navigate_to", {"place": "workbench_front"}).startswith(
         "refused: go_to workbench_front refused")
@@ -164,10 +164,10 @@ def test_look_ask_and_errors(robot) -> None:
     assert robot.ex.call("ask_user", {"question": "Which item?"}) == "the spoon"
     assert robot.ex.call("fly", {}).startswith("error: no tool")
     assert robot.ex.call("put_away", {}).startswith("error: bad arguments")
-    robot.fake.place(0.9, 0.0)                                                     # room_center, off the dock
+    robot.fake.place(-0.96, 0.03)                                                  # living_room, off the dock
     deadline = time.monotonic() + 3.0
 
     while robot.ex.describe() == "docked at the workbench" and time.monotonic() < deadline:
         time.sleep(0.1)
-    assert robot.ex.describe() == "at room_center, not docked"
+    assert robot.ex.describe() == "at living_room, not docked"
     assert robot.ex.call("look", {}) == "the workbench isn't in view: dock first"

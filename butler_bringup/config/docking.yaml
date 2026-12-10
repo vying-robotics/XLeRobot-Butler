@@ -13,4 +13,4 @@ docking_server:
       external_detection_rotation_pitch: 2.8103
       external_detection_rotation_yaw: 1.2394
     workbench:
-      pose: [-0.318, -0.013, 3.0924]   # docked base_footprint pose in the map (x, y, yaw 177.2 deg), measured
+      pose: [0.0, 0.0, 0.0]   # docked base_footprint pose in the map: map v6's origin (mapping started docked)

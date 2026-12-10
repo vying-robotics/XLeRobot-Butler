@@ -6,7 +6,7 @@ Results read like real ones (skill runner's RunSkill outcomes, nav_skills' refus
     navigate_to is refused while docked (nav_skills' keep-out),
     an item that isn't on table makes policy search until timeout.
 Scripted outcomes (per command) inject failures, consumed one per call:
-    outcomes: {"put_away:orange pen": [timeout, succeeded], "navigate_to:room_left": [aborted]}
+    outcomes: {"put_away:orange pen": [timeout, succeeded], "navigate_to:bedroom": [aborted]}
     false_success: runner says succeeded (arms back at rest) but nothing moved, as in real trials without done check.
 Every arm skill result ends with what head camera sees after run, and a success the camera contradicts becomes
     a failure (scene.py), as ROS executor does with its VLM look: verdict isn't left to planner.

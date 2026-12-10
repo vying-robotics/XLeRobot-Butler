@@ -50,7 +50,7 @@ def test_catalog_from_profile() -> None:
 
 
 def test_catalog_prefers_one_arm_tidy() -> None:
-    cat = Catalog.from_skills(["room_center"], {
+    cat = Catalog.from_skills(["living_room"], {
         "handover_glue_stick": {"task": "Hand the glue stick to the right arm and put it in the cup"},
         "tidy_glue_stick": {"task": "Put the glue stick in the cup"},
         "handover_spoon": {"task": "Hand the spoon to the right arm and put it in the cup"}})
@@ -63,7 +63,7 @@ def test_catalog_prefers_one_arm_tidy() -> None:
 
 def test_world_preconditions_and_effects() -> None:
     w = world(items={"orange pen": "table"})
-    assert w.call("navigate_to", {"place": "room_center"}).startswith("refused")      # docked: undock first
+    assert w.call("navigate_to", {"place": "living_room"}).startswith("refused")      # docked: undock first
     assert w.call("put_away", {"item": "orange pen"}).startswith("succeeded")
     assert w.items["orange pen"] == "cup"
     assert w.call("put_away", {"item": "purple pen"}).startswith("timeout")            # not on the workbench
@@ -72,7 +72,7 @@ def test_world_preconditions_and_effects() -> None:
     assert w.call("put_away", {"item": "orange pen"}).startswith("refused")            # not docked
     assert w.call("look", {}).startswith("the workbench isn't in view")
     assert w.call("navigate_to", {"place": "garage"}).startswith("refused: unknown place")
-    assert w.call("navigate_to", {"place": "room_left"}).startswith("succeeded")
+    assert w.call("navigate_to", {"place": "bedroom"}).startswith("succeeded")
     assert w.call("dock", {}).startswith("succeeded") and w.at == DOCK
     assert "in the cup: orange pen" in w.call("look", {})
     assert w.call("fly", {}).startswith("error")
@@ -104,7 +104,7 @@ def test_planner_runs_tools_then_replies() -> None:
 
 def test_planner_skips_rest_of_turn_after_failure() -> None:
     w = world()
-    w.at = "room_center"
+    w.at = "living_room"
     model = ScriptedModel([[("put_away", {"item": "fork"}), ("put_away", {"item": "spoon"})], "I need to dock first."])
     t = Planner(model, "m", w.catalog, w).run("Put the fork and spoon away")
 
