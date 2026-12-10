@@ -29,6 +29,7 @@ setup(
         "console_scripts": [
             "planner = butler_agent.planner:main",
             "evaluate = butler_agent.evaluate:main",
+            "voice_session = butler_agent.voice_session:main",
         ],
     },
 )

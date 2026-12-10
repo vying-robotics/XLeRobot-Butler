@@ -7,6 +7,7 @@ import time
 from types import SimpleNamespace
 
 from butler_agent.catalog import Catalog
+from butler_agent.dry_run import DryRunExecutor
 from butler_agent.ros_executor import RosExecutor
 from geometry_msgs.msg import TransformStamped
 import pytest
@@ -171,3 +172,41 @@ def test_look_ask_and_errors(robot) -> None:
         time.sleep(0.1)
     assert robot.ex.describe() == "at living_room, not docked"
     assert robot.ex.call("look", {}) == "the workbench isn't in view: dock first"
+
+
+def test_dry_run_simulates_navigation_and_checks_hands(robot) -> None:
+    robot.fake.place(*DOCK_XY)
+    did = []
+    ex = DryRunExecutor(robot.ex.catalog, CONFIG / "places.yaml", hands=lambda tool, a, skill: did.pop(0),
+                        vlm=robot.vlm, vlm_model="fake")
+    goals = len(robot.fake.goals)
+    try:
+        assert ex.call("navigate_to", {"place": "bedroom"}) == \
+            "refused: go_to bedroom: 0.00 m from the dock, undock first"
+        assert ex.call("undock", {}) == "succeeded: undocked, at workbench_front"
+        assert ex.call("look", {}) == "the workbench isn't in view: dock first"
+        assert ex.call("put_away", {"item": "spoon"}) == "refused: tidy_spoon: not docked (dock at the workbench first)"
+        assert ex.call("navigate_to", {"place": "bedroom"}) == "succeeded: at bedroom"
+        assert ex.describe() == "at bedroom, not docked"
+        assert ex.call("dock", {}) == "succeeded: docked at the workbench"
+
+        robot.vlm.scene = {"items": {"spoon": "table"}, "bucket": "table"}          # person left it: caught
+        did[:] = [("succeeded", False)]
+        assert ex.call("put_away", {"item": "spoon"}).startswith("failed: tidy_spoon ran 0 s")
+        
+        robot.vlm.scene = {"items": {"spoon": "cup"}, "bucket": "table"}            # person did it
+        did[:] = [("succeeded", True)]
+        assert ex.call("put_away", {"item": "spoon"}).startswith("succeeded: tidy_spoon in 0 s")
+        
+        robot.vlm.scene = {"items": {}, "bucket": "table"}                           # runner timed out
+        did[:] = [("timeout", False)]
+        assert ex.call("place_bucket", {}).startswith("timeout: place_bucket after 0 s, arms back at rest.")
+
+        assert [(a.checked, a.verdict_ok) for a in ex.acts] == [(True, True), (True, True), (False, True)]
+        assert all(a.jpeg.startswith(b"\xff\xd8") for a in ex.acts)                    # frame kept per verdict
+        assert len(robot.fake.goals) == goals                                        # skill runner never called
+
+        ex.reset(at="living_room", outcomes={"dock": ["aborted"]})
+        assert ex.acts == [] and ex.call("dock", {}) == "aborted: docking didn't finish"
+    finally:
+        ex.close()

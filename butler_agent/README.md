@@ -25,9 +25,13 @@ There's no tool to hand an item to a person or take one back: no skill is traine
 | `butler_agent/ros_executor.py` | Same tools on robot or twin: nav_skills services and status, skill runner's `RunSkill`, head camera |
 | `butler_agent/scene.py` | What the head camera sees (VLM questions) and skill verdicts checked against it |
 | `butler_agent/evaluate.py` | Runs `config/eval_commands.yaml` in the mock world and scores it |
+| `butler_agent/speech.py` | Push-to-talk on the mic array (channel 1) and the speaker, through the speech server |
+| `butler_agent/dry_run.py` | Executor with no motion: simulated navigation, person does arm skills, camera checks |
+| `butler_agent/voice_session.py` | Spoken evaluation commands through planner and dry run, scored |
 | `config/eval_commands.yaml` | 20 commands: single skill, multi-step, failure handling, clarification, refusal |
 | `config/looks.yaml` | What items and containers look like, for VLM questions |
 | `scripts/serve_planner.sh` | vLLM server for Qwen3-VL-8B (FP8) with tool calling, on workstation's 5090 |
+| `scripts/serve_speech.py` | Whisper transcription and Piper voice as OpenAI audio routes, on workstation's CPU |
 
 
 ## Run
@@ -51,6 +55,27 @@ ros2 run butler_agent planner "Put the orange pen in the cup." --executor ros --
 ```
 
 Each motion step waits for `y` (`--no-confirm` to skip). Ctrl-C cancels running skill (arms back to rest) and every navigation goal. `--assume-docked` is for arm-only sessions without localization (runner's `check_docked` off): robot counts as docked.
+
+## Voice session (no motion)
+
+The whole pipeline at workbench with the robot docked and still: spoken request, plan, questions back by voice, camera verdicts, spoken reply. Navigation is simulated (mock world's rules and wording). Arm skills ask person to do the task by hand, or not, and to say what the runner would report, so the camera verdict can be checked against what really happened. No driver or skill runner is needed, only the head camera on `/cams/head/image/compressed`.
+
+```bash
+# workstation (conda env agent; faster-whisper, piper-tts, voice in ~/.local/share/piper)
+PLANNER_HOST=0.0.0.0 butler_agent/scripts/serve_planner.sh
+SPEECH_HOST=0.0.0.0 ~/anaconda3/envs/agent/bin/python butler_agent/scripts/serve_speech.py
+# Jetson
+ros2 run butler_agent voice_session --base-url http://meshy.local:8000/v1 --speech-url http://meshy.local:8001/v1
+```
+
+Defaults to 10 workbench-friendly commands (`--commands s1,c1` or `all`); `--typed` uses keyboard and screen. For
+each command it shows how to set the table and what to say. Press Enter, speak, and recording stops at a pause.
+Results go to `~/skill_runner_logs/voice_<date>`: `sessions.jsonl`, `results.csv`, `summary.md`. They cover the
+mock evaluation's checks (end state = simulated place + what the person did), word error rate, camera verdicts right,
+and time per stage.
+
+Microphone is array channel 1: both channels cancel the robot's own sound, but channel 0 shuts the room out
+while robot talks.
 
 ## Design
 

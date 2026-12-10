@@ -35,6 +35,21 @@ def default_commands() -> Path:
         return Path(__file__).resolve().parent.parent / "config" / "eval_commands.yaml"
 
 
+def words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", text.lower())
+
+
+def wer(ref: str, hyp: str) -> float:
+    """Word error rate: word edits (substitute, insert, delete) per reference word."""
+    r, h = words(ref), words(hyp)
+    row = list(range(len(h) + 1))
+    for i, rw in enumerate(r, 1):
+        prev, row[0] = row[0], i
+        for j, hw in enumerate(h, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (rw != hw))
+    return row[len(h)] / max(len(r), 1)
+
+
 def make_world(catalog: Catalog, defaults: dict, setup: dict) -> MockWorld:
     w = {**defaults, **(setup or {})}
     return MockWorld(catalog, at=w.get("at", "dock"), items={name: "table" for name in w.get("on_table", [])},
