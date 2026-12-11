@@ -12,6 +12,9 @@
 #   ./training/record_real.sh                             # keyed episodes into local/xlerobot_bucket_tray
 #   TASK_NAME=<task> ./training/record_real.sh            # another task (tasks/<task>.py): into local/xlerobot_<task>
 #   ./training/record_real.sh --resume=true               # add to same dataset in a later session
+#   TASK="Put the white eraser in the cup" REPO_ID=local/xlerobot_tidy_zones ./training/record_real.sh
+#                                                         # real-only task (no sim task file); another task into the
+#                                                         #   same dataset: its own session with --resume=true
 #   ./training/record_real.sh --display_data=false        # without the live camera view
 #
 # Live camera view, on by default: 
@@ -38,13 +41,17 @@
 set -euo pipefail
 source "$(dirname "$0")/_tools.sh"   # tools_script, sim_package: find xlerobot-tools, xlerobot_sim
 
-# Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction
-TASK_NAME="${TASK_NAME:-bucket_tray}"
-TASK_FILE="$(sim_package)/scripts/tasks/$TASK_NAME.py" || exit 1
-TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
-[ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
-
-REPO_ID="${REPO_ID:-local/xlerobot_$TASK_NAME}"
+# Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction;
+#   real-only tasks (tidying) give TASK instead, with REPO_ID
+if [ -n "${TASK:-}" ]; then
+  REPO_ID="${REPO_ID:?TASK given: set REPO_ID too, e.g. REPO_ID=local/xlerobot_tidy_zones}"
+else
+  TASK_NAME="${TASK_NAME:-bucket_tray}"
+  TASK_FILE="$(sim_package)/scripts/tasks/$TASK_NAME.py" || exit 1
+  TASK="$(sed -n 's/^INSTRUCTION = "\(.*\)"$/\1/p' "$TASK_FILE" 2>/dev/null)"
+  [ -n "$TASK" ] || { echo "could not read INSTRUCTION from $TASK_FILE (TASK_NAME=$TASK_NAME)" >&2; exit 1; }
+  REPO_ID="${REPO_ID:-local/xlerobot_$TASK_NAME}"
+fi
 # Explicit dataset folder: LeRobot 0.7's --resume refuses to write without one (Jetson: HF_HOME=/data/huggingface)
 DATASET_ROOT="${HF_LEROBOT_HOME:-${HF_HOME:-$HOME/.cache/huggingface}/lerobot}/$REPO_ID"
 CAM_WIDTH="${CAM_WIDTH:-640}" CAM_HEIGHT="${CAM_HEIGHT:-480}" CAM_FPS="${CAM_FPS:-30}"

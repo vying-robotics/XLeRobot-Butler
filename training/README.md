@@ -79,6 +79,10 @@ Bucket center 9 cm from table edge, blue tray's lip 18 cm out, both arms at rest
 ```bash
 ./training/record_real.sh                  # into local/xlerobot_bucket_tray
 ./training/record_real.sh --resume=true    # add to same dataset in a later session
+
+# real-only task (no twin task file): TASK and REPO_ID;
+#  another task into same dataset in its own session with --resume=true
+TASK="Put the white eraser in the cup" REPO_ID=local/xlerobot_tidy_zones ./training/record_real.sh
 ```
 
 Keys (this terminal focused, also over ssh):
@@ -96,10 +100,10 @@ variables of `teleop_leader.sh`. Dataset goes to LeRobot's cache (`$HF_HOME/lero
 Checkpoints go to `runs/<name>/checkpoints/` next to this repo (`RUNS` to change):
 
 ```bash
-./training/train.sh act local/xlerobot_bucket_tray_trimmed act_real   # name defaults to <policy>_<dataset>
+./training/train.sh act local/xlerobot_bucket_tray_trimmed act_real # name defaults to <policy>_<dataset>
 ./training/train.sh smolvla local/xlerobot_bucket_tray_trimmed smolvla_real
 STEPS=5000 ./training/train.sh groot local/xlerobot_bucket_tray_trimmed groot_quick --batch_size=16   # extra args to lerobot-train
-./training/train.sh pi05 local/xlerobot_bucket_tray_trimmed pi05_real             # VLM frozen, action expert only (fits 32 GB)
+./training/train.sh pi05 local/xlerobot_bucket_tray_trimmed pi05_real # VLM frozen, action expert only (fits 32 GB)
 ./training/train.sh molmoact2 local/xlerobot_bucket_tray_trimmed molmoact2_real   # LoRA
 ```
 
