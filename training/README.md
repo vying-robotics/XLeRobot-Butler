@@ -112,7 +112,11 @@ they stop), and to train on real and simulated demos together, merge them (LeRob
 
 ```bash
 python training/trim_idle.py local/xlerobot_bucket_tray local/xlerobot_bucket_tray_trimmed
+
 ./training/merge_datasets.sh local/bucket_real_sim local/xlerobot_bucket_tray_trimmed local/xlerobot_sim_bucket_tray_v8
+
+# <dataset>*N: that dataset N times, to weight DAgger corrections up
+./training/merge_datasets.sh local/tidy_zones_dagger local/xlerobot_tidy_zones 'local/dagger_tidy_zones*3'
 ```
 
 Skill-runner recordings (data flywheel: `rollout_flywheel_...` datasets with `runs.csv`, labelled live with `skill_trials`) become a training dataset with `harvest_runs.py`: it adds LeRobot's per-frame `next.success` / `next.done` / `next.reward` on each episode's last frame, keeps human-verified successes (`--accept-auto` also keeps runner-labelled ones, `--labels-only` keeps all), re-encodes sessions with another video codec, merges, and writes `harvest_report.csv`. Inputs are never modified:
@@ -137,7 +141,7 @@ Trial notes (`skill_trials`) follow position, orientation, arm, misc: `L, diag, 
 `eval_sim.sh` runs a trained policy the MuJoCo twin (xlerobot-sim, bucket into tray) and appends its success rate to `runs/sim_eval_summary.txt`; policy type comes from the checkpoint:
 
 ```bash
-./training/eval_sim.sh act_real            # 100 new layouts, 40 s each (SECONDS_PER_EPISODE), seed 1000 (SEED)
+./training/eval_sim.sh act_real # 100 new layouts, 40 s (SECONDS_PER_EPISODE), 1000 (SEED)
 ./training/eval_sim.sh smolvla_real 20
 ```
 
@@ -165,8 +169,8 @@ Policies too large or slow for Jetson (π0.5, MolmoAct2, GR00T N1.7) run on the 
 Robot's XLeRobot driver needs command hold (fork branch `bimanual-fixes`), and Jetson needs `eclipse-zenoh` and `msgpack`
 
 ```bash
-./training/serve_policy.sh ../runs/pi05_real_v8                                                 # workstation
-INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8   # Jetson
+./training/serve_policy.sh ../runs/pi05_real_v8 # workstation
+INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8  # Jetson
 ```
 
 ### Evaluation Corrections (DAgger)
