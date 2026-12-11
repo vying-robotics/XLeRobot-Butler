@@ -55,6 +55,10 @@ class DryRunExecutor(RosExecutor):
     def describe(self) -> str:
         return self.world.describe()
 
+    def place(self) -> str:
+        """Return simulated place in mock world's terms: dock or a place name."""
+        return self.world.at
+
     def stop(self) -> None:
         """Nothing moves."""
 

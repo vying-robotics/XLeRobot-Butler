@@ -65,6 +65,7 @@ class RosExecutor:
                                       *[f"go_to_{p}" for p in catalog.places]]}
         self.run_skill = ActionClient(self.node, RunSkill, "skills/run_skill", callback_group=cb)
         self.goal_handle = None
+        self.last_run = None                           # last RunSkill result (None: refused before runner started)
 
         self.tf = Buffer()
         TransformListener(self.tf, self.node)
@@ -189,6 +190,7 @@ class RosExecutor:
         return self.skill("place_bucket", {}, self.catalog.bucket_skill)
 
     def skill(self, tool: str, args: dict, skill: str) -> str:
+        self.last_run = None
         if not self.run_skill.wait_for_server(timeout_sec=2.0):
             return f"refused: {skill}: skill runner isn't running (/skills/run_skill)"
         handle = self.wait(self.run_skill.send_goal_async(RunSkill.Goal(skill=skill, record=True)), 10.0)
@@ -202,6 +204,7 @@ class RosExecutor:
             handle.cancel_goal_async()
             return f"timeout: {skill} gave no result in {self.skill_timeout_s:.0f} s, canceled"
         r = wrapped.result
+        self.last_run = r
 
         scene = None
         if r.outcome != "refused":

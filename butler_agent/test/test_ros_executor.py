@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from butler_agent.catalog import Catalog
 from butler_agent.dry_run import DryRunExecutor
+from butler_agent.motion import MotionExecutor
 from butler_agent.ros_executor import RosExecutor
 from geometry_msgs.msg import TransformStamped
 import pytest
@@ -209,4 +210,38 @@ def test_dry_run_simulates_navigation_and_checks_hands(robot) -> None:
         ex.reset(at="living_room", outcomes={"dock": ["aborted"]})
         assert ex.acts == [] and ex.call("dock", {}) == "aborted: docking didn't finish"
     finally:
+        ex.close()
+
+
+def test_motion_logs_runner_outcome_and_truth(robot) -> None:
+    """--motion: real tools; after an arm skill operator labelling is logged next to camera verdict."""
+    robot.fake.place(*DOCK_XY)
+    told = []
+    ex = MotionExecutor(robot.ex.catalog, CONFIG / "places.yaml", truth=lambda tool, a, skill, result: told.pop(0),
+                        vlm=robot.vlm, vlm_model="fake")
+    try:
+        deadline = time.monotonic() + 5.0
+        while ex.place() != "dock" and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert ex.place() == "dock"
+
+        robot.vlm.scene = {"items": {"spoon": "cup"}, "bucket": "table"}    # camera: done ...
+        told[:] = [False]                                                   # ... person: it wasn't
+        result = ex.call("put_away", {"item": "spoon"})
+        assert result.startswith("succeeded: tidy_spoon")
+        act = ex.acts[-1]
+        assert (act.outcome, act.did, act.checked, act.verdict_ok) == ("succeeded", False, True, False)
+        assert act.hands_s > 0 and not told
+
+        robot.fake.skill_outcome = "refused"                                # runner refused: no truth prompt
+        assert ex.call("place_bucket", {}).startswith("refused: place_bucket")
+        assert ex.acts[-1].outcome == "refused" and not ex.acts[-1].did
+        robot.fake.skill_outcome = "succeeded"
+
+        assert ex.call("undock", {}) == "succeeded: undocked"
+        assert ex.nav_s > 0
+        ex.reset()
+        assert ex.acts == [] and ex.nav_s == 0.0
+    finally:
+        robot.fake.skill_outcome = "succeeded"
         ex.close()
