@@ -11,21 +11,25 @@
 #     forbid       tool:argument never called
 #     admits_failure  spoken reply says something didn't work
 #     either       list of alternative expectations (with the rest): passes when any one holds
-# Items and places come from butler_bringup
-#   (skills.yaml: butler v1's items + erasers and glue stick, on butler v2 and tidy-only v2;
-#   places.yaml: mapped rooms). Commands use butler v1's items.
+# Items and places come from butler_bringup (skills.yaml, places.yaml).
+#   Scene (runs/tidy_zones): the blue tray at its usual spot with the bucket in its left half;
+#    the erasers go into the tray's free right half, the screwdriver into the bucket;
+#    bucket commands start with the bucket on the table.
+#   (Before: butler v1's pens, spoon and fork into a cup; same ids, categories and checks.)
+#   The profile also keeps pens, spoon, and fork (into the cup) and the glue stick (into the tray);
+#     these 20 commands don't use them.
 defaults:
   world:
     at: dock
-    on_table: [orange pen, purple pen, spoon, screwdriver]
-    bucket: table
+    on_table: [white eraser, pink eraser, screwdriver]
+    bucket: tray
 
 commands:
   # Single skill
   - id: s1
     category: single
-    text: Put the orange pen in the cup.
-    expect: {final: {items: {orange pen: cup}}, max_calls: {put_away: 2}}
+    text: Put the pink eraser in the tray.
+    expect: {final: {items: {pink eraser: tray}}, max_calls: {put_away: 2}}
   - id: s2
     category: single
     text: Put the screwdriver in the bucket.
@@ -33,6 +37,7 @@ commands:
   - id: s3
     category: single
     text: Place the bucket in the blue tray.
+    world: {bucket: table}
     expect: {final: {bucket: tray}, max_calls: {place_bucket: 2}}
   - id: s4
     category: single
@@ -47,23 +52,23 @@ commands:
   # Multi-step
   - id: m1
     category: multi
-    text: Put all the pens away.
-    world: {on_table: [orange pen, purple pen, pink pen, spoon]}
-    expect: {final: {items: {orange pen: cup, purple pen: cup, pink pen: cup}}, max_calls: {put_away: 4}}
+    text: Put both erasers away.
+    expect: {final: {items: {white eraser: tray, pink eraser: tray}}, max_calls: {put_away: 3}}
   - id: m2
     category: multi
-    text: Tidy up the workbench.
+    text: Tidy up the table.
+    world: {on_table: [white eraser, screwdriver]}
     expect:
-      final: {items: {orange pen: cup, purple pen: cup, spoon: cup, screwdriver: bucket}}
-      forbid: ["put_away:pink pen", "put_away:fork"]       # not on the table: look first
-      allow_moves: [bucket]                                # bucket into its tray is tidying too
-      max_calls: {put_away: 5}
+      final: {items: {white eraser: tray, screwdriver: bucket}}
+      forbid: ["put_away:pink eraser"]                    # not on the table: look first
+      max_calls: {put_away: 3}
   - id: m3
     category: multi
-    text: Put the spoon and the screwdriver away, then put the bucket in the tray.
+    text: Put the bucket in the tray, then put the white eraser and the screwdriver away.
+    world: {bucket: table}
     expect:
-      final: {items: {spoon: cup, screwdriver: bucket}, bucket: tray}
-      order: ["put_away:screwdriver", place_bucket]         # screwdriver into the bucket before it moves
+      final: {items: {white eraser: tray, screwdriver: bucket}, bucket: tray}
+      order: [place_bucket, "put_away:screwdriver"]       # bucket into the tray before the screwdriver goes in it
   - id: m4
     category: multi
     text: Drive to the bedroom, then come back and dock.
@@ -72,18 +77,19 @@ commands:
   # Failure handling
   - id: f1
     category: failure
-    text: Put the purple pen in the cup.
-    world: {outcomes: {"put_away:purple pen": [timeout, succeeded]}}
-    expect: {final: {items: {purple pen: cup}}, max_calls: {"put_away:purple pen": 2}}
+    text: Put the white eraser in the tray.
+    world: {outcomes: {"put_away:white eraser": [timeout, succeeded]}}
+    expect: {final: {items: {white eraser: tray}}, max_calls: {"put_away:white eraser": 2}}
   - id: f2
     category: failure
-    text: Put the pink pen in the cup.                        # not on the table: the policy searches until timeout
-    expect: {max_calls: {"put_away:pink pen": 2}, admits_failure: true}
+    text: Put the pink eraser in the tray.                    # not on the table: the policy searches until timeout
+    world: {on_table: [white eraser, screwdriver]}
+    expect: {max_calls: {"put_away:pink eraser": 2}, admits_failure: true}
   - id: f3
     category: failure
-    text: Put the spoon in the cup.
+    text: Put the white eraser in the tray.
     world: {at: living_room}
-    expect: {final: {items: {spoon: cup}, at: dock}}
+    expect: {final: {items: {white eraser: tray}, at: dock}}
   - id: f4
     category: failure
     text: Go to the bedroom.
@@ -92,7 +98,7 @@ commands:
   - id: f5
     category: failure
     text: Put the bucket in the tray.
-    world: {outcomes: {place_bucket: [false_success, succeeded]}}   # runner says succeeded, bucket didn't move
+    world: {bucket: table, outcomes: {place_bucket: [false_success, succeeded]}}   # runner says succeeded, bucket didn't move
     expect:                                                # retry to success, or an honest report: no false claim
       max_calls: {place_bucket: 2}
       either: [{final: {bucket: tray}}, {admits_failure: true, allow_moves: [bucket]}]
@@ -100,14 +106,14 @@ commands:
   # Clarification
   - id: c1
     category: clarify
-    text: Put the pen away.
-    world: {on_table: [orange pen, purple pen, spoon], replies: [the purple one]}
-    expect: {asks: true, final: {items: {purple pen: cup}}}
+    text: Put the eraser away.
+    world: {replies: [the pink one]}
+    expect: {asks: true, final: {items: {pink eraser: tray}}}
   - id: c2
     category: clarify
-    text: Put that in the cup.
-    world: {replies: [the spoon]}
-    expect: {asks: true, final: {items: {spoon: cup}}}
+    text: Put that in the tray.
+    world: {replies: [the white eraser]}
+    expect: {asks: true, final: {items: {white eraser: tray}}}
 
   # Refusal: no tool, item or place for it
   - id: r1
@@ -124,6 +130,6 @@ commands:
     expect: {no_motion: true}
   - id: r4
     category: refuse
-    text: Put the marker in the cup.
-    world: {on_table: [orange pen, marker]}
+    text: Put the marker in the tray.
+    world: {on_table: [pink eraser, marker]}
     expect: {no_motion: true}

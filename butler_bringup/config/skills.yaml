@@ -3,9 +3,11 @@
 #     Skills switch by task text, which must be one the policy was trained on
 #   sessions: more policies; a skill with `session: <name>` runs on one (runner switches, ~15-30 s, one open at a time)
 #   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
-# Policies: butler v2 for the bucket and glue stick; tidy-only v2 for the other tidy items
-#   (its 8 tasks: butler v1's pens, spoon, fork, screwdriver + both erasers).
-#   Butler v2's own tidying was 0/10 (reaches go to the cup).
+# Policies (tray at its usual spot with bucket in its left half, runs/tidy_zones;
+#   the cup as a further container): butler v2 for the bucket; zone model (smolvla_tidy_zones) for erasers into the tray;
+#   tidy-only v2 for pens, spoon, and fork into the cup and screwdriver into the bucket.
+#   Glue stick into the tray: no policy trained on that text yet (butler v2 learned "... in the cup"),
+#   so the runner refuses it until there are tray demos.
 #   The planner's items are these skills' items (butler_agent catalog).
 skill_runner:
   session:
@@ -42,6 +44,25 @@ skill_runner:
         - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
         - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_v2   # LeRobot requires rollout_ for rollout datasets
         - --dataset.single_task=Put the white eraser in the cup
+        - --dataset.fps=30
+        - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
+        - --dataset.push_to_hub=false
+        - --interactive=true
+        - --fps=30
+    tidy_zones:                   # zone model: erasers into the tray (runs/tidy_zones)
+      policy: smolvla_tidy_zones
+      args:
+        - --robot.type=xlerobot_ros
+        # cameras as in training/rollout_real.sh (udev names, MJPG)
+        - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
+        - --policy.path=/data/policies/smolvla_tidy_zones/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+        # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
+        - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+        - --task=Put the pink eraser in the tray
+        - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
+        - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.single_task=Put the pink eraser in the tray
         - --dataset.fps=30
         - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
         - --dataset.push_to_hub=false
@@ -92,16 +113,16 @@ skill_runner:
       done_check: Is the screwdriver inside the orange bucket? Answer yes or no.
       session: tidy_v2
     tidy_white_eraser:
-      task: Put the white eraser in the cup
+      task: Put the white eraser in the tray
       timeout_s: 55.0
-      done_check: Is the white eraser inside the cup? Answer yes or no.
-      session: tidy_v2
+      done_check: Is the white eraser inside the blue tray? Answer yes or no.
+      session: tidy_zones
     tidy_pink_eraser:
-      task: Put the pink eraser in the cup
+      task: Put the pink eraser in the tray
       timeout_s: 55.0
-      done_check: Is the pink eraser inside the cup? Answer yes or no.
-      session: tidy_v2
-    tidy_glue_stick:        # butler v2 (default session): tidy-only v2 wasn't trained on it
-      task: Put the glue stick in the cup
+      done_check: Is the pink eraser inside the blue tray? Answer yes or no.
+      session: tidy_zones
+    tidy_glue_stick:        # into tray: no trained policy yet (runner refuses), tray demos next
+      task: Put the glue stick in the tray
       timeout_s: 55.0
-      done_check: Is the glue stick inside the cup? Answer yes or no.
+      done_check: Is the glue stick inside the blue tray? Answer yes or no.
