@@ -54,7 +54,7 @@ def setup_text(world: dict, catalog: Catalog, motion: bool = False) -> str:
     bucket = "in the blue tray" if world.get("bucket") == "tray" else "on the table, in front of the tray"
     where = "docked at workbench" if world.get("at", DOCK) == DOCK else \
         f"at {world['at']}" + (": drive it there first" if motion else " (simulated)")
-    return (f"table: {on}; cup empty; bucket {bucket}\n  off the table: {', '.join(absent) or 'nothing'}\n"
+    return (f"table: {on}; bucket {bucket}; tray's free half empty\n  off the table: {', '.join(absent) or 'nothing'}\n"
             f"  robot: {where}")
 
 

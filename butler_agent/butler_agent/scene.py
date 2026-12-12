@@ -21,13 +21,16 @@ import re
 from butler_agent.catalog import Catalog
 import yaml
 
-LOCATIONS = ("table", "cup", "bucket")
+LOCATIONS = ("table", "cup", "bucket", "tray")
 BUCKET = "__bucket__"                                     # answers key for the bucket question
 
-WHERE = """This is a robot's head camera, looking down at a workbench with {cup} on it.
+WHERE = """This is a robot's head camera, looking down at a workbench with {containers} on it.
 Small items may lie on the table: {items}.
 Where is the {item}? Answer with one word: table (lying on the table top, outside the containers), \
-cup (inside the cup, maybe sticking out), bucket (inside {bucket}), or none (not visible)."""
+{options}, or none (not visible)."""
+
+OPTIONS = {"cup": "cup (inside {cup}, maybe sticking out)", "bucket": "bucket (inside {bucket})",
+           "tray": "tray (lying in {tray}, outside the bucket)"}   # one per container in the scene, in this order
 
 INSIDE = """This is a robot's head camera, looking down at a workbench. Look at {container}. Is {thing} inside it, \
 maybe sticking out? Answer yes or no."""
@@ -42,7 +45,7 @@ COLOURS = """This is a robot's head camera, looking down at a workbench. Look at
 List the colour of each one. Answer with colour words only, separated by commas, or none."""
 
 PLACES = {"table": "lying on {table}, outside {cup}, {bucket} and {tray}", "cup": "inside {cup}",
-          "bucket": "inside {bucket}"}
+          "bucket": "inside {bucket}", "tray": "lying in {tray}, outside {bucket}"}
 
 
 @dataclass
@@ -79,7 +82,7 @@ def default_looks() -> Path:
 
 @dataclass
 class Scene:
-    items: dict[str, str] = field(default_factory=dict)   # item -> table | cup | bucket (items seen)
+    items: dict[str, str] = field(default_factory=dict)   # item -> table | cup | bucket | tray (items seen)
     bucket: str | None = None                             # table | tray | None (not seen)
 
     def text(self) -> str:
@@ -187,7 +190,12 @@ def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, i
     """Scene from a head camera JPEG: one "where is it?" question per item, asked in parallel."""
     names = list(items if items is not None else catalog.items)
     c = looks.containers
-    questions = {n: WHERE.format(cup=c["cup"], bucket=c["bucket"], items=looks.listing(catalog.items), item=n)
+    present = {it.container for it in catalog.items.values()} | ({"bucket", "tray"} if catalog.bucket_skill else set())
+    present = [k for k in OPTIONS if k in present]           # containers in the scene: cup, bucket, tray
+    shown = [c[k] for k in present] or [c["cup"]]
+    containers = shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
+    options = ", ".join(OPTIONS[k].format(**c) for k in present)
+    questions = {n: WHERE.format(containers=containers, options=options, items=looks.listing(catalog.items), item=n)
                  for n in names}
     if catalog.bucket_skill:
         questions[BUCKET] = WHERE_BUCKET.format(bucket=c["bucket"], tray=c["tray"], table=c["table"])

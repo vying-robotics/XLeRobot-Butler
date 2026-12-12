@@ -41,7 +41,8 @@ Rules:
 - If a skill times out or stalls, you may retry it once. Don't retry a refusal: fix its cause (for example dock) \
 or report it.
 - If request is ambiguous (which item, which place), ask before moving: call ask_user, or end your reply \
-with the question.
+with the question. A kind of item ("the eraser", "the pen") while more than one of that kind is on the table \
+is ambiguous: ask which one; don't pick one or do them all.
 - If request needs something you have no tool, item or place for, don't move: say what you can't do and \
 what you can do instead.
 - Never invent items, places or results.

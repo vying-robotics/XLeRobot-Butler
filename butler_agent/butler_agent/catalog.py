@@ -60,7 +60,7 @@ class Catalog:
             _tool("undock", "Back out of workbench dock into the room. Needed before navigate_to."),
             _tool("dock", "Drive back to workbench and dock there. Arm skills and look only work while docked."),
             _tool("look", "Look at workbench table with the head camera (only while docked). "
-                          "Returns which known items are on the table, in the cup, and in the bucket, "
+                          "Returns which known items are on the table and in each container, "
                           "and where the bucket is."),
         ]
         if self.items:

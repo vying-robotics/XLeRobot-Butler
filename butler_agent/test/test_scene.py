@@ -55,3 +55,23 @@ def test_single_pen_per_place_not_questioned() -> None:
 def test_colour_question_error_keeps_sightings() -> None:
     scene, _ = scene_with({"orange pen": "cup", "pink pen": "cup"}, {"cup": None})
     assert scene.items == {"orange pen": "cup", "pink pen": "cup"}
+
+
+def test_tray_scene_question_and_answer() -> None:
+    """Erasers into the tray, screwdriver into the bucket (located in the tray): tray is an answer."""
+    skills = {"tidy_pink_eraser": {"task": "Put the pink eraser in the tray"},
+              "tidy_screwdriver": {"task": "Put the screwdriver in the bucket"},
+              "place_bucket": {"task": "Lift bucket with both hands and place it in the blue tray"}}
+    catalog = Catalog.from_skills(["bedroom"], skills)
+    looks = Looks(containers={"cup": "a cup", "bucket": "a bucket", "tray": "a tray", "table": "the table"})
+    vlm = FakeVlm({"pink eraser": "tray", "screwdriver": "bucket"}, {})
+    asked = []
+    create = vlm.chat.completions.create
+    vlm.chat.completions.create = lambda **kw: (asked.append(kw["messages"][0]["content"][1]["text"]), create(**kw))[1]
+    scene = vlm_scene(vlm, "fake", b"\xff\xd8", catalog, looks)
+    where = next(q for q in asked if "Where is the pink eraser?" in q)
+
+    assert "with a bucket and a tray on it" in where and "tray (lying in a tray, outside the bucket)" in where
+    assert "cup" not in where
+    assert scene.items == {"pink eraser": "tray", "screwdriver": "bucket"}
+    assert "in the tray: pink eraser" in scene.text() and "in the bucket: screwdriver" in scene.text()
