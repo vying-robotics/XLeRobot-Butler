@@ -8,6 +8,9 @@ Scripted sim demos end with ~2 s still, so POST_S matches.
 Videos are decoded and re-encoded.
 
     python training/trim_idle.py local/xlerobot_bucket_tray local/xlerobot_bucket_tray_trimmed
+    python training/trim_idle.py <src> <dst> --window EP:FIRST-[LAST] keeps frame range of an episode
+         e.g. --window 10:405-     # episode 10: keep frames 405 to the end instead
+        (e.g. only successful retry of a trial, for flywheel); LAST omitted = episode end.
 """
 
 import argparse
@@ -38,7 +41,13 @@ def main():
     parser.add_argument("source")
     parser.add_argument("target")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--window", action="append", default=[], help="EP:FIRST-[LAST] frames to keep instead")
     args = parser.parse_args()
+    windows = {}
+    for w in args.window:
+        ep, rng = w.split(":")
+        first, last = rng.split("-")
+        windows[int(ep)] = (int(first), int(last) if last else None)
 
     src = LeRobotDataset(args.source)
     root = HF_LEROBOT_HOME / args.target
@@ -54,6 +63,8 @@ def main():
         lo, hi = int(src.meta.episodes[ep]["dataset_from_index"]), int(src.meta.episodes[ep]["dataset_to_index"])
         state = np.stack([src.hf_dataset[i]["observation.state"] for i in range(lo, hi)]).astype(float)
         first, last = active_window(state, src.fps)
+        if ep in windows:
+            first, last = windows[ep][0], hi - lo - 1 if windows[ep][1] is None else windows[ep][1]
 
         for i in range(lo + first, lo + last + 1):
             item = src[i]
