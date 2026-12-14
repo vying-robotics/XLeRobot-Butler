@@ -1,6 +1,6 @@
 # XLeRobot USB devices: stable names (docs/hardware.md, "udev rules"). 
 #   Install on every computer the robot plugs into, from repo root:
-#   sudo cp hardware/udev/99-xlerobot.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+#   sudo cp butler_bringup/udev/99-xlerobot.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
 
 # Robot servo boards (WCH CH343, 1a86:55d3), 
 #   matched by serial: any USB port works. 
@@ -16,15 +16,21 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{seria
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B90150417",  SYMLINK+="leader_left",  GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5B91043899", SYMLINK+="leader_right", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 
-# Cameras (05a3:9230): 
-#   all three report the same serial (USB2.0_CAM1), so they're matched by their port on camera
-#   hub: head = hub port 2, left wrist = 1, right wrist = 3 
-#   The hub itself can go in any computer port (workstation or Jetson) 
+# Cameras (05a3:9230):
+#   all three report the same serial (USB2.0_CAM1), so they're matched by port
+#   Jetson, by full port path (notes/jetson_setup.md):
+#     head = hub A port 2 (4.1.2), right wrist = hub A port 3 (4.1.3),
+#     left wrist straight into the Jetson (4.4): on a hub A port it reset whenever other two streamed
+#   Workstation (pci-* paths): by camera hub port, hub in any computer port: head = 2, left wrist = 1, right wrist = 3.
+#     Limited to pci-* so they can't also fire on the Jetson
 # ATTR{index}=="0" picks the image node
 # RUN sets 60 Hz flicker filtering and a fixed 30 fps (no drop in dim light)
-SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.2:1.0", SYMLINK+="cam_head",        GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
-SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.1:1.0", SYMLINK+="cam_left_wrist",  GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
-SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="*-usb-0:*.3:1.0", SYMLINK+="cam_right_wrist", GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="platform-3610000.usb-usb-0:4.1.2:1.0", SYMLINK+="cam_head",        GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="platform-3610000.usb-usb-0:4.4:1.0",   SYMLINK+="cam_left_wrist",  GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="platform-3610000.usb-usb-0:4.1.3:1.0", SYMLINK+="cam_right_wrist", GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-*-usb-0:*.2:1.0", SYMLINK+="cam_head",        GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-*-usb-0:*.1:1.0", SYMLINK+="cam_left_wrist",  GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
+SUBSYSTEM=="video4linux", ATTR{index}=="0", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-*-usb-0:*.3:1.0", SYMLINK+="cam_right_wrist", GROUP="video", MODE="0660", RUN+="/usr/bin/v4l2-ctl -d $devnode -c power_line_frequency=2 -c exposure_dynamic_framerate=0"
 
 # reSpeaker XVF3800 4-mic array (USB firmware v2.1.1, 2886:001a):
 #   access for its control tool (xvf_host) without sudo

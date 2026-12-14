@@ -4,7 +4,7 @@
 
 | Path | What it is | On another robot |
 | --- | --- | --- |
-| `udev/99-xlerobot.rules` | Stable device names: servo boards by USB serial, cameras by their port on the camera hub | Start from the platform's `hardware/udev/99-xlerobot.rules.template` with your serials |
+| `udev/99-xlerobot.rules` | Stable device names: servo boards by USB serial, cameras by port (full port path on Jetson, camera hub port on workstation) | Start from the platform's `hardware/udev/99-xlerobot.rules.template` with your serials |
 | `calibration/xlerobot.json` | LeRobot calibration for all 16 servos (arms, wheels, head) | **Don't copy it.** Run `lerobot-calibrate` (and `calibrate_head.py` from xlerobot-tools for the head) |
 | `calibration/xlerobot_leader_left.json`, `_right.json` | LeRobot calibration of the two SO-101 leader arms (`so101_leader`, ids `xlerobot_leader_left` / `_right`); LeRobot reads them from `teleoperators/so_leader/` | **Don't copy them.** Run `lerobot-calibrate --teleop.type=so101_leader` |
 | `calibration/zed/SN56608510.conf` | Rear ZED X Mini's stereo calibration: Stereolabs' factory file with its lens yaw (`CV_*`) corrected from 0.00475 to -0.00543 rad: depth read 17-37 % short at 1-3 m, now within -1 to +2.5 % (runs/zed_rear_calib in the project). Install: `cp` to `/usr/local/zed/settings/` (SDK would otherwise download the factory file) | **Don't copy it.** Another camera has its own serial number and its own error |
