@@ -25,3 +25,16 @@ colours:
   pens:
     describe: pens (thin sticks)
     items: {orange pen: orange, purple pen: purple, pink pen: pink}
+# Bench scenes: items look() asks about and containers standing on the bench; `scene` is the one set up now.
+#   Items outside it aren't asked about (so put_away refuses them as unseen):
+#     "where is the pink pen?" with no pen there was answered "table".
+#   No `scene`: every catalog item.
+scenes:
+  tray:                      # runs/tidy_zones: erasers and glue stick into tray, screwdriver into bucket
+    containers: [bucket, tray]
+    items: [white eraser, pink eraser, glue stick, screwdriver]
+  cup:                       # before: pens, spoon and fork into cup (runs/agent_eval look_check.py frames)
+    containers: [cup, bucket, tray]
+    items: [orange pen, purple pen, pink pen, spoon, fork, screwdriver, white eraser, pink eraser, glue stick]
+scene: tray
+

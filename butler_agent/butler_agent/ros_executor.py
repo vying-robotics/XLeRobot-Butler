@@ -156,10 +156,27 @@ class RosExecutor:
             return f"timeout: {label} didn't finish in {timeout:.0f} s, stopped"
         return text[len(prefix):]
 
+    def refusal(self, name: str, args: dict) -> str | None:
+        """Refusal a motion call gets before it starts, else None: checks that need no person.
+
+        planner.Confirming asks for it before the person's yes.
+        """
+        if name == "navigate_to" and args.get("place") not in self.catalog.places:
+            return f"refused: unknown place '{args.get('place')}'. Known places: {', '.join(self.catalog.places)}"
+        if name == "put_away":
+            item = args.get("item", "")
+            if item not in self.catalog.items:
+                return f"refused: no skill for '{item}'"
+            return unseen(item, self.last_scene)
+        if name == "place_bucket" and not self.catalog.bucket_skill:
+            return "refused: no bucket skill"
+        return None
+
     # Navigation
     def _navigate_to(self, place: str) -> str:
-        if place not in self.catalog.places:
-            return f"refused: unknown place '{place}'. Known places: {', '.join(self.catalog.places)}"
+        refused = self.refusal("navigate_to", {"place": place})
+        if refused:
+            return refused
         outcome = self.trigger(f"go_to_{place}", f"go_to {place}", self.nav_timeout_s)
         return f"succeeded: at {place}" if outcome == "succeeded" else self.nav_failure(outcome, f"go_to {place}")
 
@@ -179,15 +196,11 @@ class RosExecutor:
 
     # Arm skills
     def _put_away(self, item: str) -> str:
-        spec = self.catalog.items.get(item)
-        if spec is None:
-            return f"refused: no skill for '{item}'"
-        return unseen(item, self.last_scene) or self.skill("put_away", {"item": item}, spec.skill)
+        return (self.refusal("put_away", {"item": item})
+                or self.skill("put_away", {"item": item}, self.catalog.items[item].skill))
 
     def _place_bucket(self) -> str:
-        if not self.catalog.bucket_skill:
-            return "refused: no bucket skill"
-        return self.skill("place_bucket", {}, self.catalog.bucket_skill)
+        return self.refusal("place_bucket", {}) or self.skill("place_bucket", {}, self.catalog.bucket_skill)
 
     def skill(self, tool: str, args: dict, skill: str) -> str:
         self.last_run = None

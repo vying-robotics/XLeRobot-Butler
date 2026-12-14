@@ -11,6 +11,12 @@ vlm_scene():
     one targeted question per item ("Where is the <item>?") to same OpenAI-compatible server as planner (Qwen3-VL);
     look-alikes (two items of one kind reported in one place, looks.yaml colours) kept only if that place's colour
     list names their color: "where is the pink pen?" answered with purple pen's place.
+    Only items and containers of the bench scene now (looks.yaml `scene`) are asked about: an absent pink pen was
+    "seen" on the table (the pink eraser answered for it, Dec 13).
+    An item reported in the tray gets a second question, tray or table: items lying right next to the tray were
+    reported in it (6 of 15 test frames); the either-or question got all 11 tray reports right, yes / no 9.
+    Every item reported anywhere gets "can you see one?": "where is it?" placed absent items (14 on 15 frames with
+    27 real ones); the yes / no question dropped all 14 and kept all 27.
 """
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -26,11 +32,17 @@ BUCKET = "__bucket__"                                     # answers key for the 
 
 WHERE = """This is a robot's head camera, looking down at a workbench with {containers} on it.
 Small items may lie on the table: {items}.
-Where is the {item}? Answer with one word: table (lying on the table top, outside the containers), \
-{options}, or none (not visible)."""
+Where is the {item}? Answer with one word: table (lying on the table top outside the containers, also when right \
+next to one), {options}, or none (not visible)."""
 
 OPTIONS = {"cup": "cup (inside {cup}, maybe sticking out)", "bucket": "bucket (inside {bucket})",
-           "tray": "tray (lying in {tray}, outside the bucket)"}   # one per container in the scene, in this order
+           "tray": "tray (lying inside {tray}, within its walls, outside the bucket)"}   # one per container in scene, in this order
+
+ON_TRAY = """This is a robot's head camera, looking down at a workbench. Look closely at {thing}. Is it lying inside \
+{tray}, on the tray's bottom between its walls, or on {table} beside the tray? Answer tray or table."""
+
+PRESENT = """This is a robot's head camera, looking down at a workbench. Look carefully for {thing}. Can you see one \
+in the picture? Answer yes or no."""
 
 INSIDE = """This is a robot's head camera, looking down at a workbench. Look at {container}. Is {thing} inside it, \
 maybe sticking out? Answer yes or no."""
@@ -57,6 +69,8 @@ class Looks:
                                  "table": "the table top"})
     items: dict[str, str] = field(default_factory=dict)
     colours: dict[str, dict] = field(default_factory=dict)  # kind: {describe, items: {item: colour}}
+    scenes: dict[str, dict] = field(default_factory=dict)   # name: {items: [...], containers: [...]}
+    scene: str | None = None                                # bench scene now; None: every catalog item
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> "Looks":
@@ -65,7 +79,20 @@ class Looks:
         looks.containers.update(data.get("containers") or {})
         looks.items.update(data.get("items") or {})
         looks.colours.update(data.get("colours") or {})
+        looks.scenes.update(data.get("scenes") or {})
+        looks.scene = data.get("scene")
+        if looks.scene is not None and looks.scene not in looks.scenes:
+            raise ValueError(f"looks.yaml: scene '{looks.scene}' isn't one of scenes: {', '.join(looks.scenes)}")
         return looks
+
+    def in_scene(self, catalog: Catalog) -> tuple[list[str], list[str]]:
+        """Items to ask about (catalog order) and containers standing on the bench (cup, bucket, tray order)."""
+        present = {it.container for it in catalog.items.values()} | ({"bucket", "tray"} if catalog.bucket_skill else set())
+        if self.scene is None:
+            return list(catalog.items), [k for k in OPTIONS if k in present]
+        spec = self.scenes[self.scene]
+        items = [n for n in catalog.items if n in (spec.get("items") or [])]
+        return items, [k for k in OPTIONS if k in (spec.get("containers") or [])]
 
     def listing(self, names) -> str:
         return ", ".join(f"a {n} ({self.items[n]})" if n in self.items else f"a {n}" for n in names)
@@ -84,6 +111,7 @@ def default_looks() -> Path:
 class Scene:
     items: dict[str, str] = field(default_factory=dict)   # item -> table | cup | bucket | tray (items seen)
     bucket: str | None = None                             # table | tray | None (not seen)
+    confirmed: set[str] = field(default_factory=set)      # items the tray-or-table question placed (not in text())
 
     def text(self) -> str:
         where: dict[str, list[str]] = {}
@@ -134,8 +162,25 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
         return f"succeeded: {skill} {took}, arms back at rest.{view}"
     if outcome == "refused":
         return f"refused: {skill}: {detail}"
+    if outcome in ("stalled", "timeout") and "never left rest" in (detail or ""):
+        # Runner's "arms never left rest": the policy didn't move.
+        #   A camera view showing goal already reached is not the robot's doing.
+        done = goal_seen(tool, args, catalog, scene) if scene is not None else None
+        note = f" The camera shows {done} already: it was like that before, the robot didn't do it." if done else ""
+        return f"{outcome}: {skill} never moved the arms ({detail}): the robot did nothing.{note}{view}"
     rest = ", arms back at rest" if outcome in ("timeout", "stalled", "canceled") else ""
     return f"{outcome}: {skill} {took}{rest}" + (f" ({detail})" if detail else "") + f".{view}"
+
+
+def goal_seen(tool: str, args: dict, catalog: Catalog, scene: Scene) -> str | None:
+    """What camera shows of a skill's goal already reached ("the bucket in the tray"), else None."""
+    if tool == "put_away" and args.get("item") in catalog.items:
+        item = args["item"]
+        container = catalog.items[item].container
+        return f"the {item} in the {container}" if scene.items.get(item) == container else None
+    if tool == "place_bucket" and scene.bucket == "tray":
+        return "the bucket in the tray"
+    return None
 
 
 def ask_vlm(client, model: str, jpeg: bytes, question: str, max_tokens: int = 5) -> str:
@@ -187,17 +232,17 @@ def confirm_colours(client, model: str, jpeg: bytes, looks: Looks, scene: Scene)
 
 
 def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, items=None) -> Scene | str:
-    """Scene from a head camera JPEG: one "where is it?" question per item, asked in parallel."""
-    names = list(items if items is not None else catalog.items)
+    """Scene from a head camera JPEG: one "where is it?" question per item of the bench scene, asked in parallel;
+    items reported in the tray get the tray-or-table question."""
+    names, present = looks.in_scene(catalog)
+    names = list(items) if items is not None else names
     c = looks.containers
-    present = {it.container for it in catalog.items.values()} | ({"bucket", "tray"} if catalog.bucket_skill else set())
-    present = [k for k in OPTIONS if k in present]           # containers in the scene: cup, bucket, tray
     shown = [c[k] for k in present] or [c["cup"]]
     containers = shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
     options = ", ".join(OPTIONS[k].format(**c) for k in present)
-    questions = {n: WHERE.format(containers=containers, options=options, items=looks.listing(catalog.items), item=n)
+    questions = {n: WHERE.format(containers=containers, options=options, items=looks.listing(names), item=n)
                  for n in names}
-    if catalog.bucket_skill:
+    if catalog.bucket_skill and "bucket" in present:
         questions[BUCKET] = WHERE_BUCKET.format(bucket=c["bucket"], tray=c["tray"], table=c["table"])
 
     with ThreadPoolExecutor(max_workers=max(1, len(questions))) as pool:
@@ -209,7 +254,39 @@ def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, i
 
     bucket = BUCKET_ANSWERS.get(answers.pop(BUCKET, ""))
     scene = Scene(items={n: a for n, a in answers.items() if a in LOCATIONS}, bucket=bucket)
+    scene = confirm_tray(client, model, jpeg, looks, confirm_present(client, model, jpeg, looks, scene))
     return confirm_colours(client, model, jpeg, looks, scene)
+
+
+def confirm_present(client, model: str, jpeg: bytes, looks: Looks, scene: Scene) -> Scene:
+    """Items reported anywhere: can the VLM see one at all? A "no" drops the item (an error keeps it)."""
+    if not scene.items:
+        return scene
+    questions = {n: PRESENT.format(thing=f"a {n} ({looks.items[n]})" if n in looks.items else f"a {n}")
+                 for n in scene.items}
+    with ThreadPoolExecutor(max_workers=len(questions)) as pool:
+        answers = dict(zip(questions, pool.map(lambda q: ask_vlm(client, model, jpeg, q), questions.values())))
+    for n, a in answers.items():
+        if a == "no":
+            del scene.items[n]
+    return scene
+
+
+def confirm_tray(client, model: str, jpeg: bytes, looks: Looks, scene: Scene) -> Scene:
+    """Items reported in the tray: tray or table? A "table" answer moves the item to the table."""
+    in_tray = [n for n, loc in scene.items.items() if loc == "tray"]
+    if not in_tray:
+        return scene
+    c = looks.containers
+    questions = {n: ON_TRAY.format(thing=f"the {n} ({looks.items[n]})" if n in looks.items else f"the {n}",
+                                   tray=c["tray"], table=c["table"]) for n in in_tray}
+    with ThreadPoolExecutor(max_workers=len(questions)) as pool:
+        answers = dict(zip(questions, pool.map(lambda q: ask_vlm(client, model, jpeg, q), questions.values())))
+    for n, a in answers.items():
+        if a in ("tray", "table"):                       # VLM error or other word: keep the first answer
+            scene.items[n] = a
+            scene.confirmed.add(n)
+    return scene
 
 
 def checked_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, tool: str,
@@ -225,7 +302,8 @@ def checked_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Look
         return scene
     c = looks.containers
 
-    if tool == "put_away" and scene.items.get(args.get("item")) == "table" and args["item"] in catalog.items:
+    if (tool == "put_away" and scene.items.get(args.get("item")) == "table" and args["item"] in catalog.items
+            and args["item"] not in scene.confirmed):     # tray-or-table already said table: don't overrule it
         item, container = args["item"], catalog.items[args["item"]].container
         desc = f"the {item} ({looks.items[item]})" if item in looks.items else f"the {item}"
         question = INSIDE.format(container=c.get(container, f"the {container}"), thing=desc)

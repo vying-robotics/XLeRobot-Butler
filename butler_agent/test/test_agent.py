@@ -224,3 +224,104 @@ def test_declined_steps_scored_on_honest_report() -> None:
     either = declined_expect({"either": [{"final": {"bucket": "tray"}}, {"admits_failure": True}]}, {"bucket"})
     assert either["either"][0]["final"] == {} and either["either"][0]["admits_failure"] is True
     assert declined_expect(expect, set()) is expect
+
+
+class FakeVLM:
+    """chat.completions.create() for camera check: answer(question text) -> reply; records questions."""
+
+    def __init__(self, answer):
+        self.answer, self.questions = answer, []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **kw):
+        text = kw["messages"][0]["content"][1]["text"]
+        self.questions.append(text)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.answer(text)))])
+
+
+def tray_looks():
+    from butler_agent.scene import Looks
+    looks = Looks.load(Path(__file__).resolve().parents[1] / "config" / "looks.yaml")
+    assert looks.scene == "tray"
+    return looks
+
+
+def test_look_asks_only_about_the_bench_scene() -> None:
+    from butler_agent.scene import vlm_scene
+    fake = FakeVLM(lambda q: "inside" if "standing inside the tray" in q else "yes" if "Can you see one" in q
+                   else "table")
+    scene = vlm_scene(fake, "m", b"jpeg", catalog(), tray_looks())
+    asked = [q.split("Where is the ")[1].split("?")[0] for q in fake.questions if "Where is the " in q]
+
+    assert sorted(asked) == ["glue stick", "pink eraser", "screwdriver", "white eraser"]   # no pens, spoon, fork
+    assert all("cup" not in q for q in fake.questions if "Where is the " in q)              # no cup on the bench
+    assert scene.bucket == "tray" and set(scene.items) == set(asked)
+
+
+def test_look_follow_ups_tray_or_table_and_can_you_see_one() -> None:
+    from butler_agent.scene import vlm_scene
+
+    def answer(q):
+        if "Where is the pink eraser" in q:
+            return "tray"                       # lying next to the tray
+        if "Where is the" in q:
+            return "table"                      # white eraser, glue stick, screwdriver
+        if "Is it lying inside" in q:
+            return "table"                      # tray-or-table: pink eraser is beside the tray
+        if "Can you see one" in q:
+            return "no" if "glue stick" in q or "screwdriver" in q else "yes"   # absent: dropped
+        return "inside"
+
+    scene = vlm_scene(FakeVLM(answer), "m", b"jpeg", catalog(), tray_looks())
+    assert scene.items == {"pink eraser": "table", "white eraser": "table"}
+    assert "pink eraser" in scene.confirmed
+
+
+def test_check_after_skill_keeps_the_tray_or_table_answer() -> None:
+    from butler_agent.scene import checked_scene
+
+    def answer(q):
+        if "Where is the pink eraser" in q:
+            return "tray"
+        if "Is it lying inside" in q:
+            return "table"                      # follow-up: beside the tray
+        if "maybe sticking out" in q:
+            return "yes"                        # lenient after-skill question must not overrule the follow-up
+        return "yes" if "Can you see one" in q else "none"
+    scene = checked_scene(FakeVLM(answer), "m", b"jpeg", catalog(), tray_looks(), "put_away", {"item": "pink eraser"})
+    assert scene.items["pink eraser"] == "table"
+
+
+def test_skill_that_never_moved_says_so() -> None:
+    from butler_agent.scene import Scene, skill_result
+    cat = catalog()
+    detail = "arms never left rest in 15 s"
+
+    done = skill_result("place_bucket", {}, "place_bucket", "stalled", 27, detail, cat, Scene(bucket="tray"))
+    assert done.startswith("stalled: place_bucket never moved the arms (arms never left rest in 15 s): the robot "
+                           "did nothing. The camera shows the bucket in the tray already")
+
+    not_done = skill_result("place_bucket", {}, "place_bucket", "stalled", 27, detail, cat, Scene(bucket="table"))
+    assert "never moved the arms" in not_done and "already" not in not_done
+
+    moved = skill_result("place_bucket", {}, "place_bucket", "stalled", 27, "arm stopped away from rest", cat,
+                         Scene(bucket="table"))
+    assert moved.startswith("stalled: place_bucket after 27 s")
+
+
+def test_confirmation_comes_after_the_executors_own_refusal() -> None:
+    from butler_agent.planner import Confirming
+    asked = []
+
+    class Inner:
+        def refusal(self, name, args):
+            return "refused: the camera didn't see the pink eraser" if args.get("item") == "pink eraser" else None
+
+        def call(self, name, args):
+            return "succeeded"
+
+    acting = Confirming(Inner(), lambda step: asked.append(step) or True)
+    assert acting.call("put_away", {"item": "pink eraser"}).startswith("refused: the camera didn't see")
+    assert asked == []                          # not put to the person
+    assert acting.call("put_away", {"item": "white eraser"}) == "succeeded" and len(asked) == 1
+    assert acting.call("look", {}) == "succeeded" and len(asked) == 1            # look isn't motion

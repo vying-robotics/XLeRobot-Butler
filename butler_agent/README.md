@@ -7,7 +7,7 @@ one or two sentences that the robot speaks. The tools are skills that run today.
 | --- | --- | --- |
 | `navigate_to(place)` | nav_skills `go_to_<place>` | Places from `butler_bringup/config/places.yaml`; refused while docked |
 | `undock()`, `dock()` | nav_skills | Arm skills (need to be docked) |
-| `look()` | Head camera (`/cams/head/image/compressed`) + VLM | Items on the table, in the cup and bucket, where the bucket is |
+| `look()` | Head camera (`/cams/head/image/compressed`) + VLM | Items of the bench scene (`config/looks.yaml` `scene`) on the table or in their container, where the bucket is |
 | `put_away(item)` | Skill runner `RunSkill` (`tidy_<item>`, else `handover_<item>`) | Items and containers from the skills file's task texts |
 | `place_bucket()` | Skill runner `RunSkill` (`place_bucket`) | |
 | `ask_user(question)` | Speech | A reply with a question in it also asks |
@@ -29,7 +29,7 @@ There's no tool to hand an item to a person or take one back: no skill is traine
 | `butler_agent/dry_run.py` | Executor with no motion: simulated navigation, person does arm skills, camera checks |
 | `butler_agent/voice_session.py` | Spoken evaluation commands through planner and dry run, scored |
 | `config/eval_commands.yaml` | 20 commands: single skill, multi-step, failure handling, clarification, refusal |
-| `config/looks.yaml` | What items and containers look like, for VLM questions |
+| `config/looks.yaml` | What items and containers look like, for VLM questions; bench scenes (items and containers set up) |
 | `scripts/serve_planner.sh` | vLLM server for Qwen3-VL-8B (FP8) with tool calling, on workstation's 5090 |
 | `scripts/serve_speech.py` | Whisper transcription and Piper voice as OpenAI audio routes, on workstation's CPU |
 
@@ -54,7 +54,7 @@ On robot (Jetson, with `pip install openai`): driver and skill runner running, p
 ros2 run butler_agent planner "Put the orange pen in the cup." --executor ros --base-url http://meshy.local:8000/v1
 ```
 
-Each motion step waits for `y` (`--no-confirm` to skip). Ctrl-C cancels running skill (arms back to rest) and every navigation goal. `--assume-docked` is for arm-only sessions without localization (runner's `check_docked` off): robot counts as docked.
+Each motion step waits for `y` (`--no-confirm` to skip); a step the executor refuses anyway (item the camera didn't see, unknown place) is refused before person is asked. Ctrl-C cancels running skill (arms back to rest) and every navigation goal. `--assume-docked` is for arm-only sessions without localization (runner's `check_docked` off): robot counts as docked.
 
 ## Voice session (no motion)
 
@@ -81,12 +81,11 @@ while robot talks.
 - **Planner knows where the robot is.** The prompt says whether it's docked or at which place; on the robot, this comes from nav_skills and docking.
 - **Camera decides a skill's success, not planner.** The runner's "succeeded" only means arms came back to rest. After each arm skill, executor asks VLM about the head image: a success camera contradicts (item still on table, bucket not in tray) comes back as failed. The planner model alone didn't catch this: it believed "succeeded" over a contradicting camera view.
 - **One short question per item** ("Where is the orange pen?"), asked in parallel, not one inventory prompt: the inventory found item on the table in 7/24 demo frames, targeted questions in 24/24. An item seen on table after its skill gets a second question (inside its container?) before it counts as a failure.
-- **No skill for an item camera didn't see.** `put_away` is refused when latest camera view (look, or the check
-  after a skill) didn't see the item. The prompt rule alone didn't hold on robot: planner ran the skill for
-  an absent pen, then claimed it was still on the table.
-- **Look-alike pens get a colour check.** When two or more pens are reported in one place, one question lists that
-  place's pen colours, and a pen whose colour isn't named is dropped: "where is the pink pen?" was answered with the
-  purple pen's place on the robot. Pens only (`config/looks.yaml` `colours`): for erasers it hid real failures.
+- **Only bench scene's items are asked about** (`config/looks.yaml` `scene`: tray scene = two erasers, glue stick, screwdriver, bucket, and tray). Asked about every catalog item, VLM placed absent ones: e.g. "pink pen on the table" was the pink eraser.
+- **Two follow-up questions catch what "where is it?" gets wrong.** Every item reported gets "can you see one?" (no drops it), and an item reported in the tray gets "in the tray or on the table beside it?". Same time per look (0.3 s): fewer items, two more rounds.
+- **A skill whose arms never moved says so.** Runner's "arms never left rest" comes back as "the robot did nothing", plus "already like that before" if camera shows the goal: planner told person "I placed the bucket" for a bucket that was in the tray from the start.
+- **No skill for an item camera didn't see.** `put_away` is refused when latest camera view (look, or the check after a skill) didn't see the item. The prompt rule alone didn't hold on robot: planner ran the skill for an absent pen, then claimed it was still on the table.
+- **Look-alike pens get a colour check.** When two or more pens are reported in one place, one question lists that place's pen colours, and a pen whose colour isn't named is dropped: "where is the pink pen?" was answered with the purple pen's place on the robot. Pens only (`config/looks.yaml` `colours`): for erasers it hid real failures.
 - **Ambiguous requests get a question**, through `ask_user` or reply with a question in it. The answer continues same dialogue.
 - **Unknown places, items, and actions aren't substituted:** planner says what it can do instead.
 

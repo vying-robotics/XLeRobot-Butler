@@ -155,8 +155,13 @@ class Confirming:
         self.inner, self.confirm = inner, confirm
 
     def call(self, name: str, args: dict) -> str:
-        if name in MOTION_TOOLS and not self.confirm(f"{name}({json.dumps(args)})"):
-            return "refused: the person didn't allow this step"
+        if name in MOTION_TOOLS:
+            refusal = getattr(self.inner, "refusal", None)    # checks that need no person come first
+            refused = refusal(name, args) if refusal else None
+            if refused:
+                return refused
+            if not self.confirm(f"{name}({json.dumps(args)})"):
+                return "refused: the person didn't allow this step"
         return self.inner.call(name, args)
 
     def describe(self) -> str:

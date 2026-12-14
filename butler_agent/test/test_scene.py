@@ -10,7 +10,10 @@ PENS = {"pens": {"describe": "pens (thin sticks)",
 
 
 class FakeVlm:
-    """Answers "where is it?" from a scene and colour lists from per-place text; counts colour questions."""
+    """Answers "where is it?" from a scene and color lists from per-place text; counts colour questions.
+
+    Follow-ups: "can you see one?" yes for items the scene places; "tray or table?" tray only for items in the tray.
+    """
 
     def __init__(self, where: dict, colours: dict):
         self.where, self.colours, self.colour_questions = where, colours, 0
@@ -26,6 +29,12 @@ class FakeVlm:
                 raise ConnectionError("server down")
         elif "Is the bucket standing" in text:
             answer = "outside"
+        elif "Can you see one" in text:
+            item = re.search(r"Look carefully for an? (.+?)(?: \(.*?\))?\. Can you see one", text).group(1)
+            answer = "yes" if self.where.get(item, "none") != "none" else "no"
+        elif "Answer tray or table" in text:
+            item = re.search(r"Look closely at the (.+?)(?: \(.*?\))?\. Is it lying inside", text).group(1)
+            answer = "tray" if self.where.get(item) == "tray" else "table"
         else:
             answer = self.where.get(re.search(r"Where is the (.+?)\?", text).group(1), "none")
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=answer))])
@@ -71,7 +80,7 @@ def test_tray_scene_question_and_answer() -> None:
     scene = vlm_scene(vlm, "fake", b"\xff\xd8", catalog, looks)
     where = next(q for q in asked if "Where is the pink eraser?" in q)
 
-    assert "with a bucket and a tray on it" in where and "tray (lying in a tray, outside the bucket)" in where
+    assert "with a bucket and a tray on it" in where and "tray (lying inside a tray, within its walls, outside the bucket)" in where
     assert "cup" not in where
     assert scene.items == {"pink eraser": "tray", "screwdriver": "bucket"}
     assert "in the tray: pink eraser" in scene.text() and "in the bucket: screwdriver" in scene.text()
