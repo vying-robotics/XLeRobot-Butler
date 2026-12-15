@@ -16,9 +16,13 @@
 #   Fallback if Jetson is overloaded: plain chunks, mode chunk and merge aligned here (servers offer both).
 #   Needs workstation and its servers up, and /data/policies/zenoh_wifi.json5 (copy of zenoh_wifi.json5 here).
 #   Start nav stack on link the robot uses (a stack started on ethernet slows Wi-Fi sessions to minutes).
+#   Refill 0.8 s: next chunk requested with 0.8 s of actions left;
+#     Wi-Fi round trips reach ~0.7 s, and at 0.5 s one ran queue dry (0.56 s pause).
+#     Costs more chunk seams (slightly bouncier).
 served_inference:
   mode: &inference_mode --inference.mode=rtc_guided
   merge: &inference_merge --inference.chunk_merge=append
+  refill: &inference_refill --inference.refill_seconds=0.8
 skill_runner:
   session:
     policy: smolvla_butler_v2
@@ -33,7 +37,7 @@ skill_runner:
       - --inference.endpoint=tcp/meshy.local:7461
       - *inference_mode
       - *inference_merge
-      - --inference.refill_seconds=0.5
+      - *inference_refill
       - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
       - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
       # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
@@ -81,7 +85,7 @@ skill_runner:
         - --inference.endpoint=tcp/meshy.local:7462
         - *inference_mode
         - *inference_merge
-        - --inference.refill_seconds=0.5
+        - *inference_refill
         - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
         - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
         # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
@@ -109,7 +113,7 @@ skill_runner:
         - --inference.endpoint=tcp/meshy.local:7463
         - *inference_mode
         - *inference_merge
-        - --inference.refill_seconds=0.5
+        - *inference_refill
         - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
         - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
         # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
