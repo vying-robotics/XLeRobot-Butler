@@ -36,6 +36,29 @@ ENV=$LEROBOT_ENV
 [ "$TYPE" = groot ] && ENV=$GROOT_ENV
 CONFIG="$RUNS/${NAME}_server.yaml"
 
+# Server checks observation.state against robot's 14 values;
+# SmolVLA checkpoints say 6 (a base-model leftover, it pads the state):
+#   serve a copy with shape 14, same weights, other files linked (serve_model, skills)
+SERVE_DIR="$RUNS/$NAME/serve_model"; [ -d "$RUNS/$NAME" ] || SERVE_DIR="$(dirname "$CKPT")/serve_model"
+CKPT="$("$ENV/bin/python" - "$CKPT" "$SERVE_DIR" <<'EOF'
+import json, sys
+from pathlib import Path
+src, out = Path(sys.argv[1]), Path(sys.argv[2])
+config = json.loads((src / "config.json").read_text())
+state = config.get("input_features", {}).get("observation.state")
+if state is None or state.get("shape") == [14]:
+    print(src); sys.exit()
+state["shape"] = [14]
+out.mkdir(parents=True, exist_ok=True)
+(out / "config.json").write_text(json.dumps(config, indent=4) + "\n")
+for f in src.iterdir():
+    if f.name != "config.json":
+        (out / f.name).unlink(missing_ok=True)
+        (out / f.name).symlink_to(f.resolve())
+print(out)
+EOF
+)"
+
 # Camera names checkpoint was trained with (rollout_real.sh renames robot's cameras to match)
 case $TYPE in
     smolvla) CAMS="camera1 camera2 camera3" ;;
