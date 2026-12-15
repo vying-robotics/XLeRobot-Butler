@@ -148,8 +148,20 @@ class Voice:
         audio = self.client.audio.speech.create(model=self.tts_model, voice="lessac", input=text,
                                                 response_format="wav").content
         synth = time.monotonic() - start
-        subprocess.run(["aplay", "-q", "-D", self.play_device, "-"], input=audio, check=False)
+        self.play(audio)
         return synth
+
+    def play(self, audio: bytes) -> None:
+        """aplay a WAV; retry while device is busy, as open_capture does. Other aplay errors are printed, not raised."""
+        for _ in range(10):
+            done = subprocess.run(["aplay", "-q", "-D", self.play_device, "-"], input=audio, capture_output=True,
+                                  check=False)
+            if done.returncode == 0:
+                return
+            if b"busy" not in done.stderr.lower():
+                break
+            time.sleep(0.5)
+        print(f"can't play on {self.play_device}: {done.stderr.decode().strip()}")
 
 
 class TypedVoice:

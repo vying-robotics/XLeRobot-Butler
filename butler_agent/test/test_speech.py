@@ -91,3 +91,25 @@ def test_arms_prompt_needs_explicit_answer() -> None:
     pytest.importorskip("rclpy")                                                # voice_session needs ROS
     from butler_agent.voice_session import CHOICES
     assert "" not in CHOICES and CHOICES["y"] == ("succeeded", True) and CHOICES["n"] == ("succeeded", False)
+
+
+def test_play_retries_while_device_busy(monkeypatch, capsys) -> None:
+    runs = []
+
+    def run(cmd, **kw):
+        runs.append(cmd)
+        busy = len(runs) < 3
+        return SimpleNamespace(returncode=1 if busy else 0, stderr=b"aplay: main:834: audio open error: Device or "
+                                                                   b"resource busy" if busy else b"")
+    monkeypatch.setattr("butler_agent.speech.subprocess.run", run)
+    monkeypatch.setattr("butler_agent.speech.time.sleep", lambda _: None)
+    v = Voice(None)
+    v.play(b"RIFF")
+    assert len(runs) == 3 and runs[0][:2] == ["aplay", "-q"] and capsys.readouterr().out == ""
+
+    runs.clear()
+    monkeypatch.setattr("butler_agent.speech.subprocess.run",
+                        lambda cmd, **kw: runs.append(cmd) or SimpleNamespace(returncode=1, stderr=b"no such device"))
+    v.play(b"RIFF")
+    assert len(runs) == 1 and "can't play on plughw:Array,0: no such device" in capsys.readouterr().out
+
