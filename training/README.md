@@ -173,6 +173,10 @@ Robot's XLeRobot driver needs command hold (fork branch `bimanual-fixes`), and J
 INFERENCE=remote SERVER=<workstation>.local POLICY_TYPE=pi05 ./training/rollout_real.sh pi05_real_v8  # Jetson
 ```
 
+**Live skills:** profile's bucket, eraser, and glue stick sessions are served from workstation(`butler_bringup/config/skills.yaml`): `./training/serve_skills.sh` starts three servers (ports 7461-7463, guided RTC offered) in tmux session `serve_skills`; `serve_policy.sh` makes the state-shape-14 serve copy SmolVLA needs (`runs/<run>/serve_model`).
+
+On robot: start nav stack on the link it uses (Wi-Fi or cable), and keep `/data/policies/zenoh_wifi.json5`.
+
 ### Evaluation Corrections (DAgger)
 
 `dagger_real.sh` runs a policy with LeRobot's DAgger strategy: take over with leader arms just before it fails, and each correction is saved as its own episode (frames flagged `intervention=True`) for retraining with demos. On pause leaders are driven to the followers' pose (leader plugin's `send_feedback`), so takeover doesn't jump.
