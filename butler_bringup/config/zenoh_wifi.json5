@@ -1,0 +1,22 @@
+// Zenoh settings for remote inference over Wi-Fi (runs/smooth_motion/README.md),
+// --inference.zenoh_config_path in skills.yaml.
+// On the robot: copy to /data/policies/zenoh_wifi.json5 (profile takes absolute paths).
+// LeRobot sends observations with DROP congestion control.
+// Zenoh 1.10's defaults queue 2 batches of 64 KB and drop a fragmented message after 50 ms of a full queue:
+//  a raw observation (3 frames, 2.8 MB) takes ~90 ms at Wi-Fi's 256 Mbit/s,
+//  so it was lost whole ("request deadline exceeded");
+// JPEG frames mostly fit, with stalls. Queue more and wait longer before dropping.
+// LeRobot keeps these keys and sets mode, endpoints and scouting itself.
+{
+  transport: {
+    link: {
+      tx: {
+        queue: {
+          size: { control: 2, real_time: 2, interactive_high: 2, interactive_low: 2,
+                  data_high: 16, data: 16, data_low: 16, background: 2 },
+          congestion_control: { drop: { wait_before_drop: 50000, max_wait_before_drop_fragments: 1000000 } },
+        },
+      },
+    },
+  },
+}

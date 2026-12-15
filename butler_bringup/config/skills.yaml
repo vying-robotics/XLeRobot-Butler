@@ -9,6 +9,16 @@
 #   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
 #   Erasers stay on the 8K zone model until glue model's trials compare them.
 #   The planner's items are these skills' items (butler_agent catalog).
+# Served inference for bucket, eraser, and glue stick sessions:
+#   their policies run on workstation's 5090 (training/serve_skills.sh: ports 7461-7463, 10 denoising steps, ~0.17 s a chunk),
+#   so arms move without the synchronous ~1 s pause every chunk.
+#   Guided RTC: each chunk continues queued one (no seams).
+#   Fallback if Jetson is overloaded: plain chunks, mode chunk and merge aligned here (servers offer both).
+#   Needs workstation and its servers up, and /data/policies/zenoh_wifi.json5 (copy of zenoh_wifi.json5 here).
+#   Start nav stack on link the robot uses (a stack started on ethernet slows Wi-Fi sessions to minutes).
+served_inference:
+  mode: &inference_mode --inference.mode=rtc_guided
+  merge: &inference_merge --inference.chunk_merge=append
 skill_runner:
   session:
     policy: smolvla_butler_v2
@@ -16,7 +26,16 @@ skill_runner:
       - --robot.type=xlerobot_ros
       # cameras as in training/rollout_real.sh (udev names, MJPG)
       - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-      - --policy.path=/data/policies/smolvla_butler_v2/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+      # served from workstation's 5090 (training/serve_skills.sh), smolvla_butler_v2 20K
+      - --inference.type=remote
+      - --inference.deployment=xlerobot
+      - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
+      - --inference.endpoint=tcp/meshy.local:7461
+      - *inference_mode
+      - *inference_merge
+      - --inference.refill_seconds=0.5
+      - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
+      - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
       # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
       - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
       - --task=Lift bucket with both hands and place it in the blue tray
@@ -55,7 +74,16 @@ skill_runner:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        - --policy.path=/data/policies/smolvla_tidy_zones/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+        # served from workstation's 5090 (training/serve_skills.sh), smolvla_tidy_zones 8K
+        - --inference.type=remote
+        - --inference.deployment=xlerobot
+        - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
+        - --inference.endpoint=tcp/meshy.local:7462
+        - *inference_mode
+        - *inference_merge
+        - --inference.refill_seconds=0.5
+        - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
+        - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
         # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
         - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
         - --task=Put the pink eraser in the tray
@@ -74,7 +102,16 @@ skill_runner:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        - --policy.path=/data/policies/smolvla_tidy_zones_glue_dagger1/pretrained_model   # checkpoint folder itself (config.json, model.safetensors)
+        # served from workstation's 5090 (training/serve_skills.sh), smolvla_tidy_zones_glue_dagger1 6K
+        - --inference.type=remote
+        - --inference.deployment=xlerobot
+        - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
+        - --inference.endpoint=tcp/meshy.local:7463
+        - *inference_mode
+        - *inference_merge
+        - --inference.refill_seconds=0.5
+        - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
+        - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
         # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
         - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
         - --task=Put the glue stick in the tray

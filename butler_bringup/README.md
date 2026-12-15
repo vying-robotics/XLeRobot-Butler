@@ -12,7 +12,8 @@
 | `config/places.yaml` | Named places and dock for the navigation skills (map frame) | Your places |
 | `config/docking.yaml` | Tag-to-dock calibration of this tag mount and dock pose on the map, on top of the platform's docking config | Measure yours |
 | `config/amcl_start.yaml` | AMCL starts docked | Your start pose |
-| `config/skills.yaml` | Skill runner: policy session and skills (`ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=...`) | Your policies |
+| `config/skills.yaml` | Skill runner: policy session and skills (`ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=...`). Bucket, eraser, and glue stick policies served from workstation GPU (guided RTC; fallback plain chunks via the `served_inference` switch) | Your policies |
+| `config/zenoh_wifi.json5` | Remote inference over Wi-Fi: Zenoh queues and waits instead of dropping camera frames; copy to `/data/policies/` on the robot | As is |
 
 **The twin offsets depend on the calibration:** `xlerobot_hardware/config/twin_bridge.yaml` (platform) was measured with
 this calibration. After any recalibration, remeasure them with `read_joints.py` (xlerobot-tools)
