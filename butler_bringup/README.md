@@ -9,7 +9,7 @@
 | `calibration/xlerobot_leader_left.json`, `_right.json` | LeRobot calibration of the two SO-101 leader arms (`so101_leader`, ids `xlerobot_leader_left` / `_right`); LeRobot reads them from `teleoperators/so_leader/` | **Don't copy them.** Run `lerobot-calibrate --teleop.type=so101_leader` |
 | `calibration/zed/SN56608510.conf` | Rear ZED X Mini's stereo calibration: Stereolabs' factory file with its lens yaw (`CV_*`) corrected from 0.00475 to -0.00543 rad: depth read 17-37 % short at 1-3 m, now within -1 to +2.5 % (runs/zed_rear_calib in the project). Install: `cp` to `/usr/local/zed/settings/` (SDK would otherwise download the factory file) | **Don't copy it.** Another camera has its own serial number and its own error |
 | `maps/home.yaml`, `home.pgm` | The environment map (slam_toolbox, `xlerobot_navigation` mapping.launch.py) | Map your own |
-| `config/places.yaml` | Named places and dock for the navigation skills (map frame) | Your places |
+| `config/places.yaml` | Named places, doors (routes through door) and docking for navigation skills (map frame) | Your places |
 | `config/docking.yaml` | Tag-to-dock calibration of this tag mount and dock pose on the map, on top of the platform's docking config | Measure yours |
 | `config/amcl_start.yaml` | AMCL starts docked | Your start pose |
 | `config/skills.yaml` | Skill runner: policy session and skills (`ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=...`). Bucket, eraser, and glue stick policies served from workstation GPU (guided RTC; fallback plain chunks via the `served_inference` switch) | Your policies |
