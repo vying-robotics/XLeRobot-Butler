@@ -149,7 +149,11 @@ def main() -> None:
         if len(parts) == 1:
             shutil.copytree(parts[0].root, out_root)
         else:
-            merge_datasets(harmonize_codecs(parts), output_repo_id=args.out, output_dir=out_root)
+            # videos kept per source (as merge_datasets.sh):
+            #   LeRobot's concatenation failed ("non monotonically increasing dts")
+            #   or shifted later episodes' timestamps when a part had nothing dropped
+            merge_datasets(harmonize_codecs(parts), output_repo_id=args.out, output_dir=out_root,
+                           concatenate_videos=False)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
