@@ -21,3 +21,9 @@ nav_skills:
     place_entryway_hallway: [2.49, -2.72, -48.0]
     place_bedroom: [3.38, 1.11, 23.0]                 # turned with bedroom: 0.80 m clearance
     place_short_hallway: [1.50, -2.30, 0.0]           # middle of 91 cm corridor (0.46 m each side), facing entryway
+    # Doors: go_to across a door passes both points on its axis, dock from inside leaves through them first,
+    #   so robot crosses straight and centred. Turns only when clear of threshold ramps.
+    #   Map v6: opening x ~2.25-3.0, frame y ~-1.8..-1.5 (bedroom rotated 8 deg about the door: a few cm uncertainty)
+    door_names: [bedroom]
+    door_bedroom: [2.63, -2.34, 2.63, -1.20]          # hallway centre line, bedroom side past its ramp
+    door_bedroom_region: [2.20, -1.55, 4.80, 2.40]    # bedroom box (its west wall at x ~2.2)
