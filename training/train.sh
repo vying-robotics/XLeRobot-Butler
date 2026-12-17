@@ -25,7 +25,7 @@
 #
 # Settings (environment variables): RUNS (default: runs/ next to this repo), STEPS, LEROBOT_ENV, GROOT_ENV, AUGMENT=1:
 #   LeRobot's image augmentation (random brightness, contrast, saturation, hue, sharpness, small shifts / rotations)
-#   for any policy
+#   for any policy; AUGMENT=color: same without the shifts / rotations
 set -euo pipefail
 USAGE="usage: train.sh act|smolvla|groot|pi05|molmoact2 <dataset> [name] [lerobot-train args...]"
 POLICY=${1:?$USAGE}
@@ -60,6 +60,14 @@ case $POLICY in
     *) echo "unknown policy '$POLICY' (act, smolvla, groot, pi05, molmoact2)" >&2; exit 1 ;;
 esac
 [ "${AUGMENT:-0}" = 1 ] && [ "$POLICY" != molmoact2 ] && ARGS+=(--dataset.image_transforms.enable=true)
+# LeRobot's default transforms minus "affine" (RandomAffine: +-5 deg, +-5 % shift)
+COLOR_ONLY='{"brightness":{"weight":1.0,"type":"ColorJitter","kwargs":{"brightness":[0.8,1.2]}},'\
+'"contrast":{"weight":1.0,"type":"ColorJitter","kwargs":{"contrast":[0.8,1.2]}},'\
+'"saturation":{"weight":1.0,"type":"ColorJitter","kwargs":{"saturation":[0.5,1.5]}},'\
+'"hue":{"weight":1.0,"type":"ColorJitter","kwargs":{"hue":[-0.05,0.05]}},'\
+'"sharpness":{"weight":1.0,"type":"SharpnessJitter","kwargs":{"sharpness":[0.5,1.5]}}}'
+[ "${AUGMENT:-0}" = color ] && [ "$POLICY" != molmoact2 ] && \
+    ARGS+=(--dataset.image_transforms.enable=true "--dataset.image_transforms.tfs=$COLOR_ONLY")
 
 mkdir -p "$RUNS"
 echo "== $NAME: $POLICY on $DATASET -> $RUNS/$NAME ($(date '+%H:%M'))"
