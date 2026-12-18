@@ -17,7 +17,7 @@ nav_skills:
     #   bathroom (66 cm doorway: collision monitor's stop zone stops the robot there)
     place_workbench_front: [-0.70, 0.0, 0.0]          # docking staging pose, 0.70 m behind dock, facing workbench
     place_living_room: [-0.96, 0.03, 178.0]
-    place_dining_room: [-1.71, -2.67, -123.0]
+    place_dining_room: [-1.06, -3.10, -88.0]          # open space before kitchen passage
     place_entryway_hallway: [2.49, -2.72, -48.0]
     place_bedroom: [3.38, 1.11, 23.0]                 # turned with bedroom: 0.80 m clearance
     place_short_hallway: [1.50, -2.30, 0.0]           # middle of 91 cm corridor (0.46 m each side), facing entryway
