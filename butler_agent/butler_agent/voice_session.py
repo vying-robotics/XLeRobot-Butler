@@ -72,6 +72,7 @@ def main() -> None:
     parser.add_argument("--commands-file", default=str(default_commands()))
     parser.add_argument("--typed", action="store_true", help="keyboard and screen instead of microphone and speaker")
     parser.add_argument("--vad-db", type=float, default=-47.0, help="speech threshold on array channel 1, dBFS")
+    parser.add_argument("--silence-s", type=float, default=1.0, help="pause that ends a spoken request (s)")
     parser.add_argument("--vision-model", default="", help="model for look() (default: --model)")
     parser.add_argument("--check-camera", action="store_true", help="ask the VLM about one head frame at start")
     parser.add_argument("--motion", action="store_true", help="robot really moves (skill runner, nav_skills)")
@@ -91,7 +92,7 @@ def main() -> None:
     catalog = Catalog.from_files(args.places, args.skills)
     client = make_client(args.base_url)
     voice = TypedVoice() if args.typed else Voice(make_client(args.speech_url), prompt=vocabulary(catalog),
-                                                  vad_db=args.vad_db)
+                                                  vad_db=args.vad_db, silence_s=args.silence_s)
     out = Path(args.out).expanduser()
     out.mkdir(parents=True, exist_ok=True)
 
