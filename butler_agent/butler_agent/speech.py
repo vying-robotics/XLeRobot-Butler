@@ -12,6 +12,7 @@ Speech detection on 50 ms frames of channel 1 (room -53..-58 dBFS, voice at 1 m 
     stops after silence_s below it;
     under min_speech_s of sound in all is noise (cough, chair): dropped, listening goes on.
     Nobody speaking within wait_s returns no text.
+push_to_talk=False (conversation mode): listening starts without Enter.
 TypedVoice: same interface on keyboard and screen, for desk tests without array.
 """
 from dataclasses import dataclass
@@ -63,16 +64,19 @@ class Voice:
     def __init__(self, client, prompt: str = "", device: str = "hw:Array,0", channel: int = 1,
                  play_device: str = "plughw:Array,0", stt_model: str = "whisper-large-v3-turbo",
                  tts_model: str = "piper", vad_db: float = -47.0, onset_s: float = 0.15, min_speech_s: float = 0.3,
-                 silence_s: float = 1.0, wait_s: float = 8.0, max_s: float = 15.0):
+                 silence_s: float = 1.0, wait_s: float = 8.0, max_s: float = 15.0, push_to_talk: bool = True):
         self.client, self.prompt = client, prompt
         self.device, self.channel, self.play_device = device, channel, play_device
         self.stt_model, self.tts_model = stt_model, tts_model
         self.vad_db, self.onset_s, self.min_speech_s = vad_db, onset_s, min_speech_s
-        self.silence_s, self.wait_s, self.max_s = silence_s, wait_s, max_s
+        self.silence_s, self.wait_s, self.max_s, self.push_to_talk = silence_s, wait_s, max_s, push_to_talk
 
     def listen(self, cue: str = "") -> Heard:
-        """Wait for Enter, record one utterance, transcribe it; empty text when nobody spoke."""
-        read_line(f"{cue}[Enter, then speak] ")
+        """Wait for Enter (push_to_talk), record one utterance, transcribe it; empty text when nobody spoke."""
+        if self.push_to_talk:
+            read_line(f"{cue}[Enter, then speak] ")
+        elif cue:
+            print(cue, end="", flush=True)
         audio, peak = self.record()
         if audio is None:
             print("(heard nothing)")

@@ -25,9 +25,10 @@ There's no tool to hand an item to a person or take one back: no skill is traine
 | `butler_agent/ros_executor.py` | Same tools on robot or twin: nav_skills services and status, skill runner's `RunSkill`, head camera |
 | `butler_agent/scene.py` | What the head camera sees (VLM questions) and skill verdicts checked against it |
 | `butler_agent/evaluate.py` | Runs `config/eval_commands.yaml` in the mock world and scores it |
-| `butler_agent/speech.py` | Push-to-talk on the mic array (channel 1) and the speaker, through the speech server |
+| `butler_agent/speech.py` | Push-to-talk or hands-free on the mic array (channel 1) and the speaker, through the speech server |
 | `butler_agent/dry_run.py` | Executor with no motion: simulated navigation, person does arm skills, camera checks |
 | `butler_agent/voice_session.py` | Spoken evaluation commands through planner and dry run, scored |
+| `butler_agent/conversation.py` | Conversation mode: talk freely, planner keeps the conversation across turns |
 | `config/eval_commands.yaml` | 20 commands: single skill, multi-step, failure handling, clarification, refusal |
 | `config/looks.yaml` | What items and containers look like, for VLM questions; bench scenes (items and containers set up) |
 | `scripts/serve_planner.sh` | vLLM server for Qwen3-VL-8B (FP8) with tool calling, on workstation's 5090 |
@@ -74,6 +75,33 @@ Results go to `~/skill_runner_logs/voice_<date>`: `sessions.jsonl`, `results.csv
 
 Microphone is array channel 1: both channels cancel the robot's own sound, but channel 0 shuts the room out
 while robot talks.
+
+## Conversation mode
+
+Talk with robot instead of running scripted commands: listen, plan and act, speak reply, listen again. Each request goes to planner with the conversation so far (earlier requests, tool calls, results, replies), so a follow-up or correction is read in context: "now the glue stick too", "the pink one", "the bucket isn't in the tray". Oldest turns are dropped past `--max-turns` (8). No scoring prompts: an arm skill's result is the runner's outcome plus camera check.
+
+```bash
+# robot: skill runner and nav stack for navigation tools
+ros2 run butler_agent converse \
+    --base-url http://<workstation>:8000/v1 \
+    --speech-url http://<workstation>:8001/v1 \
+    --confirm once --silence-s 1.6 --greeting "Hi! What can I do for you?"
+
+# desk test: mock world (every item on table), keyboard, and screen
+ros2 run butler_agent converse --mock --typed --confirm none --base-url http://<workstation>:8000/v1
+```
+
+- **Hands-free** by default: listening starts again after each reply, and a pause of `--silence-s` ends what was said. `--push-to-talk` waits for Enter first, as the voice session does.
+- **`--confirm`** before motion steps:
+  - `typed` (default, `y` on keyboard before each)
+  - `voice` (robot asks "Shall I put the bucket in the tray?" before each, a spoken yes goes)\
+  - `once` (asked before each request's first motion step only)
+  - `none`
+- **A promise gets "Go ahead."** Qwen3-VL-8B sometimes ends a turn announcing an action instead of calling it ("I will try placing it in the tray again"). Such a reply, without a question, gets "Go ahead" once, as the person would say it, and the reply after action is the one spoken (logged as a `nudge` step)
+- "Goodbye" or "that's all" ends it; Ctrl-C cancels a running skill and every navigation goal
+- Log: `~/skill_runner_logs/converse_<date>/conversation.jsonl`, one line per turn (heard, steps, reply, times)
+
+Mock check with live planner: 6 two-turn scripts (follow-up, clarification, correction, chit-chat, change of mind, demo request), 36 / 36 turns over 3 repeats (`runs/agent_eval/conversation_mock/`)
 
 ## Design
 

@@ -1,0 +1,246 @@
+"""Conversation mode: talk with robot; each turn goes to planner with conversation so far.
+
+    ros2 run butler_agent converse
+        --base-url http://<workstation>:8000/v1
+        --speech-url http://<workstation>:8001/v1
+        [--confirm typed|voice|once|none] [--push-to-talk] [--silence-s 1.6] [--greeting "Hi, what can I do?"]
+    
+    ros2 run butler_agent converse --mock --typed --confirm none      # desk test: mock world, keyboard, and screen
+
+Loop: listen -> planner plans and acts (tools, as planner CLI) -> reply spoken -> listen again.
+    Planner keeps conversation: earlier requests, tool calls, results, and replies go with each new request,
+        so a follow-up ("the bucket isn't in the tray", "now the glue stick too") is read in context.
+    Oldest turns are dropped past --max-turns, or past ~20k characters (model context is 16k tokens).
+    Question in a reply ends turn; person's next words answer it.
+    Reply that only promises a robot action ("I will try placing it in the tray again";
+        Qwen3-VL-8B does this after a look) gets "Go ahead." once, as person would say it;
+        reply after that is the one spoken.
+
+Hands-free by default: listening starts again after each reply, recording ends at a pause (--silence-s);
+    --push-to-talk: Enter before each turn, as voice_session.
+
+Motion steps (navigate_to, undock, dock, put_away, place_bucket) and --confirm:
+    typed (default): y on keyboard before each, as voice_session --motion;
+    voice: robot asks before each ("Shall I put the bucket in the tray?"), spoken yes goes;
+    once: robot asks before turn's first motion step, rest of turn goes on;
+    none: no confirmation (person watching, Ctrl-C at hand).
+    
+No scoring prompts: arm results are runner's outcome plus camera check (ros_executor.py), as planner sees them.
+Ends on "goodbye" / "that's all" or Ctrl-C (Ctrl-C cancels running skill and navigation goals).
+Log: <out>/conversation.jsonl, one line per turn (heard, steps, reply, times).
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import time
+
+from butler_agent.catalog import Catalog
+from butler_agent.planner import add_model_args, Confirming, make_client, Planner, Step
+from butler_agent.speech import Heard, read_line, TypedVoice, Voice
+
+NOTES = """This is a spoken conversation that goes on after your reply: earlier requests, your tool calls, their \
+results and your replies are above. The person may follow up, change their mind, correct you, or answer your \
+question. If they say something didn't work (an item or the bucket isn't where you said), call look to see the \
+table now, then act on what you see. Act in the same turn: when the person's words call for an action, call the \
+tools now, and never end a reply saying what you will do next. A greeting, or a question about what you can do or \
+see, gets a short answer without motion; call look first if the answer depends on the table."""
+
+ENDINGS = {"goodbye", "good bye", "bye", "bye bye", "thats all", "that is all", "thats all thanks",
+           "thats all thank you", "were done", "we are done", "stop listening", "good night"}
+PROMISE = re.compile(r"\b(?:I will|I'll|I am going to|I'm going to|let me)\s+(?:now\s+)?(?:try\s+)?(?:again\s+)?"
+                     r"(?:to\s+)?(?:place|put|move|drive|go|dock|undock|navigate|pick|tidy|retry|try)", re.IGNORECASE)
+YES = {"yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go", "please", "correct", "affirmative"}
+
+
+def normalized(text: str) -> str:
+    """Lowercase words only: "That's all." -> "thats all"."""
+    return " ".join(re.sub(r"[^a-z ]", "", text.lower().replace("-", " ")).split())
+
+
+def is_ending(text: str) -> bool:
+    n = normalized(text)
+    return n in ENDINGS or n.startswith(("goodbye", "bye "))
+
+
+def is_yes(text: str) -> bool:
+    n = normalized(text)
+    return bool(n) and (n.split()[0] in YES or n.startswith(("go ahead", "do it")))
+
+
+def promises(reply: str) -> bool:
+    """Reply announces a robot action instead of doing it (and doesn't ask a question)."""
+    return bool(PROMISE.search(reply)) and not reply.rstrip().endswith("?")
+
+
+def phrase(name: str, args: dict) -> str:
+    """Motion step as words: "put the pink eraser away"."""
+    if name == "navigate_to":
+        return f"drive to the {str(args.get('place', '')).replace('_', ' ')}"
+    if name == "put_away":
+        return f"put the {args.get('item', 'item')} away"
+    return {"undock": "undock", "dock": "drive back to the dock",
+            "place_bucket": "put the bucket in the tray"}.get(name, name.replace("_", " "))
+
+
+class Conversation:
+    """Planner with memory: each turn's messages are kept and sent with next request."""
+
+    def __init__(self, planner: Planner, max_turns: int = 8, max_chars: int = 20000):
+        self.planner, self.max_turns, self.max_chars = planner, max_turns, max_chars
+        self.turns: list[list[dict]] = []
+
+    def history(self) -> list[dict]:
+        """Earlier turns' messages, oldest dropped first past max_turns or max_chars."""
+        while self.turns and (len(self.turns) > self.max_turns or
+                              sum(len(json.dumps(m)) for turn in self.turns for m in turn) > self.max_chars):
+            self.turns.pop(0)
+        return [m for turn in self.turns for m in turn]
+
+    def turn(self, request: str, answer=None):
+        """One request with conversation so far; returns planner's Transcript (with nudge's steps, if any)."""
+        t = self.run(request, answer)
+        if not t.stopped and promises(t.reply):
+            go = self.run("Go ahead.", answer)
+            go.request, go.steps = request, t.steps + [Step("nudge", {"reply": t.reply}, "Go ahead.")] + go.steps
+            go.llm_calls, go.llm_s = go.llm_calls + t.llm_calls, go.llm_s + t.llm_s
+            return go
+        return t
+
+    def run(self, request: str, answer=None):
+        past = self.history()
+        t = self.planner.run(request, answer=answer, history=past)
+        new = t.messages[1 + len(past):]
+        last = new[-1] if new else {}
+        if last.get("role") != "assistant" or last.get("tool_calls"):    # stopped early: close turn for next one
+            new.append({"role": "assistant", "content": t.reply or f"(I stopped: {t.stopped})"})
+        self.turns.append(new)
+        return t
+
+
+class Confirmer:
+    """Confirmation before motion steps, per --confirm; reset() at each turn's start (for once)."""
+
+    def __init__(self, mode: str, voice):
+        self.mode, self.voice, self.asked = mode, voice, False
+
+    def reset(self) -> None:
+        self.asked = False
+
+    def __call__(self, step: str) -> bool:
+        name, _, rest = step.partition("(")
+        try:
+            args = json.loads(rest[:-1] or "{}")
+        except json.JSONDecodeError:
+            args = {}
+        if self.mode == "typed":
+            return read_line(f"  MOTION: {step}  y = go, anything else = refuse > ").strip().lower() == "y"
+        if self.mode == "once" and self.asked:
+            return True
+        self.asked = True
+        self.voice.say(f"Shall I {phrase(name, args)}?")
+        return is_yes(hear(self.voice, "  yes / no ").text)
+
+
+def hear(voice, cue: str) -> Heard:
+    """Listen until something with words in it is heard (hands-free: silence keeps listening)."""
+    while True:
+        heard = voice.listen(cue=cue)
+        if re.search(r"[A-Za-z]", heard.text):
+            return heard
+
+
+def sorry(t) -> str:
+    """Spoken reply when planner stopped without one."""
+    if t.stopped.startswith("model error"):
+        return "Sorry, my planner isn't answering right now."
+    return "Sorry, I had to stop there: that took too many steps." if t.stopped else ""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--speech-url", default="http://localhost:8001/v1", help="serve_speech.py on workstation")
+    parser.add_argument("--typed", action="store_true", help="keyboard and screen instead of microphone and speaker")
+    parser.add_argument("--mock", action="store_true", help="mock world (every item on table) instead of robot")
+    parser.add_argument("--confirm", choices=["typed", "voice", "once", "none"], default="typed",
+                        help="before motion steps: y on keyboard, spoken yes each step or once per turn, or none")
+    parser.add_argument("--push-to-talk", action="store_true", help="press Enter before speaking")
+    parser.add_argument("--silence-s", type=float, default=1.0, help="pause that ends what person says (s)")
+    parser.add_argument("--vad-db", type=float, default=-47.0, help="speech threshold on array channel 1, dBFS")
+    parser.add_argument("--greeting", default="", help="spoken at start")
+    parser.add_argument("--max-turns", type=int, default=8, help="earlier turns kept in conversation")
+    parser.add_argument("--assume-docked", action="store_true", help="robot: no localization (arm-only session)")
+    parser.add_argument("--vision-model", default="", help="model for look() (default: --model)")
+    parser.add_argument("--out", default=str(Path.home() / "skill_runner_logs" / f"converse_{time.strftime('%m%d_%H%M')}"))
+    add_model_args(parser)
+    args = parser.parse_args()
+
+    catalog = Catalog.from_files(args.places, args.skills)
+    client = make_client(args.base_url)
+    if args.typed:
+        voice = TypedVoice()
+    else:
+        from butler_agent.voice_session import vocabulary
+        voice = Voice(make_client(args.speech_url), prompt=vocabulary(catalog), vad_db=args.vad_db,
+                      silence_s=args.silence_s, wait_s=60.0, push_to_talk=args.push_to_talk)
+
+    def ask(question: str) -> str:                                  # ask_user tool
+        voice.say(question)
+        return hear(voice, "  answer ").text
+
+    robot = None
+    if args.mock:
+        from butler_agent.world import MockWorld
+        executor = MockWorld(catalog, items={name: "table" for name in catalog.items})
+    else:
+        from butler_agent.ros_executor import RosExecutor
+        import rclpy
+        rclpy.init()
+        executor = robot = RosExecutor(catalog, args.places, vlm=client, vlm_model=args.vision_model or args.model,
+                                       ask=ask, assume_docked=args.assume_docked, node_name="butler_agent_converse")
+        print(f"robot: {executor.describe()}")
+    confirmer = Confirmer(args.confirm, voice)
+    acting = executor if args.confirm == "none" else Confirming(executor, confirmer)
+    talk = Conversation(Planner(client, args.model, catalog, acting, notes=NOTES), max_turns=args.max_turns)
+    out = Path(args.out).expanduser()
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"conversation mode: {'mock world' if args.mock else 'robot'}, confirm {args.confirm}, "
+          f"{'push to talk' if args.push_to_talk and not args.typed else 'hands-free'}; "
+          f"say \"goodbye\" or Ctrl-C to end. Log: {out}")
+
+    try:
+        if args.greeting:
+            voice.say(args.greeting)
+        with open(out / "conversation.jsonl", "a") as log:
+            for n in range(1, 10000):
+                heard = hear(voice, f"\n[{n}] ")
+                if is_ending(heard.text):
+                    voice.say("Goodbye.")
+                    break
+                confirmer.reset()
+                began = time.monotonic()
+                t = talk.turn(heard.text)
+                think_s = time.monotonic() - began
+                for s in t.steps:
+                    print(f"    {s.name}({json.dumps(s.args)}) -> {s.result[:150]}")
+                tts_s = voice.say(t.reply or sorry(t))
+                log.write(json.dumps({"turn": n, "heard": heard.text, "speech_s": round(heard.speech_s, 1),
+                                      "stt_s": round(heard.stt_s, 2), "turn_s": round(think_s, 1),
+                                      "tts_s": round(tts_s, 1), "kept_turns": len(talk.turns),
+                                      **t.to_dict()}) + "\n")
+                log.flush()
+                if args.mock:
+                    print(f"    world: {executor}")
+    except KeyboardInterrupt:
+        if robot is not None:
+            robot.stop()
+        print("\nstopped" + (": running skill and navigation canceled" if robot is not None else ""))
+    finally:
+        if robot is not None:
+            import rclpy
+            robot.close()
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

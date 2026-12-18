@@ -14,6 +14,7 @@ Tool calls run one at a time, in order:
     and model is told so (robot actions depend on each other's results).
 A reply with question in it continues dialogue when an answer comes back (speech, or scripted in evaluation):
     logged as an ask_user step, as if model had called the tool.
+Conversation mode (conversation.py): run() takes earlier turns' messages (history), and notes add to system prompt.
 """
 import argparse
 from dataclasses import dataclass, field
@@ -64,6 +65,7 @@ class Transcript:
     llm_calls: int = 0
     llm_s: float = 0.0
     stopped: str = ""                       # why loop ended early (tool call limit, model error)
+    messages: list[dict] = field(default_factory=list, repr=False)   # sent to model, system prompt first
 
     def to_dict(self) -> dict:
         return {"request": self.request, "reply": self.reply, "llm_calls": self.llm_calls,
@@ -76,16 +78,21 @@ FAILED = ("refused", "failed", "timeout", "stalled", "aborted", "canceled", "err
 
 class Planner:
     def __init__(self, client, model: str, catalog: Catalog, executor, max_tool_calls: int = 24,
-                 temperature: float = 0.0, max_questions: int = 3):
-        self.client, self.model, self.executor = client, model, executor
+                 temperature: float = 0.0, max_questions: int = 3, notes: str = ""):
+        self.client, self.model, self.executor, self.notes = client, model, executor, notes
         self.tools = catalog.tools()
         self.max_tool_calls, self.temperature, self.max_questions = max_tool_calls, temperature, max_questions
 
-    def run(self, request: str, answer=None) -> Transcript:
-        """Plan and act on one request. answer(question) -> person's reply, or None to end on the question."""
+    def run(self, request: str, answer=None, history: list[dict] | None = None) -> Transcript:
+        """Plan and act on one request. answer(question) -> person's reply, or None to end on the question.
+
+        history: earlier turns' messages (no system prompt), sent between system prompt and this request.
+        """
         t = Transcript(request=request)
-        system = SYSTEM + (f"\n\nRobot now: {self.executor.describe()}." if hasattr(self.executor, "describe") else "")
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": request}]
+        system = SYSTEM + (f"\n\n{self.notes}" if self.notes else "") + \
+            (f"\n\nRobot now: {self.executor.describe()}." if hasattr(self.executor, "describe") else "")
+        messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": request}]
+        t.messages = messages
         while True:
             start = time.monotonic()
             try:

@@ -30,6 +30,7 @@ setup(
             "planner = butler_agent.planner:main",
             "evaluate = butler_agent.evaluate:main",
             "voice_session = butler_agent.voice_session:main",
+            "converse = butler_agent.conversation:main",
         ],
     },
 )
