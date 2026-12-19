@@ -215,7 +215,7 @@
       "path": "/collision_monitor_state.action_type",
       "style": "background",
       "fallbackColor": "#3a3a3a",
-      "fallbackLabel": "No safety state yet",
+      "fallbackLabel": "No action since start",
       "foxglovePanelTitle": "Collision monitor",
       "rules": [
         {
