@@ -100,6 +100,7 @@ ros2 run butler_agent converse --mock --typed --confirm none --base-url http://<
 - **A promise gets "Go ahead."** Qwen3-VL-8B sometimes ends a turn announcing an action instead of calling it ("I will try placing it in the tray again"). Such a reply, without a question, gets "Go ahead" once, as the person would say it, and the reply after action is the one spoken (logged as a `nudge` step)
 - "Goodbye" or "that's all" ends it; Ctrl-C cancels a running skill and every navigation goal
 - Log: `~/skill_runner_logs/converse_<date>/conversation.jsonl`, one line per turn (heard, steps, reply, times)
+- Foxglove: latched `std_msgs/String` topics `agent/state` (listening, thinking, looking, asking, acting, speaking, ended), `agent/heard`, `agent/reply`, and `agent/step` (tool call running, then its result). The demo layout `butler_bringup/config/foxglove_demo_layout.json` shows them under the three cameras; `--mock` publishes them too when rclpy is installed, to try layout without the arms
 
 Mock check with live planner: 6 two-turn scripts (follow-up, clarification, correction, chit-chat, change of mind, demo request), 36 / 36 turns over 3 repeats (`runs/agent_eval/conversation_mock/`)
 
