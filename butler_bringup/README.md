@@ -14,6 +14,10 @@
 | `config/amcl_start.yaml` | AMCL starts docked | Your start pose |
 | `config/skills.yaml` | Skill runner: policy session and skills (`ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=...`). Bucket, eraser, and glue stick policies served from workstation GPU (guided RTC; fallback plain chunks via the `served_inference` switch) | Your policies |
 | `config/zenoh_wifi.json5` | Remote inference over Wi-Fi: Zenoh queues and waits instead of dropping camera frames; copy to `/data/policies/` on the robot | As is |
+| `config/foxglove_layout.json` | Foxglove, everything: 3D map (lidar, plan, footprint, zones), front and rear ZED, head and wrist cameras, skill status, drive pad, Stop / Dock / Undock and place buttons | Your places' buttons |
+| `config/foxglove_light_layout.json` | Same without ZED and wrist images (head camera only): less Wi-Fi and Jetson load while driving or running skills | Your places' buttons |
+| `config/foxglove_nav_layout.json` | Driving: 3D map with collision monitor zones (people zones too) and detected people, front and rear ZED, collision monitor state, `people_guard` status, buttons, drive pad | Your places' buttons |
+| `config/foxglove_demo_layout.json` | Conversation demo: three cameras, what robot is doing (`agent/state`), heard, says, current tool call, skill status | As is |
 
 **The twin offsets depend on the calibration:** `xlerobot_hardware/config/twin_bridge.yaml` (platform) was measured with
 this calibration. After any recalibration, remeasure them with `read_joints.py` (xlerobot-tools)

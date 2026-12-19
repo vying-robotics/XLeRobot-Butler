@@ -1,0 +1,140 @@
+{
+  "configById": {
+    "Image!head": {
+      "imageMode": {
+        "imageTopic": "/cams/head/image/compressed"
+      },
+      "foxglovePanelTitle": "Head camera"
+    },
+    "Image!left_wrist": {
+      "imageMode": {
+        "imageTopic": "/cams/left_wrist/image/compressed"
+      },
+      "foxglovePanelTitle": "Left wrist"
+    },
+    "Image!right_wrist": {
+      "imageMode": {
+        "imageTopic": "/cams/right_wrist/image/compressed"
+      },
+      "foxglovePanelTitle": "Right wrist"
+    },
+    "Indicator!state": {
+      "path": "/agent/state.data",
+      "style": "background",
+      "fallbackColor": "#3a3a3a",
+      "fallbackLabel": "Waiting for the robot",
+      "foxglovePanelTitle": "Robot is",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "listening",
+          "color": "#2f7fd8",
+          "label": "Listening"
+        },
+        {
+          "operator": "=",
+          "rawValue": "thinking",
+          "color": "#c9952b",
+          "label": "Thinking"
+        },
+        {
+          "operator": "=",
+          "rawValue": "looking",
+          "color": "#8a5bd6",
+          "label": "Looking at the table"
+        },
+        {
+          "operator": "=",
+          "rawValue": "asking",
+          "color": "#2aa89a",
+          "label": "Asking you"
+        },
+        {
+          "operator": "=",
+          "rawValue": "acting",
+          "color": "#e0662f",
+          "label": "Moving"
+        },
+        {
+          "operator": "=",
+          "rawValue": "speaking",
+          "color": "#3fa34d",
+          "label": "Speaking"
+        },
+        {
+          "operator": "=",
+          "rawValue": "ended",
+          "color": "#6b6b6b",
+          "label": "Session ended"
+        }
+      ]
+    },
+    "RawMessages!skill": {
+      "topicPath": "/skills/status.data",
+      "diffEnabled": false,
+      "showFullMessageForDiff": false,
+      "fontSize": 14,
+      "foxglovePanelTitle": "Skill runner"
+    },
+    "RawMessages!heard": {
+      "topicPath": "/agent/heard.data",
+      "diffEnabled": false,
+      "showFullMessageForDiff": false,
+      "fontSize": 20,
+      "foxglovePanelTitle": "You said"
+    },
+    "RawMessages!reply": {
+      "topicPath": "/agent/reply.data",
+      "diffEnabled": false,
+      "showFullMessageForDiff": false,
+      "fontSize": 20,
+      "foxglovePanelTitle": "Robot says"
+    },
+    "RawMessages!step": {
+      "topicPath": "/agent/step.data",
+      "diffEnabled": false,
+      "showFullMessageForDiff": false,
+      "fontSize": 14,
+      "foxglovePanelTitle": "Tool call"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "column",
+    "splitPercentage": 60,
+    "first": {
+      "direction": "row",
+      "splitPercentage": 40,
+      "first": "Image!head",
+      "second": {
+        "direction": "row",
+        "first": "Image!left_wrist",
+        "second": "Image!right_wrist"
+      }
+    },
+    "second": {
+      "direction": "row",
+      "splitPercentage": 20,
+      "first": {
+        "direction": "column",
+        "splitPercentage": 55,
+        "first": "Indicator!state",
+        "second": "RawMessages!skill"
+      },
+      "second": {
+        "direction": "row",
+        "splitPercentage": 62,
+        "first": {
+          "direction": "column",
+          "first": "RawMessages!heard",
+          "second": "RawMessages!reply"
+        },
+        "second": "RawMessages!step"
+      }
+    }
+  }
+}

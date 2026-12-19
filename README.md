@@ -88,7 +88,9 @@ ros2 run tf2_ros tf2_echo map base_footprint     # docked start: 0, 0, 0
 ros2 topic hz /odometry/filtered                 # ~30 Hz; lower means Jetson overloaded (undocking aborts)
 ```
 
-Foxglove: `ws://<jetson>:8765`, layout `xlerobot-ros2/xlerobot_ui/config/foxglove_light_layout.json` (head camera, map, skill buttons; lighter on Jetson than the full layout)
+Foxglove: `ws://<jetson>:8765`, layout `butler_bringup/config/foxglove_light_layout.json` (head camera, map, skill buttons; lighter on Jetson than full layout)
+
+For conversation: `butler_bringup/config/foxglove_demo_layout.json` (three cameras, what robot is doing, what it heard and says, current tool call). Without the nav stack (driver and runner only), xlerobot-tools' `nav/cam_bridge.sh` serves just cameras, skill status, and conversation topics
 
 **Jetson, skill runner** (tmux session `skills`, same `<env>`):
 
