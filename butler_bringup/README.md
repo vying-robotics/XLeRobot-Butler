@@ -22,6 +22,18 @@
 **The twin offsets depend on the calibration:** `xlerobot_hardware/config/twin_bridge.yaml` (platform) was measured with
 this calibration. After any recalibration, remeasure them with `read_joints.py` (xlerobot-tools)
 
+## Scripts (Jetson, from unsourced shell)
+
+| Script | Starts |
+| --- | --- |
+| `scripts/nav_up.sh` | Servo supply check, then tmux `nav`: localization (driver, lidar, front ZED, people safety), planner, docking, UI (Foxglove bridge + nav_skills), rear ZED, safety logger |
+| `scripts/run_driver.sh` | Driver only, for arm skills without navigation |
+| `scripts/run_runner_profile.sh` | Skill runner on this profile, docked check off (with `run_driver.sh`) |
+| `scripts/run_runner_live.sh` | Skill runner on this profile, docked check on (with `nav_up.sh`, whose localization runs driver) |
+| `scripts/run_cam_bridge.sh` | Foxglove bridge serving only runner's cameras, skill status, and conversation topics |
+
+Logs go to `~/skill_runner_logs/`. Start tmux sessions from a shell that hasn't sourced ROS. Never `kill -9` the ZED processes: Ctrl-C in their windows.
+
 ## Launches (wrap xlerobot_navigation / xlerobot_ui with this robot's files)
 
 ```bash

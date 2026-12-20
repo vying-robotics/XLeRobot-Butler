@@ -56,7 +56,7 @@ Demos, training and trials: [`training/README.md`](training/README.md).
 
 ## Example: end-to-end demo session
 
-Commands of a full run, in order: robot drives to dining room on request, then back to the workbench, puts bucket in the tray, and tidies the table. `WS` is GPU workstation's host name; robot stays docked until the request.
+Commands of a full run, in order: robot drives to dining room on request, then back to the workbench, puts bucket in the tray, and tidies the table. `WS` is GPU workstation's host name; robot stays docked until the request. Same steps as scripts: [`butler_bringup/scripts/`](butler_bringup/README.md#scripts-jetson-from-an-unsourced-shell)
 
 **Workstation** (this repo; conda env `agent` for speech):
 

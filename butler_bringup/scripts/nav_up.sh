@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Navigation stack with safety layers 1 and 2 (runs/safety/layer1_robot_test.md),
+#   one tmux window per launch:
+#     localization (docked start; it starts robot.launch.py: driver, twist_mux, collision monitor with safety:=true
+#     default, and lidar.launch.py: don't launch those again), path planner, docking,
+#     UI (Foxglove bridge + nav_skills), safety logger.
+#   Logs in ~/skill_runner_logs/nav_<window>_<time>.log
+#   Stop: Ctrl-C in each window (never kill -9 ZED).
+#   Layer 2 (people / animal zones, ZED object detection on both cameras) is on by default;
+#     PEOPLE=false ./nav_up.sh for lidar only.
+mkdir -p ~/skill_runner_logs                 # logs (tee) and tmux helpers live there
+set -u
+T=$(date +%H%M)
+PEOPLE=${PEOPLE:-true}
+# HF_HOME holds calibration; lidar and ZED drivers in their own workspaces.
+# butler_ws LAST: zed_ws was built with old ~/xlerobot-bimanual sourced,
+#   and sourcing it re-sources that chain, so old packages would shadow new ones
+ENV="source /opt/ros/jazzy/setup.bash; source ~/sllidar_ws/install/setup.bash; source ~/zed_ws/install/setup.bash; "\
+"source ~/butler_ws/install/setup.bash; export HF_HOME=/data/huggingface"
+run() {  # window, command
+  tmux new-window -t nav: -n "$1" "bash -c '$ENV; $2 2>&1 | tee ~/skill_runner_logs/nav_$1_$T.log'"
+}
+# Servo supply first (bus free, nothing moves). Same check as the recording scripts.
+python3 ~/butler_ws/src/xlerobot-tools/servo/check_voltage.py --no-leaders \
+  || { echo "servo supply check failed: fix the bank's 12 V output, then start again"; exit 1; }
+tmux new -d -s nav -n shell
+run loc "ros2 launch butler_bringup localization.launch.py people:=$PEOPLE detect:=$PEOPLE"; sleep 15   # includes robot.launch.py + lidar.launch.py
+run plan "ros2 launch xlerobot_navigation pathplanner.launch.py"; sleep 8
+run dock "ros2 launch butler_bringup docking.launch.py"; sleep 4
+run ui "ros2 launch butler_bringup ui.launch.py"; sleep 4
+run rear "ros2 launch xlerobot_navigation zed.launch.py front:=false detect:=$PEOPLE"   # rear view for teleop (front: robot.launch)
+# Head + wrist cameras: off by default. With them on, EKF missed its rate and undocking aborted
+#   (TF too old): run `ros2 run xlerobot_ui usb_cams.py --ros-args -p fps:=10.0` by hand when you need them
+run safelog "python3 ~/butler_ws/src/xlerobot-ros2/xlerobot_navigation/test/safety_robot_log.py"
+tmux list-windows -t nav
