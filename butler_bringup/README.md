@@ -34,6 +34,9 @@ this calibration. After any recalibration, remeasure them with `read_joints.py` 
 
 Logs go to `~/skill_runner_logs/`. Start tmux sessions from a shell that hasn't sourced ROS. Never `kill -9` the ZED processes: Ctrl-C in their windows.
 
+ROS discovery stays on the robot: scripts export `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, so their nodes
+don't announce themselves by multicast over Wi-Fi. Put the same export in robot's `~/.bashrc` for `ros2` commands and `converse`; a default shell on the robot still sees the nodes, but multicasts. Nothing crosses machines over ROS (Foxglove is through WebSocket, policies is Zenoh, planner and speech is HTTP)
+
 ## Launches (wrap xlerobot_navigation / xlerobot_ui with this robot's files)
 
 ```bash

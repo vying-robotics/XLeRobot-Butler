@@ -10,13 +10,18 @@
 #     PEOPLE=false ./nav_up.sh for lidar only.
 mkdir -p ~/skill_runner_logs                 # logs (tee) and tmux helpers live there
 set -u
+# ROS discovery stays on the (ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST, in ENV below and in ~/.bashrc):
+#   on Wi-Fi under load, new processes stopped discovering running nodes.
+#   Nothing crosses machines over ROS (Foxglove is WebSocket, policies is Zenoh, planner / speech is HTTP).
+#   A default (SUBNET) shell on robot still sees these nodes,
+#     but keep ~/.bashrc the same so it doesn't multicast over Wi-Fi either.
 T=$(date +%H%M)
 PEOPLE=${PEOPLE:-true}
 # HF_HOME holds calibration; lidar and ZED drivers in their own workspaces.
 # butler_ws LAST: zed_ws was built with old ~/xlerobot-bimanual sourced,
 #   and sourcing it re-sources that chain, so old packages would shadow new ones
 ENV="source /opt/ros/jazzy/setup.bash; source ~/sllidar_ws/install/setup.bash; source ~/zed_ws/install/setup.bash; "\
-"source ~/butler_ws/install/setup.bash; export HF_HOME=/data/huggingface"
+"source ~/butler_ws/install/setup.bash; export HF_HOME=/data/huggingface ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 run() {  # window, command
   tmux new-window -t nav: -n "$1" "bash -c '$ENV; $2 2>&1 | tee ~/skill_runner_logs/nav_$1_$T.log'"
 }
