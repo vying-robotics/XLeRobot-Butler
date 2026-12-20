@@ -61,9 +61,9 @@ Commands of a full run, in order: robot drives to dining room on request, then b
 **Workstation** (this repo; conda env `agent` for speech):
 
 ```bash
-training/serve_skills.sh                # tmux serve_skills: bucket 7461, erasers 7462, glue stick 7463
+training/serve_skills.sh     # tmux serve_skills: bucket 7461, erasers 7462, glue stick 7463, tray 7464
 PLANNER_HOST=0.0.0.0 butler_agent/scripts/serve_planner.sh    # planner: Qwen3-VL-8B on vLLM, port 8000
-SPEECH_HOST=0.0.0.0 python butler_agent/scripts/serve_speech.py   # Whisper in, Piper out, port 8001
+SPEECH_HOST=0.0.0.0 python butler_agent/scripts/serve_speech.py      # Whisper in, Piper out, port 8001
 ```
 
 **Jetson, before anything moves:** servo supply (both arm buses at 12 V; nothing moves) and head camera re-aligned to its recording tilt if it was moved.
@@ -97,7 +97,8 @@ For conversation: `butler_bringup/config/foxglove_demo_layout.json` (three camer
 ```bash
 ros2 run xlerobot_policy skill_runner --ros-args \
     -p skills_file:=$(ros2 pkg prefix butler_bringup)/share/butler_bringup/config/skills.yaml -p check_docked:=true
-ros2 service list | grep -E "skills/run_(place_bucket|tidy_pink_eraser|tidy_glue_stick)$"   # 3 demo skills up
+
+ros2 service list | grep -E "skills/run_(place_bucket|tidy_pink_eraser|tidy_glue_stick|lift_tray)$"   
 ```
 
 **Jetson, voice** (from an ssh login, `<env>` sourced). Conversation mode for demonstration: talk freely; each request, follow-up, or correction goes to planner with the conversation so far

@@ -7,10 +7,12 @@
 #   the cup as a further container): butler v2 for the bucket; zone model (smolvla_tidy_zones) for erasers into the tray;
 #   tidy-only v2 for pens, spoon, and fork into cup and screwdriver into bucket;
 #   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
+#   tray lift model (smolvla_tray_lift) lifts a small tray and keeps holding it
+#     (hold ending: arms stay up until skills/return_to_rest, once a person has taken it)
 #   Erasers stay on the 8K zone model until glue model's trials compare them.
 #   The planner's items are these skills' items (butler_agent catalog).
-# Served inference for bucket, eraser, and glue stick sessions:
-#   their policies run on workstation's 5090 (training/serve_skills.sh: ports 7461-7463, 10 denoising steps, ~0.17 s a chunk),
+# Served inference for bucket, eraser, glue stick, and tray sessions:
+#   policies run on workstation (training/serve_skills.sh: ports 7461-7464, 10 denoising steps, ~0.17 s a chunk),
 #   so arms move without the synchronous ~1 s pause every chunk.
 #   Guided RTC: each chunk continues queued one (no seams).
 #   Fallback if Jetson is overloaded: plain chunks, mode chunk and merge aligned here (servers offer both).
@@ -133,6 +135,35 @@ skill_runner:
         - --dataset.push_to_hub=false
         - --interactive=true
         - --fps=30
+    tray_lift:                    # tray lifting, hold ending
+      policy: smolvla_tray_lift
+      args:
+        - --robot.type=xlerobot_ros
+        # cameras as in training/rollout_real.sh (udev names, MJPG)
+        - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
+        # served from workstation (training/serve_skills.sh), smolvla_tray_lift 8K
+        - --inference.type=remote
+        - --inference.deployment=xlerobot
+        - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
+        - --inference.endpoint=tcp/meshy.local:7464
+        - *inference_mode
+        - *inference_merge
+        - *inference_refill
+        - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
+        - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
+        # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
+        - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+        - --task=Lift the tray with both hands
+        - --strategy.type=sentry                       # records every run for data flywheel, base = no recording
+        - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
+        - --play_sounds=false                          # turn off lerobot's log_say helper since it holds speaker
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tray_lift   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.single_task=Lift the tray with both hands
+        - --dataset.fps=30
+        - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
+        - --dataset.push_to_hub=false
+        - --interactive=true
+        - --fps=30
   defaults:
     timeout_s: 60.0
     min_run_s: 5.0          # ignore stillness before this (reach starts slowly)
@@ -192,3 +223,10 @@ skill_runner:
       timeout_s: 55.0
       done_check: Is the glue stick inside the blue tray? Answer yes or no.
       session: tidy_zones_glue_dagger1
+    lift_tray:              # small tray ends with holding it still
+      task: Lift the tray with both hands
+      session: tray_lift
+      ending: hold          # done = arms still for hold_s away from rest; then skills/return_to_rest
+      hold_s: 3.0
+      still_deg: 5.0        # loaded arms sag ~1 deg/s while holding
+      timeout_s: 45.0
