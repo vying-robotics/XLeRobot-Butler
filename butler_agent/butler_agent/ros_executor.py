@@ -4,6 +4,10 @@
                                 result from latched /skills/status ("<label>: succeeded | aborted (error N) | canceled")
     put_away, place_bucket      skill runner's /skills/run_skill (xlerobot_interfaces/RunSkill), then look:
                                 a success the camera contradicts comes back as failed (scene.py)
+    lift_tray                   RunSkill with the hold ending (no camera check: the tray is in front of it);
+                                arms hold afterwards, also after a timeout away from rest (runner stops them there)
+    release_tray                asks the person to take the tray (ask callable); only on their yes,
+                                /skills/return_to_rest (Trigger: arms glide back, grippers open)
     look                        newest /cams/head/image/compressed frame (skill runner republishes its cameras;
                                 usb_cams.py when runner doesn't hold them) -> VLM, one question per item
                                 (scene.py, config/looks.yaml)
@@ -19,8 +23,8 @@ from pathlib import Path
 import threading
 import time
 
-from butler_agent.catalog import Catalog
-from butler_agent.scene import checked_scene, Looks, Scene, skill_result, unseen, vlm_scene
+from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
+from butler_agent.scene import checked_scene, HOLDING, holds_after, Looks, Scene, skill_result, unseen, vlm_scene
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -61,11 +65,12 @@ class RosExecutor:
         self.node.create_subscription(CompressedImage, HEAD_TOPIC, self.on_image, qos_profile_sensor_data,
                                       callback_group=cb)
         self.triggers = {name: self.node.create_client(Trigger, f"skills/{name}", callback_group=cb)
-                         for name in ["dock", "undock", "stop", "stop_skill",
+                         for name in ["dock", "undock", "stop", "stop_skill", "return_to_rest",
                                       *[f"go_to_{p}" for p in catalog.places]]}
         self.run_skill = ActionClient(self.node, RunSkill, "skills/run_skill", callback_group=cb)
         self.goal_handle = None
         self.last_run = None                           # last RunSkill result (None: refused before runner started)
+        self.holding = False                           # arms holding after lift_tray, until release_tray
 
         self.tf = Buffer()
         TransformListener(self.tf, self.node)
@@ -163,6 +168,11 @@ class RosExecutor:
         """
         if name == "navigate_to" and args.get("place") not in self.catalog.places:
             return f"refused: unknown place '{args.get('place')}'. Known places: {', '.join(self.catalog.places)}"
+        if name in ("put_away", "place_bucket", "lift_tray") and self.holding:
+            item = self.catalog.items.get(args.get("item", ""))
+            skill = {"put_away": item.skill if item else "put_away", "place_bucket": self.catalog.bucket_skill,
+                     "lift_tray": self.catalog.tray_skill}[name]
+            return HOLDING.format(skill=skill)
         if name == "put_away":
             item = args.get("item", "")
             if item not in self.catalog.items:
@@ -170,6 +180,8 @@ class RosExecutor:
             return unseen(item, self.last_scene)
         if name == "place_bucket" and not self.catalog.bucket_skill:
             return "refused: no bucket skill"
+        if name == "lift_tray" and not self.catalog.tray_skill:
+            return "refused: no tray skill"
         return None
 
     # Navigation
@@ -202,6 +214,37 @@ class RosExecutor:
     def _place_bucket(self) -> str:
         return self.refusal("place_bucket", {}) or self.skill("place_bucket", {}, self.catalog.bucket_skill)
 
+    def _lift_tray(self) -> str:
+        refused = self.refusal("lift_tray", {})
+        if refused:
+            return refused
+        result = self.skill("lift_tray", {}, self.catalog.tray_skill)
+        self.holding = self.holding or holds_after("lift_tray", result)
+        return result
+
+    def _release_tray(self) -> str:
+        if not self.holding:
+            return "succeeded: not holding anything, arms at rest"
+        answer = self.ask(RELEASE_QUESTION) if self.ask else None
+        if not has_taken(answer):
+            heard = answer or "(no answer)"
+            return f"refused: the person didn't say they have the tray (heard: {heard}): still holding it"
+        ok, message = self.return_to_rest()
+        if not ok:
+            return f"failed: {message}"
+        self.holding = False
+        return f"succeeded: the person has the tray, {message}"
+
+    def return_to_rest(self) -> tuple[bool, str]:
+        """Runner's return_to_rest: arms glide back from the hold, then its session resets (grippers open)."""
+        client = self.triggers["return_to_rest"]
+        if not client.wait_for_service(timeout_sec=2.0):
+            return False, "skill runner isn't running (/skills/return_to_rest)"
+        res = self.wait(client.call_async(Trigger.Request()), 90.0)
+        if res is None:
+            return False, "/skills/return_to_rest didn't answer in 90 s"
+        return res.success, res.message
+
     def skill(self, tool: str, args: dict, skill: str) -> str:
         self.last_run = None
         if not self.run_skill.wait_for_server(timeout_sec=2.0):
@@ -218,9 +261,12 @@ class RosExecutor:
             return f"timeout: {skill} gave no result in {self.skill_timeout_s:.0f} s, canceled"
         r = wrapped.result
         self.last_run = r
+        if r.outcome == "refused" and "arms holding after" in (r.detail or ""):
+            self.holding = True                        # runner holds from a lift this executor didn't see
+            return HOLDING.format(skill=skill)
 
         scene = None
-        if r.outcome != "refused":
+        if r.outcome != "refused" and tool != "lift_tray":
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
             self.last_scene = scene or self.last_scene

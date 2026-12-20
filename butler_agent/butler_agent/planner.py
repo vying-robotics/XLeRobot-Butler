@@ -22,7 +22,7 @@ import json
 import os
 import time
 
-from butler_agent.catalog import Catalog, default_profile, MOTION_TOOLS
+from butler_agent.catalog import Catalog, default_profile, MOTION_TOOLS, SELF_CONFIRMING
 
 SYSTEM = """You are the planner of a two-armed mobile robot butler in a home. You act only through the \
 tools. The person can't see your tool calls; they hear your final reply.
@@ -156,13 +156,16 @@ def add_model_args(parser: argparse.ArgumentParser) -> None:
 
 
 class Confirming:
-    """Executor wrapper: each motion tool call waits for the person's yes (confirmation before motion)."""
+    """Executor wrapper: each motion tool call waits for the person's yes (confirmation before motion).
+
+    release_tray asks the person itself (catalog.SELF_CONFIRMING): no second question before it.
+    """
 
     def __init__(self, inner, confirm):
         self.inner, self.confirm = inner, confirm
 
     def call(self, name: str, args: dict) -> str:
-        if name in MOTION_TOOLS:
+        if name in MOTION_TOOLS and name not in SELF_CONFIRMING:
             refusal = getattr(self.inner, "refusal", None)    # checks that need no person come first
             refused = refusal(name, args) if refusal else None
             if refused:

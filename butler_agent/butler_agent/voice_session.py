@@ -61,7 +61,8 @@ def setup_text(world: dict, catalog: Catalog, motion: bool = False) -> str:
 def vocabulary(catalog: Catalog) -> str:
     """Whisper prompt: the words commands use, so items and places are spelled as the catalog spells them."""
     places = ", ".join(p.replace("_", " ") for p in catalog.places)
-    return f"Robot butler commands. Items: {', '.join(catalog.items)}, bucket, blue tray, cup. Places: {places}."
+    tray = ", small tray" if catalog.tray_skill else ""
+    return f"Robot butler commands. Items: {', '.join(catalog.items)}, bucket, blue tray{tray}, cup. Places: {places}."
 
 
 def main() -> None:

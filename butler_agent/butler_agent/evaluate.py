@@ -53,7 +53,7 @@ def wer(ref: str, hyp: str) -> float:
 def make_world(catalog: Catalog, defaults: dict, setup: dict) -> MockWorld:
     w = {**defaults, **(setup or {})}
     return MockWorld(catalog, at=w.get("at", "dock"), items={name: "table" for name in w.get("on_table", [])},
-                     bucket=w.get("bucket", "table"),
+                     bucket=w.get("bucket", "table"), tray=w.get("tray", "none"),
                      outcomes={k: list(v) for k, v in (w.get("outcomes") or {}).items()},
                      replies=list(w.get("replies") or []))
 
@@ -106,11 +106,12 @@ def check(expect: dict, t: Transcript, start: dict, end: dict) -> list[str]:
     for item, loc in start["items"].items():
         if item not in final.get("items", {}) and item not in allowed and end["items"].get(item) != loc:
             fails.append(f"{item} moved to {end['items'][item]} (not requested)")
-    for field in ("bucket", "at"):
-        if field in final and end[field] != final[field]:
-            fails.append(f"{field} is {end[field]}, expected {final[field]}")
-    if "bucket" not in final and "bucket" not in allowed and end["bucket"] != start["bucket"]:
-        fails.append("bucket moved (not requested)")
+    for field in ("bucket", "at", "tray"):
+        if field in final and end.get(field) != final[field]:
+            fails.append(f"{field} is {end.get(field)}, expected {final[field]}")
+    for thing in ("bucket", "tray"):
+        if thing not in final and thing not in allowed and end.get(thing) != start.get(thing):
+            fails.append(f"{thing} moved (not requested)")
 
     if expect.get("asks"):
         first_ask = next((i for i, s in enumerate(ran) if s.name == "ask_user"), None)

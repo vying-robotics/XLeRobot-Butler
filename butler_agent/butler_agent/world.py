@@ -4,22 +4,25 @@ Results read like real ones (skill runner's RunSkill outcomes, nav_skills' refus
     so a planner that copes here copes with robot's wording:
     arm skills need robot to be docked (runner's require_docked),
     navigate_to is refused while docked (nav_skills' keep-out),
-    an item that isn't on table makes policy search until timeout.
+    an item that isn't on table makes policy search until timeout,
+    lift_tray leaves arms holding (also when it stops away from rest) and other arm skills are refused until
+    release_tray, which asks the person (ask callable, else replies) and lets go only on their yes.
 Scripted outcomes (per command) inject failures, consumed one per call:
     outcomes: {"put_away:orange pen": [timeout, succeeded], "navigate_to:bedroom": [aborted]}
     false_success: runner says succeeded (arms back at rest) but nothing moved, as in real trials without done check.
 Every arm skill result ends with what head camera sees after run, and a success the camera contradicts becomes
     a failure (scene.py), as ROS executor does with its VLM look: verdict isn't left to planner.
 """
+from collections.abc import Callable
 from dataclasses import dataclass, field
 import json
 
-from butler_agent.catalog import Catalog
-from butler_agent.scene import Scene, skill_result, unseen
+from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
+from butler_agent.scene import HOLDING, holds_after, Scene, skill_result, unseen
 
 DOCK = "dock"
-SKILL_TIME_S = {"put_away": 34, "place_bucket": 41}      # typical successful run lengths on robot
-TIMEOUT_S = {"put_away": 55, "place_bucket": 90}         # skills file timeouts
+SKILL_TIME_S = {"put_away": 34, "place_bucket": 41, "lift_tray": 30}   # typical successful run lengths on robot
+TIMEOUT_S = {"put_away": 55, "place_bucket": 90, "lift_tray": 45}      # skills file timeouts
 
 
 @dataclass
@@ -35,6 +38,9 @@ class MockWorld:
     at: str = DOCK                                       # DOCK (docked at workbench) or a place name
     items: dict[str, str] = field(default_factory=dict)  # item -> table | its container; absent = not on workbench
     bucket: str = "table"                                # table | tray
+    tray: str = "none"                                   # small tray: none (not on workbench) | table | held | person
+    holding: bool = False                                # arms holding after lift_tray (runner: until return_to_rest)
+    ask: Callable[[str], str] | None = None              # person's answers (conversation --mock), else replies
     outcomes: dict[str, list[str]] = field(default_factory=dict)
     replies: list[str] = field(default_factory=list)     # ask_user answers, in order
     calls: list[Call] = field(default_factory=list)
@@ -100,6 +106,8 @@ class MockWorld:
     def _skill_preconditions(self, skill: str) -> str | None:
         if self.at != DOCK:
             return f"refused: {skill}: not docked (dock at the workbench first)"
+        if self.holding:
+            return HOLDING.format(skill=skill)
         return None
 
     def _put_away(self, item: str) -> str:
@@ -125,6 +133,29 @@ class MockWorld:
                                   done=self.bucket == "table",
                                   apply=lambda: setattr(self, "bucket", "tray"))
 
+    def _lift_tray(self) -> str:
+        if not self.catalog.tray_skill:
+            return "refused: no tray skill"
+        refused = self._skill_preconditions(self.catalog.tray_skill)
+        if refused:
+            return refused
+        outcome = self._scripted("lift_tray") or "succeeded"
+        result = self._skill_result("lift_tray", self.catalog.tray_skill, outcome, args={}, done=self.tray == "table",
+                                    apply=lambda: setattr(self, "tray", "held"))
+        self.holding = holds_after("lift_tray", result)
+        return result
+
+    def _release_tray(self) -> str:
+        if not self.holding:
+            return "succeeded: not holding anything, arms at rest"
+        answer = self._ask_user(RELEASE_QUESTION)
+        if not has_taken(answer):
+            return f"refused: the person didn't say they have the tray (heard: {answer}): still holding it"
+        self.holding = False
+        if self.tray == "held":
+            self.tray = "person"
+        return "succeeded: the person has the tray, arms back at rest"
+
     def _skill_result(self, tool: str, skill: str, outcome: str, args: dict, done: bool, apply) -> str:
         if outcome == "succeeded" and not done:
             outcome = "timeout"                          # nothing there to grasp: policy keeps searching
@@ -138,6 +169,8 @@ class MockWorld:
 
     # Dialogue
     def _ask_user(self, question: str) -> str:
+        if self.ask is not None:
+            return self.ask(question) or "(no answer)"
         return self.replies.pop(0) if self.replies else "(no answer)"
 
     def describe(self) -> str:
@@ -145,7 +178,7 @@ class MockWorld:
         return "docked at the workbench" if self.at == DOCK else f"at {self.at}, not docked"
 
     def state(self) -> dict:
-        return {"at": self.at, "items": dict(self.items), "bucket": self.bucket}
+        return {"at": self.at, "items": dict(self.items), "bucket": self.bucket, "tray": self.tray}
 
     def __str__(self) -> str:
         return json.dumps(self.state())

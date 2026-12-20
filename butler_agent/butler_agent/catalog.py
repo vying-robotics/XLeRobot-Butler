@@ -3,19 +3,36 @@
     places   nav_skills places file (place_names); workbench docking is separate (dock, undock)
     items    skills file: tidy_<item> and handover_<item> skills, task "Put the <item> in the <container>"
     bucket   skills file: place_bucket
+    tray     skills file: lift_tray (hold ending: arms keep holding the small tray until skills/return_to_rest)
 
 Tools, as OpenAI function-calling schemas (same for local Qwen3-VL, a hosted model, or Claude):
-    navigate_to(place)  undock()  dock()  look()  put_away(item)  place_bucket()  ask_user(question)
+    navigate_to(place)  undock()  dock()  look()  put_away(item)  place_bucket()  lift_tray()  release_tray()
+    ask_user(question)
 Planner's final reply is what robot says, so there's no say tool.
-No tool for handing items to a person or taking them back: no skill is trained for that yet
-    (handover_<item> skills pass the item from left arm to right arm, then into its container).
+Handing over: the tray only. lift_tray holds it (also while driving);
+    release_tray asks the person to take it and lets go only after their yes (RELEASE_QUESTION, has_taken),
+    so a planner that skips asking can't drop it.
+    No skill hands over single items yet (handover_<item> skills pass item from left arm to right arm,
+        then into its container).
 """
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 
 import yaml
 
-MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket")
+MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket", "lift_tray", "release_tray")
+SELF_CONFIRMING = ("release_tray",)   # asks the person itself: no second confirmation before it
+
+RELEASE_QUESTION = "Please take the tray from my hands, and tell me when you have it."
+TAKEN = re.compile(r"\b(yes|yeah|yep|yup|ok|okay|sure|got it|have it|i've got|i got|go ahead|let go|done|ready)\b")
+NOT_TAKEN = re.compile(r"\b(no|not|wait|hold on|don't|dont|stop)\b")
+
+
+def has_taken(answer: str | None) -> bool:
+    """Person's answer to RELEASE_QUESTION says they hold the tray ("got it", "yes"; not "not yet", "wait")."""
+    text = (answer or "").lower()
+    return bool(TAKEN.search(text)) and not NOT_TAKEN.search(text)
 
 
 @dataclass(frozen=True)
@@ -29,6 +46,7 @@ class Catalog:
     places: list[str]
     items: dict[str, Item] = field(default_factory=dict)
     bucket_skill: str | None = None
+    tray_skill: str | None = None
 
     @classmethod
     def from_files(cls, places_file: str | Path, skills_file: str | Path) -> "Catalog":
@@ -50,6 +68,8 @@ class Catalog:
                 cat.items.setdefault(item, Item(skill=name, container=container))
         if "place_bucket" in skills:
             cat.bucket_skill = "place_bucket"
+        if "lift_tray" in skills:
+            cat.tray_skill = "lift_tray"
         return cat
 
     def tools(self) -> list[dict]:
@@ -71,6 +91,15 @@ class Catalog:
         if self.bucket_skill:
             tools.append(_tool("place_bucket", "Lift the orange bucket with both hands and place it in the blue "
                                                "tray (only while docked)."))
+        if self.tray_skill:
+            tools.append(_tool("lift_tray", "Only for requests about the tray: lift the small tray standing on the "
+                                            "workbench with both hands and keep holding it (only while docked)."
+                                            "While holding it, other arm skills are refused;"
+                                            "undock and navigate_to still work, to carry it to a named place."))
+            tools.append(_tool("release_tray", "Give the held tray to the person. Call it as soon as you are where "
+                                               "they are (the workbench unless they named a place): it asks them to "
+                                               "take the tray and lets go only after their yes, then the arms go back "
+                                               "to rest. Only the tray can be given; no other item."))
         tools.append(_tool("ask_user", "Ask the person a short question and wait for the spoken answer. "
                                        "Use it when the request is ambiguous, before moving.",
                            question=("string", "The question", None)))

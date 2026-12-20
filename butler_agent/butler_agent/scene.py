@@ -155,6 +155,16 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
     took = f"after {duration_s:.0f} s" if outcome != "succeeded" else f"in {duration_s:.0f} s"
     view = f" Camera after the run: {scene.text()}" if scene is not None else ""
 
+    if tool == "lift_tray" and outcome == "succeeded":
+        return (f"succeeded: {skill} {took}: the arms are holding the tray up. Other arm skills are refused until "
+                f"release_tray, which asks the person to take it; undock and navigate_to work while holding it.")
+    stopped = outcome in ("timeout", "stalled", "canceled") and "never left rest" not in (detail or "")
+    if tool == "lift_tray" and stopped:
+        # Hold skills stop where the arms are on every ending (skill runner): no return move to put the tray down.
+        return (f"{outcome}: {skill} {took}" + (f" ({detail})" if detail else "") + ": the arms stopped where they "
+                "are and may still hold the tray. release_tray asks the person to take it, then the arms go back "
+                "to rest.")
+
     if outcome == "succeeded":
         problem = contradiction(tool, args, catalog, scene) if scene is not None else None
         if problem:
@@ -170,6 +180,16 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
         return f"{outcome}: {skill} never moved the arms ({detail}): the robot did nothing.{note}{view}"
     rest = ", arms back at rest" if outcome in ("timeout", "stalled", "canceled") else ""
     return f"{outcome}: {skill} {took}{rest}" + (f" ({detail})" if detail else "") + f".{view}"
+
+
+def holds_after(tool: str, result: str) -> bool:
+    """Whether a skill result leaves the arms holding (lift_tray: success, or stopped away from rest)."""
+    stopped = result.startswith(("timeout", "stalled", "canceled")) and "may still hold" in result
+    return tool == "lift_tray" and (result.startswith("succeeded") or stopped)
+
+
+HOLDING = ("refused: {skill}: the arms are holding after lift_tray: call release_tray first "
+           "(it asks the person to take the tray)")
 
 
 def goal_seen(tool: str, args: dict, catalog: Catalog, scene: Scene) -> str | None:

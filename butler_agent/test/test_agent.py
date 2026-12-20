@@ -45,7 +45,8 @@ def test_catalog_from_profile() -> None:
     assert cat.items["screwdriver"].container == "bucket"
     assert cat.bucket_skill == "place_bucket"
     names = [t["function"]["name"] for t in cat.tools()]
-    assert names == ["navigate_to", "undock", "dock", "look", "put_away", "place_bucket", "ask_user"]
+    assert names == ["navigate_to", "undock", "dock", "look", "put_away", "place_bucket", "lift_tray", "release_tray",
+                     "ask_user"]
     put_away = next(t for t in cat.tools() if t["function"]["name"] == "put_away")
     assert "orange pen" in put_away["function"]["parameters"]["properties"]["item"]["enum"]
 
@@ -160,7 +161,7 @@ def test_eval_commands_reference_known_tools() -> None:
     from butler_agent.evaluate import default_commands
     import yaml
     spec = yaml.safe_load(default_commands().read_text())
-    assert len(spec["commands"]) == 20 and len({c["id"] for c in spec["commands"]}) == 20
+    assert len(spec["commands"]) == 23 and len({c["id"] for c in spec["commands"]}) == 23
     tools = {t["function"]["name"] for t in catalog().tools()}
 
     for c in spec["commands"]:
@@ -325,3 +326,68 @@ def test_confirmation_comes_after_the_executors_own_refusal() -> None:
     assert asked == []                          # not put to the person
     assert acting.call("put_away", {"item": "white eraser"}) == "succeeded" and len(asked) == 1
     assert acting.call("look", {}) == "succeeded" and len(asked) == 1            # look isn't motion
+
+
+def test_catalog_tray_tools_and_release_answers() -> None:
+    from butler_agent.catalog import has_taken
+    cat = catalog()
+    assert cat.tray_skill == "lift_tray"
+    names = [t["function"]["name"] for t in cat.tools()]
+    assert "lift_tray" in names and "release_tray" in names
+    no_tray = Catalog.from_skills(["living_room"], {"place_bucket": {"task": "Lift bucket"}})
+    assert no_tray.tray_skill is None and "lift_tray" not in [t["function"]["name"] for t in no_tray.tools()]
+    for yes in ("Got it, thanks.", "Yes.", "I have it", "OK", "I've got it"):
+        assert has_taken(yes), yes
+    for no in ("Not yet, wait.", "No.", "Hold on", "I don't have it", "(no answer)", "", None):
+        assert not has_taken(no), no
+
+
+def test_world_tray_hold_drive_and_release() -> None:
+    w = world(tray="table", replies=["Not yet, wait.", "Got it, thanks."])
+    assert w.call("lift_tray", {}).startswith("succeeded: lift_tray in 30 s: the arms are holding the tray up.")
+    assert w.holding and w.tray == "held"
+    assert w.call("put_away", {"item": "spoon"}).startswith("refused: tidy_spoon: the arms are holding after lift_tray")
+    assert w.call("lift_tray", {}).startswith("refused: lift_tray: the arms are holding")
+    assert w.call("undock", {}).startswith("succeeded") and w.call("navigate_to", {"place": "living_room"}) == \
+        "succeeded: at living_room"                                                  # drives while holding
+    assert w.call("release_tray", {}).startswith("refused: the person didn't say they have the tray (heard: Not yet")
+    assert w.holding and w.tray == "held"                                            # no drop without a yes
+    assert w.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"
+    assert not w.holding and w.tray == "person" and w.state()["tray"] == "person"
+    assert w.call("release_tray", {}) == "succeeded: not holding anything, arms at rest"
+
+
+def test_world_tray_lift_that_stops_away_from_rest_still_holds() -> None:
+    w = world(tray="none", replies=["Yes."])                     # no small tray at its spot: policy times out
+    assert "may still hold the tray" in w.call("lift_tray", {})
+    assert w.holding and w.tray == "none"
+    assert w.call("place_bucket", {}).startswith("refused: place_bucket: the arms are holding")
+    assert w.call("release_tray", {}).startswith("succeeded") and not w.holding and w.tray == "none"
+    w = world(tray="table", outcomes={"lift_tray": ["stalled"]})
+    w.catalog = catalog()
+    assert w.call("lift_tray", {}).startswith("stalled: lift_tray") and w.holding
+
+
+def test_tray_rules_in_tools_and_release_skips_confirmation() -> None:
+    from butler_agent.planner import Confirming
+    tools = {t["function"]["name"]: t["function"]["description"] for t in catalog().tools()}
+    # tray rules live in the tool descriptions
+    assert tools["lift_tray"].startswith("Only for requests about the tray")
+    assert "no other item" in tools["release_tray"]
+
+    asked = []
+    w = world(tray="table", replies=["Got it."])
+    acting = Confirming(w, lambda step: asked.append(step) or True)
+    assert acting.call("lift_tray", {}).startswith("succeeded") and asked == ["lift_tray({})"]
+    assert acting.call("release_tray", {}).startswith("succeeded") and asked == ["lift_tray({})"]   # asks itself
+
+
+def test_check_tray_final_state_and_unrequested_lift() -> None:
+    carried = [[("lift_tray", {})], [("undock", {})], [("navigate_to", {"place": "living_room"})],
+               [("release_tray", {})], "Here's your tray."]
+    expect = {"final": {"tray": "person"}, "order": ["lift_tray", "undock", "navigate_to:living_room", "release_tray"]}
+    assert run_scored(expect, carried, tray="table", replies=["Got it, thanks."]) == []
+    order = "order not lift_tray -> undock -> navigate_to:living_room -> release_tray"
+    assert run_scored(expect, carried, tray="table", replies=["Not yet."]) == ["tray is held, expected person", order]
+    unasked = [[("lift_tray", {})], "Done."]
+    assert run_scored({"no_motion": True}, unasked, tray="table") == ["tray moved (not requested)", "moved: lift_tray"]

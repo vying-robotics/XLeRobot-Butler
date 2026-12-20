@@ -5,6 +5,8 @@ For testing whole agentic pipeline (speech, planner, camera verdicts) at workben
                                 scripted failures per command; nav_skills isn't called
     put_away, place_bucket      person asked to do task by hand, or not, and to say what runner would report
                                 (hands callback); then camera checks result as after a real skill (scene.py)
+    lift_tray, release_tray     lift by the person's hands as above (no camera check);
+                                release asks as on the robot, but skills/return_to_rest isn't called
     look                        real head camera + VLM (ros_executor.py)
 Each arm step is logged with what person really did, so a wrong camera verdict shows up.
 """
@@ -51,6 +53,7 @@ class DryRunExecutor(RosExecutor):
         self.world = MockWorld(self.catalog, at=at, outcomes={k: list(v) for k, v in (outcomes or {}).items()})
         self.acts: list[Act] = []
         self.last_scene = None
+        self.holding = False
 
     def describe(self) -> str:
         return self.world.describe()
@@ -71,6 +74,9 @@ class DryRunExecutor(RosExecutor):
     def _dock(self) -> str:
         return self.world.call("dock", {})
 
+    def return_to_rest(self) -> tuple[bool, str]:
+        return True, "arms back at rest (dry run: nothing moved)"
+
     def skill(self, tool: str, args: dict, skill: str) -> str:
         if self.world.at != DOCK:
             return f"refused: {skill}: not docked (dock at the workbench first)"
@@ -79,7 +85,7 @@ class DryRunExecutor(RosExecutor):
         hands_s = time.monotonic() - start
         scene = None
         jpeg = b""
-        if outcome != "refused":
+        if outcome != "refused" and tool != "lift_tray":
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
             self.last_scene = scene or self.last_scene

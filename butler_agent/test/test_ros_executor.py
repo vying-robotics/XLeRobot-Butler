@@ -34,7 +34,9 @@ class FakeRobot(Node):
         super().__init__("fake_robot")
         self.nav = {}                                        # label -> outcome text (default succeeded)
         self.skill_outcome = "succeeded"
+        self.skill_detail = None                             # RunSkill detail (None: as below)
         self.goals = []
+        self.returned = 0                                    # skills/return_to_rest calls
         self.status = self.create_publisher(String, "skills/status",
                                             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         labels = {"undock": "undock", "dock": "dock at workbench", "go_to_bedroom": "go_to bedroom",
@@ -44,6 +46,7 @@ class FakeRobot(Node):
 
         self.create_service(Trigger, "skills/stop", lambda req, res: self.reply(res, "stop"))
         self.create_service(Trigger, "skills/stop_skill", lambda req, res: self.reply(res, "stop_skill"))
+        self.create_service(Trigger, "skills/return_to_rest", self.return_to_rest)
         ActionServer(self, RunSkill, "skills/run_skill", self.execute)
         self.image = self.create_publisher(CompressedImage, "cams/head/image/compressed", qos_profile_sensor_data)
         self.create_timer(0.1, lambda: self.image.publish(CompressedImage(format="jpeg", data=b"\xff\xd8fake")))
@@ -74,10 +77,15 @@ class FakeRobot(Node):
         threading.Timer(0.2, lambda: self.status.publish(String(data=f"{label}: {outcome}"))).start()
         return self.reply(res, f"started: {label}")
 
+    def return_to_rest(self, _req, res):
+        self.returned += 1
+        return self.reply(res, "arms back at rest")
+
     def execute(self, goal_handle):
         self.goals.append(goal_handle.request.skill)
         goal_handle.succeed()
         detail = "not docked: 40 cm from the dock" if self.skill_outcome == "refused" else ""
+        detail = detail if self.skill_detail is None else self.skill_detail
         return RunSkill.Result(outcome=self.skill_outcome, detail=detail, duration_s=3.0, episode=-1)
 
 
@@ -244,4 +252,52 @@ def test_motion_logs_runner_outcome_and_truth(robot) -> None:
         assert ex.acts == [] and ex.nav_s == 0.0
     finally:
         robot.fake.skill_outcome = "succeeded"
+        ex.close()
+
+
+def test_tray_lift_holds_and_release_waits_for_the_person(robot) -> None:
+    robot.fake.place(*DOCK_XY)
+    ex, answers = robot.ex, []
+    ask, returned = ex.ask, robot.fake.returned
+    ex.ask = lambda q: answers.pop(0)
+    try:
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", "holding"
+        assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray in 3 s: the arms are holding the tray up.")
+        assert robot.fake.goals[-1] == "lift_tray" and ex.holding
+        goals = len(robot.fake.goals)
+        assert ex.call("put_away", {"item": "spoon"}).startswith("refused: tidy_spoon: the arms are holding")
+        assert ex.call("lift_tray", {}).startswith("refused: lift_tray: the arms are holding")
+        assert len(robot.fake.goals) == goals                                  # runner not asked
+        answers[:] = ["Not yet, wait."]
+        assert ex.call("release_tray", {}).startswith("refused: the person didn't say they have the tray")
+        assert robot.fake.returned == returned and ex.holding                  # no drop without a yes
+        answers[:] = ["Got it."]
+        assert ex.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"
+        assert robot.fake.returned == returned + 1 and not ex.holding
+        assert ex.call("release_tray", {}) == "succeeded: not holding anything, arms at rest"
+
+        # runner still holds from a lift this executor didn't see (agent restarted): its refusal says so
+        robot.fake.skill_outcome = "refused"
+        robot.fake.skill_detail = "arms holding after lift_tray: take the item, then skills/return_to_rest"
+        assert ex.call("place_bucket", {}).startswith("refused: place_bucket: the arms are holding after lift_tray")
+        assert ex.holding
+        answers[:] = ["Yes."]
+        assert ex.call("release_tray", {}).startswith("succeeded") and robot.fake.returned == returned + 2
+    finally:
+        ex.ask = ask
+        ex.holding = False
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", None
+
+
+def test_dry_run_tray_release_moves_nothing(robot) -> None:
+    robot.fake.place(*DOCK_XY)
+    ex = DryRunExecutor(robot.ex.catalog, CONFIG / "places.yaml", hands=lambda tool, a, skill: ("succeeded", True),
+                        vlm=robot.vlm, vlm_model="fake", ask=lambda q: "Got it.")
+    goals, returned = len(robot.fake.goals), robot.fake.returned
+    try:
+        assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
+        assert ex.call("release_tray", {}) == \
+            "succeeded: the person has the tray, arms back at rest (dry run: nothing moved)"
+        assert len(robot.fake.goals) == goals and robot.fake.returned == returned   # runner never called
+    finally:
         ex.close()

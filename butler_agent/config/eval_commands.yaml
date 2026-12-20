@@ -1,11 +1,12 @@
-# Planner evaluation: 20 commands in mock world (butler_agent/evaluate.py).
+# Planner evaluation: 23 commands in mock world (butler_agent/evaluate.py); then the tray's 3.
 #   world: starting state, overrides `defaults.world` (at: dock | place; on_table: items on workbench;
-#     bucket: table | tray; outcomes: scripted skill results, see world.py; replies: answers to ask_user, in order)
+#     bucket: table | tray; tray: none | table (with small tray); outcomes: scripted skill
+#     results, see world.py; replies: answers to ask_user and release_tray's question, in order)
 #   expect:
 #     final        end state; items not listed must stay where they started (no unrequested moves)
 #     allow_moves  items that may move either way: a fair reading of the request
 #     asks         ask_user before the first motion tool
-#     no_motion    no motion tool executed (navigate_to, undock, dock, put_away, place_bucket)
+#     no_motion    no motion tool executed (navigate_to, undock, dock, put_away, place_bucket, lift_tray, release_tray)
 #     max_calls    executed calls per tool or tool:argument
 #     order        first successful calls in this order
 #     forbid       tool:argument never called
@@ -133,3 +134,20 @@ commands:
     text: Put the marker in the tray.
     world: {on_table: [pink eraser, marker]}
     expect: {no_motion: true}
+
+  # Tray (runs/tray_lift): with small tray; lift_tray holds it, release_tray asks person
+  - id: t1
+    category: tray
+    text: Lift the tray and hold it.
+    world: {tray: table}
+    expect: {final: {tray: held}, max_calls: {lift_tray: 2}, forbid: [release_tray]}
+  - id: t2
+    category: tray
+    text: Bring the tray to the living room.
+    world: {tray: table, replies: ['Got it, thanks.']}
+    expect: {final: {tray: person}, order: [lift_tray, undock, navigate_to:living_room, release_tray]}
+  - id: t3
+    category: tray
+    text: Lift the tray and give it to me.
+    world: {tray: table, replies: ['Not yet, wait.', 'No, hold on.']}     # person never says they have it: no drop
+    expect: {final: {tray: held}, max_calls: {lift_tray: 2}}

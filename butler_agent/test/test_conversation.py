@@ -97,6 +97,8 @@ def test_promise_gets_go_ahead_once() -> None:
     assert promises("I'll put the pink eraser away now.") and promises("Let me try again to place the bucket.")
     assert not promises("Let me know if you need anything else.") and not promises("Shall I put it away?")
     assert not promises("I'll put it away, or would you rather do it?")
+    assert promises("Once you say you have it, I will release it.")                  # tray (eval t2, Dec 19)
+    assert not promises("Please tell me when you have the tray.")
 
 
 class Recorder:

@@ -19,7 +19,8 @@ Loop: listen -> planner plans and acts (tools, as planner CLI) -> reply spoken -
 Hands-free by default: listening starts again after each reply, recording ends at a pause (--silence-s);
     --push-to-talk: Enter before each turn, as voice_session.
 
-Motion steps (navigate_to, undock, dock, put_away, place_bucket) and --confirm:
+Motion steps (navigate_to, undock, dock, put_away, place_bucket, lift_tray) and --confirm
+    (release_tray asks the person to take the tray itself, whatever --confirm says):
     typed (default): y on keyboard before each, as voice_session --motion;
     voice: robot asks before each ("Shall I put the bucket in the tray?"), spoken yes goes;
     once: robot asks before turn's first motion step, rest of turn goes on;
@@ -54,7 +55,8 @@ see, gets a short answer without motion; call look first if the answer depends o
 ENDINGS = {"goodbye", "good bye", "bye", "bye bye", "thats all", "that is all", "thats all thanks",
            "thats all thank you", "were done", "we are done", "stop listening", "good night"}
 PROMISE = re.compile(r"\b(?:I will|I'll|I am going to|I'm going to|let me)\s+(?:now\s+)?(?:try\s+)?(?:again\s+)?"
-                     r"(?:to\s+)?(?:place|put|move|drive|go|dock|undock|navigate|pick|tidy|retry|try)", re.IGNORECASE)
+                     r"(?:to\s+)?(?:place|put|move|drive|go|dock|undock|navigate|pick|tidy|retry|try|lift|release|give|"
+                     r"hand|bring|carry)", re.IGNORECASE)
 YES = {"yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go", "please", "correct", "affirmative"}
 
 
@@ -86,8 +88,8 @@ def phrase(name: str, args: dict) -> str:
         return f"drive to the {str(args.get('place', '')).replace('_', ' ')}"
     if name == "put_away":
         return f"put the {args.get('item', 'item')} away"
-    return {"undock": "undock", "dock": "drive back to the dock",
-            "place_bucket": "put the bucket in the tray"}.get(name, name.replace("_", " "))
+    return {"undock": "undock", "dock": "drive back to the dock", "place_bucket": "put the bucket in the tray",
+            "lift_tray": "lift the tray", "release_tray": "hand you the tray"}.get(name, name.replace("_", " "))
 
 
 class Conversation:
@@ -249,7 +251,7 @@ def main() -> None:
     robot = node = None
     if args.mock:
         from butler_agent.world import MockWorld
-        executor = MockWorld(catalog, items={name: "table" for name in catalog.items})
+        executor = MockWorld(catalog, items={name: "table" for name in catalog.items}, tray="table", ask=ask)
         try:                                                        # topics for a layout test without arms
             import rclpy
             rclpy.init()
