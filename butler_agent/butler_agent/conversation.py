@@ -4,7 +4,7 @@
         --base-url http://<workstation>:8000/v1
         --speech-url http://<workstation>:8001/v1
         [--confirm typed|voice|once|none] [--push-to-talk] [--silence-s 1.6] [--greeting "Hi, what can I do?"]
-    
+
     ros2 run butler_agent converse --mock --typed --confirm none      # desk test: mock world, keyboard, and screen
 
 Loop: listen -> planner plans and acts (tools, as planner CLI) -> reply spoken -> listen again.
@@ -25,7 +25,7 @@ Motion steps (navigate_to, undock, dock, put_away, place_bucket, lift_tray) and 
     voice: robot asks before each ("Shall I put the bucket in the tray?"), spoken yes goes;
     once: robot asks before turn's first motion step, rest of turn goes on;
     none: no confirmation (person watching, Ctrl-C at hand).
-    
+
 No scoring prompts: arm results are runner's outcome plus camera check (ros_executor.py), as planner sees them.
 Ends on "goodbye" / "that's all" or Ctrl-C (Ctrl-C cancels running skill and navigation goals).
 Log: <out>/conversation.jsonl, one line per turn (heard, steps, reply, times).
@@ -66,7 +66,10 @@ def normalized(text: str) -> str:
 
 
 def is_ending(text: str) -> bool:
-    """Ends session: "goodbye", "that's all", "... end session. Goodbye." (not "that's all I need" mid-request)."""
+    """Check whether text ends session ("goodbye", "that's all", "... end session. Goodbye.").
+
+    Not mid-request words: "that's all I need" goes on.
+    """
     n = normalized(text)
     return (n in ENDINGS or n.startswith(("goodbye", "bye ")) or n.endswith((" goodbye", " good bye", " bye"))
             or any(p in n for p in ("end session", "end the session", "end conversation", "end the conversation")))
@@ -275,7 +278,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     print(f"conversation mode: {'mock world' if args.mock else 'robot'}, confirm {args.confirm}, "
           f"{'typed' if args.typed else 'push to talk' if args.push_to_talk else 'hands-free'}; "
-          f"say \"goodbye\" or Ctrl-C to end. Log: {out}")
+          f'say "goodbye" or Ctrl-C to end. Log: {out}')
 
     try:
         for topic in Status.TOPICS[1:]:

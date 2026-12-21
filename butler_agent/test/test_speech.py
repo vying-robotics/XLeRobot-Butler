@@ -112,4 +112,3 @@ def test_play_retries_while_device_busy(monkeypatch, capsys) -> None:
                         lambda cmd, **kw: runs.append(cmd) or SimpleNamespace(returncode=1, stderr=b"no such device"))
     v.play(b"RIFF")
     assert len(runs) == 1 and "can't play on plughw:Array,0: no such device" in capsys.readouterr().out
-

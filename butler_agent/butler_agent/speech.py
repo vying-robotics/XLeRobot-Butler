@@ -156,7 +156,10 @@ class Voice:
         return synth
 
     def play(self, audio: bytes) -> None:
-        """aplay a WAV; retry while device is busy, as open_capture does. Other aplay errors are printed, not raised."""
+        """Play a WAV with aplay; retry while device is busy, as open_capture does.
+
+        Other aplay errors are printed, not raised.
+        """
         for _ in range(10):
             done = subprocess.run(["aplay", "-q", "-D", self.play_device, "-"], input=audio, capture_output=True,
                                   check=False)

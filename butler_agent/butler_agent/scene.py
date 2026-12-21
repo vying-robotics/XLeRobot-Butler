@@ -35,8 +35,9 @@ Small items may lie on the table: {items}.
 Where is the {item}? Answer with one word: table (lying on the table top outside the containers, also when right \
 next to one), {options}, or none (not visible)."""
 
+# One option per container in the scene, in this order
 OPTIONS = {"cup": "cup (inside {cup}, maybe sticking out)", "bucket": "bucket (inside {bucket})",
-           "tray": "tray (lying inside {tray}, within its walls, outside the bucket)"}   # one per container in scene, in this order
+           "tray": "tray (lying inside {tray}, within its walls, outside the bucket)"}
 
 ON_TRAY = """This is a robot's head camera, looking down at a workbench. Look closely at {thing}. Is it lying inside \
 {tray}, on the tray's bottom between its walls, or on {table} beside the tray? Answer tray or table."""
@@ -87,7 +88,8 @@ class Looks:
 
     def in_scene(self, catalog: Catalog) -> tuple[list[str], list[str]]:
         """Items to ask about (catalog order) and containers standing on the bench (cup, bucket, tray order)."""
-        present = {it.container for it in catalog.items.values()} | ({"bucket", "tray"} if catalog.bucket_skill else set())
+        present = ({it.container for it in catalog.items.values()}
+                   | ({"bucket", "tray"} if catalog.bucket_skill else set()))
         if self.scene is None:
             return list(catalog.items), [k for k in OPTIONS if k in present]
         spec = self.scenes[self.scene]
@@ -193,7 +195,7 @@ HOLDING = ("refused: {skill}: the arms are holding after lift_tray: call release
 
 
 def goal_seen(tool: str, args: dict, catalog: Catalog, scene: Scene) -> str | None:
-    """What camera shows of a skill's goal already reached ("the bucket in the tray"), else None."""
+    """Return what camera shows of a skill's goal already reached ("the bucket in the tray"), else None."""
     if tool == "put_away" and args.get("item") in catalog.items:
         item = args["item"]
         container = catalog.items[item].container
@@ -252,8 +254,10 @@ def confirm_colours(client, model: str, jpeg: bytes, looks: Looks, scene: Scene)
 
 
 def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, items=None) -> Scene | str:
-    """Scene from a head camera JPEG: one "where is it?" question per item of the bench scene, asked in parallel;
-    items reported in the tray get the tray-or-table question."""
+    """Return scene from a head camera JPEG: one "where is it?" question per bench scene item, asked in parallel.
+
+    Items reported in the tray get the tray-or-table question.
+    """
     names, present = looks.in_scene(catalog)
     names = list(items) if items is not None else names
     c = looks.containers

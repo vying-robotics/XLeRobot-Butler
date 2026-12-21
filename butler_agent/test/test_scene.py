@@ -80,7 +80,8 @@ def test_tray_scene_question_and_answer() -> None:
     scene = vlm_scene(vlm, "fake", b"\xff\xd8", catalog, looks)
     where = next(q for q in asked if "Where is the pink eraser?" in q)
 
-    assert "with a bucket and a tray on it" in where and "tray (lying inside a tray, within its walls, outside the bucket)" in where
+    assert "with a bucket and a tray on it" in where
+    assert "tray (lying inside a tray, within its walls, outside the bucket)" in where
     assert "cup" not in where
     assert scene.items == {"pink eraser": "tray", "screwdriver": "bucket"}
     assert "in the tray: pink eraser" in scene.text() and "in the bucket: screwdriver" in scene.text()

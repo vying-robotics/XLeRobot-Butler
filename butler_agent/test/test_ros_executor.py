@@ -10,6 +10,7 @@ from butler_agent.catalog import Catalog
 from butler_agent.dry_run import DryRunExecutor
 from butler_agent.motion import MotionExecutor
 from butler_agent.ros_executor import RosExecutor
+from butler_agent.scene import Looks
 from geometry_msgs.msg import TransformStamped
 import pytest
 import rclpy
@@ -89,8 +90,18 @@ class FakeRobot(Node):
         return RunSkill.Result(outcome=self.skill_outcome, detail=detail, duration_s=3.0, episode=-1)
 
 
+def cup_looks() -> Looks:
+    """Return looks of the cup scene: these tests' fake camera shows cup scene items (live looks.yaml: tray scene)."""
+    looks = Looks.load()
+    looks.scene = "cup"
+    return looks
+
+
 class FakeVlm:
-    """chat.completions.create() answering scene.py's one-word "where is it?" questions from a scripted scene."""
+    """chat.completions.create() answering scene.py's questions from a scripted scene.
+
+    Where is it, can you see one, tray or table, inside its container, the bucket in the tray.
+    """
 
     def __init__(self):
         self.scene = {"items": {"spoon": "table"}, "bucket": "table"}
@@ -103,6 +114,12 @@ class FakeVlm:
 
         if "Is the bucket standing inside the tray" in text:
             answer = {"tray": "inside", "table": "outside"}.get(self.scene["bucket"], "none")
+        elif "Can you see one" in text:                                        # is it there at all? (confirm_present)
+            item = re.search(r"Look carefully for an? (.+?)(?: \(|\. )", text).group(1)
+            answer = "yes" if item in self.scene["items"] else "no"
+        elif "Answer tray or table" in text:                                   # tray or beside it? (confirm_tray)
+            item = re.search(r"Look closely at the (.+?)(?: \(|\. )", text).group(1)
+            answer = self.scene["items"].get(item, "table")
         elif "Answer yes or no" in text:                                       # is the item inside its container?
             answer = "yes" if self.scene.get("inside") else "no"
         else:
@@ -120,7 +137,8 @@ def robot():
     threading.Thread(target=spinner.spin, daemon=True).start()
     vlm = FakeVlm()
     catalog = Catalog.from_files(CONFIG / "places.yaml", CONFIG / "skills.yaml")
-    ex = RosExecutor(catalog, CONFIG / "places.yaml", vlm=vlm, vlm_model="fake", ask=lambda q: "the spoon")
+    ex = RosExecutor(catalog, CONFIG / "places.yaml", vlm=vlm, vlm_model="fake", ask=lambda q: "the spoon",
+                     looks=cup_looks())
     deadline = time.monotonic() + 5.0
 
     while ex.describe() != "docked at the workbench" and time.monotonic() < deadline:
@@ -187,7 +205,7 @@ def test_dry_run_simulates_navigation_and_checks_hands(robot) -> None:
     robot.fake.place(*DOCK_XY)
     did = []
     ex = DryRunExecutor(robot.ex.catalog, CONFIG / "places.yaml", hands=lambda tool, a, skill: did.pop(0),
-                        vlm=robot.vlm, vlm_model="fake")
+                        vlm=robot.vlm, vlm_model="fake", looks=cup_looks())
     goals = len(robot.fake.goals)
     try:
         assert ex.call("navigate_to", {"place": "bedroom"}) == \
