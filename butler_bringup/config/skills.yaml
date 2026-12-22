@@ -3,13 +3,13 @@
 #     Skills switch by task text, which must be one the policy was trained on
 #   sessions: more policies; a skill with `session: <name>` runs on one (runner switches, ~15-30 s, one open at a time)
 #   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
-# Policies (tray at its usual spot with bucket in its left half, runs/tidy_zones;
-#   the cup as a further container): butler v2 for the bucket; zone model (smolvla_tidy_zones) for erasers into the tray;
+# Policies (tray at its usual spot with bucket centered in it, runs/tidy_zones; cup as a further container):
+#   butler v2 for bimanul bucket pick-and-place;
+#   zone model + demos with glue stick present (smolvla_tidy_zones_glue_present) for erasers into tray;
 #   tidy-only v2 for pens, spoon, and fork into cup and screwdriver into bucket;
 #   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
 #   tray lift model (smolvla_tray_lift) lifts a small tray and keeps holding it
 #     (hold ending: arms stay up until skills/return_to_rest, once a person has taken it)
-#   Erasers stay on the 8K zone model until glue model's trials compare them.
 #   The planner's items are these skills' items (butler_agent catalog).
 # Served inference for bucket, eraser, glue stick, and tray sessions:
 #   policies run on workstation (training/serve_skills.sh: ports 7461-7464, 10 denoising steps, ~0.17 s a chunk),
@@ -77,13 +77,13 @@ skill_runner:
         - --dataset.push_to_hub=false
         - --interactive=true
         - --fps=30
-    tidy_zones:                   # zone model: erasers into the tray (runs/tidy_zones)
-      policy: smolvla_tidy_zones
+    tidy_zones:                   # zone model + glue-stick-present demos: erasers into the tray (runs/tidy_zones)
+      policy: smolvla_tidy_zones_glue_present
       args:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        # served from workstation's 5090 (training/serve_skills.sh), smolvla_tidy_zones 8K
+        # served from workstation's 5090 (training/serve_skills.sh), smolvla_tidy_zones_glue_present 8K
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
@@ -99,7 +99,7 @@ skill_runner:
         - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
         - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
         - --play_sounds=false                          # turn off lerobot's log_say helper since it holds the speaker
-        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones_glue_present   # LeRobot requires rollout_ for rollout datasets
         - --dataset.single_task=Put the pink eraser in the tray
         - --dataset.fps=30
         - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
