@@ -8,8 +8,9 @@
 #   zone model + demos with glue stick present (smolvla_tidy_zones_glue_present) for erasers into tray;
 #   tidy-only v2 for pens, spoon, and fork into cup and screwdriver into bucket;
 #   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
-#   tray lift model (smolvla_tray_lift) lifts a small tray and keeps holding it
-#     (hold ending: arms stay up until skills/return_to_rest, once a person has taken it)
+#   tray model (smolvla_tray_lift_lower) lifts a small tray and keeps holding it
+#     (hold ending: arms stay up until skills/return_to_rest, once a person has taken it),
+#     and puts it back down on the workbench (lower_tray, only right after lift_tray: from_hold)
 #   The planner's items are these skills' items (butler_agent catalog).
 # Served inference for bucket, eraser, glue stick, and tray sessions:
 #   policies run on workstation (training/serve_skills.sh: ports 7461-7464, 10 denoising steps, ~0.17 s a chunk),
@@ -230,3 +231,9 @@ skill_runner:
       hold_s: 3.0
       still_deg: 5.0        # loaded arms sag ~1 deg/s while holding
       timeout_s: 45.0
+    lower_tray:             # held tray set down on the workbench, grippers open, arms back to rest
+      task: Put the tray down
+      session: tray_lift
+      from_hold: lift_tray  # runner: only while lift_tray holds (and docked); not set down -> keeps holding
+      rest_deg: 12.0        # done = back within this of lift_tray's start pose
+      timeout_s: 40.0       # twice cycle demos duration
