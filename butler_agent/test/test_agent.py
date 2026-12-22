@@ -41,7 +41,7 @@ class ScriptedModel:
 
 def test_catalog_from_profile() -> None:
     cat = catalog()
-    assert cat.items["orange pen"].container == "cup"
+    assert cat.items["orange pen"].container == "tray"
     assert cat.items["screwdriver"].container == "bucket"
     assert cat.bucket_skill == "place_bucket"
     names = [t["function"]["name"] for t in cat.tools()]
@@ -68,7 +68,7 @@ def test_world_preconditions_and_effects() -> None:
     w = world(items={"orange pen": "table"})
     assert w.call("navigate_to", {"place": "living_room"}).startswith("refused")      # docked: undock first
     assert w.call("put_away", {"item": "orange pen"}).startswith("succeeded")
-    assert w.items["orange pen"] == "cup"
+    assert w.items["orange pen"] == "tray"
     assert w.call("put_away", {"item": "purple pen"}).startswith("refused: the camera didn't see")  # not in view
     w.last_scene = None                                                                # no camera view yet:
     assert w.call("put_away", {"item": "purple pen"}).startswith("timeout")            # policy searches
@@ -79,7 +79,7 @@ def test_world_preconditions_and_effects() -> None:
     assert w.call("navigate_to", {"place": "garage"}).startswith("refused: unknown place")
     assert w.call("navigate_to", {"place": "bedroom"}).startswith("succeeded")
     assert w.call("dock", {}).startswith("succeeded") and w.at == DOCK
-    assert "in the cup: orange pen" in w.call("look", {})
+    assert "in the tray: orange pen" in w.call("look", {})
     assert w.call("fly", {}).startswith("error")
 
 

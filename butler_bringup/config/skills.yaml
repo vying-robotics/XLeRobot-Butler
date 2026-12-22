@@ -6,8 +6,9 @@
 # Policies (tray at its usual spot with bucket centered in it, runs/tidy_zones; cup as a further container):
 #   butler v2 for bimanual bucket pick-and-place;
 #   zone model + demos with glue stick present (smolvla_tidy_zones_glue_present) for erasers into tray;
-#   tidy-only v2 for pens, spoon, and fork into cup and screwdriver into bucket;
-#   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
+#   tidy-only v2 for the purple and pink pens, spoon and fork into the cup;
+#   round 4 (smolvla_tidy_zones_round4) for screwdriver into the bucket and the orange pen into the tray;
+#   glue stick round 4 (smolvla_tidy_zones_glue_round4) for glue stick into the tray.
 #   tray model (smolvla_tray_lift_lower) lifts a small tray and keeps holding it
 #     (hold ending: arms stay up until skills/return_to_rest, once a person has taken it),
 #     and puts it back down on the workbench (lower_tray, only right after lift_tray: from_hold)
@@ -107,13 +108,42 @@ skill_runner:
         - --dataset.push_to_hub=false
         - --interactive=true
         - --fps=30
-    tidy_zones_glue_dagger1:      # zone + glue model + 19 glue stick corrections x3 (runs/tidy_zones)
-      policy: smolvla_tidy_zones_glue_dagger1
+    tidy_round4:                  # round 4: screwdriver into the bucket, orange pen into the tray
+      policy: smolvla_tidy_zones_round4
       args:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        # served from workstation's 5090 (training/serve_skills.sh), smolvla_tidy_zones_glue_dagger1 6K
+        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_round4 8K
+        - --inference.type=remote
+        - --inference.deployment=xlerobot
+        - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
+        - --inference.endpoint=tcp/meshy.local:7465
+        - *inference_mode
+        - *inference_merge
+        - *inference_refill
+        - --inference.zenoh_config_path=/data/policies/zenoh_wifi.json5   # Wi-Fi: queue, don't drop camera frames
+        - --robot.max_command_step_deg=8.0   # arm joints at most 8 deg per command (xlerobot_ros step cap)
+        # SmolVLA's training camera names (rollout_real.sh RENAME; pi0.5: RENAME_PI05)
+        - '--rename_map={"observation.images.head":"observation.images.camera1","observation.images.left_wrist":"observation.images.camera2","observation.images.right_wrist":"observation.images.camera3"}'
+        - --task=Put the screwdriver in the bucket
+        - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
+        - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
+        - --play_sounds=false                          # turn off lerobot's log_say helper since it holds the speaker
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones_round4   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.single_task=Put the screwdriver in the bucket
+        - --dataset.fps=30
+        - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
+        - --dataset.push_to_hub=false
+        - --interactive=true
+        - --fps=30
+    tidy_zones_glue_dagger1:      # glue stick: round 4 (DAgger model + 27 harvested successes + SO-101 Bench data; runs/tidy_zones/eval_round4)
+      policy: smolvla_tidy_zones_glue_round4
+      args:
+        - --robot.type=xlerobot_ros
+        # cameras as in training/rollout_real.sh (udev names, MJPG)
+        - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
+        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_glue_round4 8K
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
@@ -129,20 +159,20 @@ skill_runner:
         - --strategy.type=sentry                       # records every run (data flywheel), base = no recording
         - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
         - --play_sounds=false                          # turn off lerobot's log_say helper since it holds the speaker
-        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones_glue_dagger1   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tidy_zones_glue_round4   # LeRobot requires rollout_ for rollout datasets
         - --dataset.single_task=Put the glue stick in the tray
         - --dataset.fps=30
         - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
         - --dataset.push_to_hub=false
         - --interactive=true
         - --fps=30
-    tray_lift:                    # tray lifting, hold ending
-      policy: smolvla_tray_lift
+    tray_lift:                    # tray lifting (hold ending) and putting it down (lower_tray)
+      policy: smolvla_tray_lift_lower
       args:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        # served from workstation (training/serve_skills.sh), smolvla_tray_lift 8K
+        # served from workstation (training/serve_skills.sh), smolvla_tray_lift_lower 8K
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
@@ -158,7 +188,7 @@ skill_runner:
         - --strategy.type=sentry                       # records every run for data flywheel, base = no recording
         - --strategy.upload_every_n_episodes=1000000   # sentry's ignores push_to_hub=false, set upload trigger high
         - --play_sounds=false                          # turn off lerobot's log_say helper since it holds speaker
-        - --dataset.repo_id=local/rollout_flywheel_smolvla_tray_lift   # LeRobot requires rollout_ for rollout datasets
+        - --dataset.repo_id=local/rollout_flywheel_smolvla_tray_lift_lower   # LeRobot requires rollout_ for rollout datasets
         - --dataset.single_task=Lift the tray with both hands
         - --dataset.fps=30
         - --dataset.rgb_encoder.vcodec=h264   # live encoding: LeRobot's AV1 default changed to prevent stalls
@@ -180,10 +210,10 @@ skill_runner:
       timeout_s: 90.0       # demos 18.5 s (large tray), 22.4 s (small tray) mean
       done_check: Is the orange bucket standing upright inside the blue tray? Answer yes or no.
     tidy_orange_pen:
-      task: Put the orange pen in the cup
-      timeout_s: 55.0       # tidy demos 26.1 s mean
-      done_check: Is the orange pen inside the cup? Answer yes or no.
-      session: tidy_v2
+      task: Put the orange pen in the tray
+      timeout_s: 55.0       # zone demos 17-44 s
+      done_check: Is the orange pen inside the blue tray? Answer yes or no.
+      session: tidy_round4  # round 4 zone demos: into tray on the arm's own side of the bucket
     tidy_purple_pen:
       task: Put the purple pen in the cup
       timeout_s: 55.0
@@ -208,7 +238,7 @@ skill_runner:
       task: Put the screwdriver in the bucket
       timeout_s: 55.0
       done_check: Is the screwdriver inside the orange bucket? Answer yes or no.
-      session: tidy_v2
+      session: tidy_round4  # round 4 zone demos
     tidy_white_eraser:
       task: Put the white eraser in the tray
       timeout_s: 55.0
@@ -235,5 +265,7 @@ skill_runner:
       task: Put the tray down
       session: tray_lift
       from_hold: lift_tray  # runner: only while lift_tray holds (and docked); not set down -> keeps holding
-      rest_deg: 12.0        # done = back within this of lift_tray's start pose
+      rest_deg: 20.0        # done = back within this of lift_tray's start pose;
+                            #   tray still gripped on the table: 34-43 deg off (cycle demos)
+      still_deg: 5.0        # as lift_tray
       timeout_s: 40.0       # twice cycle demos duration
