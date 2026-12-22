@@ -114,6 +114,8 @@ class FakeVlm:
 
         if "Is the bucket standing inside the tray" in text:
             answer = {"tray": "inside", "table": "outside"}.get(self.scene["bucket"], "none")
+        elif "held or table" in text:                                          # after lift_tray (tray_missed)
+            answer = self.scene.get("tray", "held")
         elif "Can you see one" in text:                                        # is it there at all? (confirm_present)
             item = re.search(r"Look carefully for an? (.+?)(?: \(|\. )", text).group(1)
             answer = "yes" if item in self.scene["items"] else "no"
@@ -304,6 +306,30 @@ def test_tray_lift_holds_and_release_waits_for_the_person(robot) -> None:
     finally:
         ex.ask = ask
         ex.holding = False
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", None
+
+
+def test_missed_tray_is_seen_and_arms_lower_only_on_a_yes(robot) -> None:
+    robot.fake.place(*DOCK_XY)
+    ex, answers, asked = robot.ex, [], []
+    ask, returned = ex.ask, robot.fake.returned
+    ex.ask = lambda q: asked.append(q) or answers.pop(0)
+    scene, robot.vlm.scene = robot.vlm.scene, {"items": {}, "bucket": "none", "tray": "table"}
+    try:
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", "holding"   # arms still, grippers empty
+        answers[:] = ["No, wait."]
+        result = ex.call("lift_tray", {})
+        assert result.startswith("failed: lift_tray: the camera still sees the tray on the workbench, but the person")
+        assert "missed the tray" in asked[0] and ex.holding and robot.fake.returned == returned
+        answers[:] = ["Yes."]
+        assert "the person didn't get it" in ex.call("release_tray", {}) and robot.fake.returned == returned + 1
+        assert "missed the tray" in asked[1]
+        answers[:] = ["Yes, they're empty."]
+        result = ex.call("lift_tray", {})
+        assert result.startswith("failed: lift_tray") and "Don't undock or drive to deliver it" in result
+        assert not ex.holding and robot.fake.returned == returned + 2
+    finally:
+        ex.ask, ex.holding, ex.missed, robot.vlm.scene = ask, False, False, scene
         robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", None
 
 

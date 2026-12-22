@@ -266,6 +266,19 @@ def confirm_colours(client, model: str, jpeg: bytes, looks: Looks, scene: Scene)
     return scene
 
 
+TRAY_HELD = ("Look at {tray}. Is a robot gripper holding it up above the table (tilted, close to the camera), or is "
+             "the tray resting flat on the table? Answer with one word: held or table.")
+
+
+def tray_missed(client, model: str, jpeg: bytes, looks: Looks) -> bool:
+    """Whether camera shows tray still on the table after lift_tray (runner only knows that arms hold still).
+
+    Unclear or no answer: not missed.
+    """
+    tray = looks.containers.get("tray", "a blue tray").replace("a ", "the ", 1)
+    return ask_vlm(client, model, jpeg, TRAY_HELD.format(tray=tray)) == "table"
+
+
 def vlm_scene(client, model: str, jpeg: bytes, catalog: Catalog, looks: Looks, items=None) -> Scene | str:
     """Return scene from a head camera JPEG: one "where is it?" question per bench scene item, asked in parallel.
 

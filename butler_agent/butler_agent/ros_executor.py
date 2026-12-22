@@ -23,9 +23,9 @@ from pathlib import Path
 import threading
 import time
 
-from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
+from butler_agent.catalog import Catalog, has_taken, MISSED_QUESTION, RELEASE_QUESTION
 from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holds_after, Looks, NOT_HOLDING,
-                                Scene, skill_result, unseen, vlm_scene)
+                                Scene, skill_result, tray_missed, unseen, vlm_scene)
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -73,6 +73,7 @@ class RosExecutor:
         self.goal_handle = None
         self.last_run = None                           # last RunSkill result (None: refused before runner started)
         self.holding = False                           # arms holding after lift_tray, until release_tray
+        self.missed = False                            # camera saw last lift miss the tray
 
         self.tf = Buffer()
         TransformListener(self.tf, self.node)
@@ -226,14 +227,36 @@ class RosExecutor:
         refused = self.refusal("lift_tray", {})
         if refused:
             return refused
+        self.missed = False
         result = self.skill("lift_tray", {}, self.catalog.tray_skill)
         self.holding = self.holding or holds_after("lift_tray", result)
+        if result.startswith("succeeded") and self.sees_missed_tray():
+            return self._missed_tray()
         return result if self.holding else after_failed_lift(result)
+
+    def sees_missed_tray(self) -> bool:
+        """Camera check after a lift: a held tray fills the head view, a missed one is still flat on the table."""
+        frame = self.fresh_frame(time.monotonic())
+        return frame is not None and self.vlm is not None and tray_missed(self.vlm, self.vlm_model, frame, self.looks)
+
+    def _missed_tray(self) -> str:
+        """Arms are up without the tray: lower them only on person's yes (camera could be wrong and they'd drop it)."""
+        self.missed = True
+        problem = f"failed: {self.catalog.tray_skill}: the camera still sees the tray on the workbench"
+        answer = self.ask(MISSED_QUESTION) if self.ask else None
+        if not has_taken(answer):
+            return (f"{problem}, but the person didn't say the grippers are empty (heard: {answer or '(no answer)'}): "
+                    f"the arms stay up. Don't undock or drive. release_tray lowers them once the person says yes.")
+        ok, message = self.return_to_rest()
+        if not ok:
+            return f"{problem}, and the arms didn't go back to rest: {message}. Don't undock or drive."
+        self.holding = False
+        return after_failed_lift(f"{problem}, arms back at rest")
 
     def _release_tray(self) -> str:
         if not self.holding:
             return NOT_HOLDING
-        answer = self.ask(RELEASE_QUESTION) if self.ask else None
+        answer = self.ask(MISSED_QUESTION if self.missed else RELEASE_QUESTION) if self.ask else None
         if not has_taken(answer):
             heard = answer or "(no answer)"
             return f"refused: the person didn't say they have the tray (heard: {heard}): still holding it"
@@ -241,6 +264,8 @@ class RosExecutor:
         if not ok:
             return f"failed: {message}"
         self.holding = False
+        if self.missed:
+            return f"succeeded: the arms are down, {message}. The lift had missed the tray: the person didn't get it"
         return f"succeeded: the person has the tray, {message}"
 
     def return_to_rest(self) -> tuple[bool, str]:
@@ -290,22 +315,27 @@ class RosExecutor:
             return scene.text()
         return scene
 
+    def fresh_frame(self, fresh_after: float | None = None, wait_s: float = 3.0) -> bytes | None:
+        """Newest head JPEG received after fresh_after; None when there's none newer than 5 s."""
+        with self.cond:
+            self.cond.wait_for(lambda: self.frame is not None and (fresh_after is None or self.frame[0] > fresh_after),
+                               wait_s)
+            frame = self.frame
+        return None if frame is None or time.monotonic() - frame[0] > 5.0 else frame[1]
+
     def scene(self, fresh_after: float | None = None, wait_s: float = 3.0, check=None) -> Scene | str:
         """Ask VLM what newest head frame shows; error text when there's no frame or no VLM.
 
         check: (tool, args) of the skill just run: its target gets a confirming question (checked_scene).
         """
-        with self.cond:
-            self.cond.wait_for(lambda: self.frame is not None and (fresh_after is None or self.frame[0] > fresh_after),
-                               wait_s)
-            frame = self.frame
-        if frame is None or time.monotonic() - frame[0] > 5.0:
+        jpeg = self.fresh_frame(fresh_after, wait_s)
+        if jpeg is None:
             return f"error: no head camera image on /{HEAD_TOPIC} (skill runner or usb_cams running?)"
         if self.vlm is None:
             return "error: no vision model configured"
         if check is not None:
-            return checked_scene(self.vlm, self.vlm_model, frame[1], self.catalog, self.looks, *check)
-        return vlm_scene(self.vlm, self.vlm_model, frame[1], self.catalog, self.looks)
+            return checked_scene(self.vlm, self.vlm_model, jpeg, self.catalog, self.looks, *check)
+        return vlm_scene(self.vlm, self.vlm_model, jpeg, self.catalog, self.looks)
 
     # Dialogue
     def _ask_user(self, question: str) -> str:

@@ -77,6 +77,9 @@ class DryRunExecutor(RosExecutor):
     def return_to_rest(self) -> tuple[bool, str]:
         return True, "arms back at rest (dry run: nothing moved)"
 
+    def sees_missed_tray(self) -> bool:
+        return False                    # person lifts it by hand: hands() says whether they did
+
     def skill(self, tool: str, args: dict, skill: str) -> str:
         if self.world.at != DOCK:
             return f"refused: {skill}: not docked (dock at the workbench first)"
