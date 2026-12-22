@@ -358,7 +358,7 @@ def test_world_tray_hold_drive_and_release() -> None:
 
 
 def test_world_failed_tray_lift_says_nothing_to_deliver() -> None:
-    # Test case for droving off without a tray and saying it was handed over
+    # Test case for driving off without a tray and saying it was handed over
     w = world(tray="table", outcomes={"lift_tray": ["refused"]})
     result = w.call("lift_tray", {})
     assert result.startswith("refused: lift_tray") and "still on the workbench. Don't undock or drive" in result

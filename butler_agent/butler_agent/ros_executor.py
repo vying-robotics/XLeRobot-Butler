@@ -52,7 +52,7 @@ class RosExecutor:
         self.dock_id, self.dock_xy = params.get("dock_id", "workbench"), list(params.get("dock_xy", [0.0, 0.0]))
         self.place_xy = {n: params[f"place_{n}"][:2] for n in params.get("place_names", []) if f"place_{n}" in params}
         self.nav_timeout_s, self.skill_timeout_s = nav_timeout_s, skill_timeout_s
-        # AMCL can be ~7 cm off dock  pose (tag uncertainty within 2 cm). Same as skill runner's
+        # AMCL can be ~7 cm off dock pose (tag uncertainty within 2 cm). Same as skill runner's
         self.docked_tolerance, self.place_radius = 0.10, 0.4
         self.assume_docked = assume_docked             # bench sessions without localization (runner check_docked off)
 

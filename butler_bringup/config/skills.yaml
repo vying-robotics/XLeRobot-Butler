@@ -4,7 +4,7 @@
 #   sessions: more policies; a skill with `session: <name>` runs on one (runner switches, ~15-30 s, one open at a time)
 #   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
 # Policies (tray at its usual spot with bucket centered in it, runs/tidy_zones; cup as a further container):
-#   butler v2 for bimanul bucket pick-and-place;
+#   butler v2 for bimanual bucket pick-and-place;
 #   zone model + demos with glue stick present (smolvla_tidy_zones_glue_present) for erasers into tray;
 #   tidy-only v2 for pens, spoon, and fork into cup and screwdriver into bucket;
 #   zone + glue stick model (smolvla_tidy_zones_glue, 22 tray demos) for glue stick into the tray.
