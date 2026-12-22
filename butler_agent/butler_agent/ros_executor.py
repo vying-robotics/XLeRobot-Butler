@@ -24,7 +24,8 @@ import threading
 import time
 
 from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
-from butler_agent.scene import checked_scene, HOLDING, holds_after, Looks, Scene, skill_result, unseen, vlm_scene
+from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holds_after, Looks, NOT_HOLDING,
+                                Scene, skill_result, unseen, vlm_scene)
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -220,11 +221,11 @@ class RosExecutor:
             return refused
         result = self.skill("lift_tray", {}, self.catalog.tray_skill)
         self.holding = self.holding or holds_after("lift_tray", result)
-        return result
+        return result if self.holding else after_failed_lift(result)
 
     def _release_tray(self) -> str:
         if not self.holding:
-            return "succeeded: not holding anything, arms at rest"
+            return NOT_HOLDING
         answer = self.ask(RELEASE_QUESTION) if self.ask else None
         if not has_taken(answer):
             heard = answer or "(no answer)"

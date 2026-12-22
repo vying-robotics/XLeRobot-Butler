@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 import json
 
 from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
-from butler_agent.scene import HOLDING, holds_after, Scene, skill_result, unseen
+from butler_agent.scene import after_failed_lift, HOLDING, holds_after, NOT_HOLDING, Scene, skill_result, unseen
 
 DOCK = "dock"
 SKILL_TIME_S = {"put_away": 34, "place_bucket": 41, "lift_tray": 30}   # typical successful run lengths on robot
@@ -143,11 +143,11 @@ class MockWorld:
         result = self._skill_result("lift_tray", self.catalog.tray_skill, outcome, args={}, done=self.tray == "table",
                                     apply=lambda: setattr(self, "tray", "held"))
         self.holding = holds_after("lift_tray", result)
-        return result
+        return after_failed_lift(result)
 
     def _release_tray(self) -> str:
         if not self.holding:
-            return "succeeded: not holding anything, arms at rest"
+            return NOT_HOLDING
         answer = self._ask_user(RELEASE_QUESTION)
         if not has_taken(answer):
             return f"refused: the person didn't say they have the tray (heard: {answer}): still holding it"

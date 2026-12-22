@@ -292,7 +292,7 @@ def test_tray_lift_holds_and_release_waits_for_the_person(robot) -> None:
         answers[:] = ["Got it."]
         assert ex.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"
         assert robot.fake.returned == returned + 1 and not ex.holding
-        assert ex.call("release_tray", {}) == "succeeded: not holding anything, arms at rest"
+        assert ex.call("release_tray", {}).startswith("refused: the arms aren't holding the tray")
 
         # runner still holds from a lift this executor didn't see (agent restarted): its refusal says so
         robot.fake.skill_outcome = "refused"

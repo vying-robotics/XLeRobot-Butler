@@ -194,6 +194,19 @@ HOLDING = ("refused: {skill}: the arms are holding after lift_tray: call release
            "(it asks the person to take the tray)")
 
 
+# release_tray without a lifted tray. Not a success: planner told person they had a tray it never lifted
+NOT_HOLDING = ("refused: the arms aren't holding the tray, so nothing was handed over. Tell the person they didn't get "
+               "it and why")
+
+
+def after_failed_lift(result: str) -> str:
+    """Add to a lift_tray result that left arms empty that there's nothing to deliver (planner drove off without it)."""
+    if holds_after("lift_tray", result):
+        return result
+    return (f"{result.rstrip('.')}. The tray wasn't lifted: it's still on the workbench. Don't undock or drive to "
+            f"deliver it: tell the person it didn't work.")
+
+
 def goal_seen(tool: str, args: dict, catalog: Catalog, scene: Scene) -> str | None:
     """Return what camera shows of a skill's goal already reached ("the bucket in the tray"), else None."""
     if tool == "put_away" and args.get("item") in catalog.items:

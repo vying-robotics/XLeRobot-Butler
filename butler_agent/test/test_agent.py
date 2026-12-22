@@ -354,7 +354,16 @@ def test_world_tray_hold_drive_and_release() -> None:
     assert w.holding and w.tray == "held"                                            # no drop without a yes
     assert w.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"
     assert not w.holding and w.tray == "person" and w.state()["tray"] == "person"
-    assert w.call("release_tray", {}) == "succeeded: not holding anything, arms at rest"
+    assert w.call("release_tray", {}).startswith("refused: the arms aren't holding the tray, so nothing")
+
+
+def test_world_failed_tray_lift_says_nothing_to_deliver() -> None:
+    # Test case for droving off without a tray and saying it was handed over
+    w = world(tray="table", outcomes={"lift_tray": ["refused"]})
+    result = w.call("lift_tray", {})
+    assert result.startswith("refused: lift_tray") and "still on the workbench. Don't undock or drive" in result
+    assert not w.holding and w.tray == "table"
+    assert w.call("release_tray", {}).startswith("refused: the arms aren't holding the tray")
 
 
 def test_world_tray_lift_that_stops_away_from_rest_still_holds() -> None:
