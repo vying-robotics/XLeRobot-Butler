@@ -19,7 +19,7 @@ Loop: listen -> planner plans and acts (tools, as planner CLI) -> reply spoken -
 Hands-free by default: listening starts again after each reply, recording ends at a pause (--silence-s);
     --push-to-talk: Enter before each turn, as voice_session.
 
-Motion steps (navigate_to, undock, dock, put_away, place_bucket, lift_tray) and --confirm
+Motion steps (navigate_to, undock, dock, put_away, place_bucket, lift_tray, lower_tray) and --confirm
     (release_tray asks the person to take the tray itself, whatever --confirm says):
     typed (default): y on keyboard before each, as voice_session --motion;
     voice: robot asks before each ("Shall I put the bucket in the tray?"), spoken yes goes;
@@ -92,7 +92,8 @@ def phrase(name: str, args: dict) -> str:
     if name == "put_away":
         return f"put the {args.get('item', 'item')} away"
     return {"undock": "undock", "dock": "drive back to the dock", "place_bucket": "put the bucket in the tray",
-            "lift_tray": "lift the tray", "release_tray": "hand you the tray"}.get(name, name.replace("_", " "))
+            "lift_tray": "lift the tray", "release_tray": "hand you the tray",
+            "lower_tray": "put the tray down"}.get(name, name.replace("_", " "))
 
 
 class Conversation:

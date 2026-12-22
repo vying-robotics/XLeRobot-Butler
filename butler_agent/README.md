@@ -11,10 +11,11 @@ one or two sentences that the robot speaks. The tools are skills that run today.
 | `put_away(item)` | Skill runner `RunSkill` (`tidy_<item>`, else `handover_<item>`) | Items and containers from the skills file's task texts |
 | `place_bucket()` | Skill runner `RunSkill` (`place_bucket`) | |
 | `lift_tray()` | Skill runner `RunSkill` (`lift_tray`, hold ending) | Small tray arms keep holding, also while driving; other arm skills refused until `release_tray` |
-| `release_tray()` | Asks person, then skill runner's `skills/return_to_rest` | Asks "Please take the tray ..." itself and lets go only on a yes ("got it", not "not yet"); no confirmation before it |
+| `release_tray()` | Asks person, then skill runner's `skills/return_to_rest` | Asks "Please take the tray ..." itself and lets go only on a yes; no confirmation before it |
+| `lower_tray()` | Skill runner `RunSkill` (`lower_tray`, from `lift_tray` hold) | Offered when skills file has `lower_tray`. Only on explicit put-down request, while holding and docked: sets tray down on the workbench, arms back to rest. Any other ending keeps holding, so `release_tray` still hands it over. Not a handover |
 | `ask_user(question)` | Speech | A reply with a question in it also asks |
 
-Only the tray can be handed over: no skill hands over a single item yet. `handover_<item>` skills pass item from left arm to right, then into its container. A tray lift that stops away from rest (timeout, stall, cancel) leaves arms where they are, like a success (the runner's hold ending), so the agent treats arms as holding after it too. The tray rules live in the two tool descriptions: a tray block in the system prompt cost three of the other 20 evaluation commands (runs/agent_eval)
+Only the tray can be handed over: no skill hands over a single item yet. `handover_<item>` skills pass item from left arm to right, then into its container. A tray lift that stops away from rest (timeout, stall, cancel) leaves arms where they are, like a success, so agent treats arms as holding after it too. Tray rules live in the tray tool descriptions: a tray block in the system prompt cost three of the other 20 evaluation commands (runs/agent_eval)
 
 ## Layout
 

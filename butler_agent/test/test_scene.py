@@ -3,7 +3,7 @@ import re
 from types import SimpleNamespace
 
 from butler_agent.catalog import Catalog
-from butler_agent.scene import Looks, vlm_scene
+from butler_agent.scene import holds_after, Looks, skill_result, vlm_scene
 
 PENS = {"pens": {"describe": "pens (thin sticks)",
                  "items": {"orange pen": "orange", "purple pen": "purple", "pink pen": "pink"}}}
@@ -85,3 +85,20 @@ def test_tray_scene_question_and_answer() -> None:
     assert "cup" not in where
     assert scene.items == {"pink eraser": "tray", "screwdriver": "bucket"}
     assert "in the tray: pink eraser" in scene.text() and "in the bucket: screwdriver" in scene.text()
+
+
+def test_lower_tray_results_and_hold() -> None:
+    """lower_tray from lift_tray's hold: only a success lets go; every other ending keeps holding tray."""
+    cat = Catalog.from_skills([], {"lift_tray": {"task": "Lift the tray"}, "lower_tray": {"task": "Put the tray down"}})
+    done = skill_result("lower_tray", {}, "lower_tray", "succeeded", 16, "", cat, None)
+    assert done == "succeeded: lower_tray in 16 s: the tray is set down on the workbench, arms back at rest."
+    assert not holds_after("lower_tray", done)
+
+    for outcome in ("stalled", "timeout", "canceled"):
+        result = skill_result("lower_tray", {}, "lower_tray", outcome, 45, "", cat, None)
+        assert result.startswith(f"{outcome}: lower_tray after 45 s: the arms stopped where they are and still hold")
+        assert holds_after("lower_tray", result)
+
+    refused = skill_result("lower_tray", {}, "lower_tray", "refused", 0, "not docked: 40 cm from the dock", cat, None)
+    assert refused == "refused: lower_tray: not docked: 40 cm from the dock. The arms still hold the tray."
+    assert holds_after("lower_tray", refused) and holds_after("lower_tray", "timeout: lower_tray gave no result")

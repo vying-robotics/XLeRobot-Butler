@@ -45,8 +45,9 @@ def test_catalog_from_profile() -> None:
     assert cat.items["screwdriver"].container == "bucket"
     assert cat.bucket_skill == "place_bucket"
     names = [t["function"]["name"] for t in cat.tools()]
+    lower = ["lower_tray"] if cat.lower_skill else []
     assert names == ["navigate_to", "undock", "dock", "look", "put_away", "place_bucket", "lift_tray", "release_tray",
-                     "ask_user"]
+                     *lower, "ask_user"]
     put_away = next(t for t in cat.tools() if t["function"]["name"] == "put_away")
     assert "orange pen" in put_away["function"]["parameters"]["properties"]["item"]["enum"]
 
@@ -400,3 +401,70 @@ def test_check_tray_final_state_and_unrequested_lift() -> None:
     assert run_scored(expect, carried, tray="table", replies=["Not yet."]) == ["tray is held, expected person", order]
     unasked = [[("lift_tray", {})], "Done."]
     assert run_scored({"no_motion": True}, unasked, tray="table") == ["tray moved (not requested)", "moved: lift_tray"]
+
+
+def lower_world(**kw) -> MockWorld:
+    """Mock world whose catalog has lowering skill (lower_tray, from lift_tray's hold)."""
+    w = world(**kw)
+    w.catalog.lower_skill = "lower_tray"
+    return w
+
+
+def test_catalog_offers_lower_tray_only_with_both_tray_skills() -> None:
+    from butler_agent.catalog import MOTION_TOOLS
+    lift, lower = {"task": "Lift the tray and hold it"}, {"task": "Put the tray down"}
+    cat = Catalog.from_skills(["living_room"], {"lift_tray": lift, "lower_tray": lower})
+    tools = {t["function"]["name"]: t["function"]["description"] for t in cat.tools()}
+
+    assert cat.lower_skill == "lower_tray"
+    assert list(tools)[-4:] == ["lift_tray", "release_tray", "lower_tray", "ask_user"]
+    assert tools["lower_tray"].startswith("Only when the person explicitly asks to put the tray down")
+    assert "Never to give the tray to a person: release_tray does that" in tools["lower_tray"]
+    assert "lower_tray" in MOTION_TOOLS
+
+    for skills in ({"lift_tray": lift}, {"lower_tray": lower}):              # lowering needs a lift to hold from
+        assert "lower_tray" not in [t["function"]["name"] for t in Catalog.from_skills(["living_room"], skills).tools()]
+
+
+def test_world_lower_tray_only_while_holding_and_docked() -> None:
+    w = lower_world(tray="table")
+    assert w.call("lower_tray", {}) == \
+        "refused: lower_tray: the arms aren't holding the tray, so there's nothing to put down"
+    assert w.call("lift_tray", {}).startswith("succeeded") and w.holding and w.tray == "held"
+    assert w.call("undock", {}).startswith("succeeded")
+    assert w.call("lower_tray", {}) == "refused: lower_tray: not docked (dock at the workbench first)"
+    assert w.holding and w.tray == "held"
+
+    assert w.call("dock", {}).startswith("succeeded")
+    assert w.call("lower_tray", {}) == \
+        "succeeded: lower_tray in 16 s: the tray is set down on the workbench, arms back at rest."
+    assert not w.holding and w.tray == "table"
+
+    assert w.call("put_away", {"item": "spoon"}).startswith("succeeded: tidy_spoon")    # arm skills work again
+    assert w.call("release_tray", {}).startswith("refused: the arms aren't holding the tray")
+    assert w.call("lower_tray", {}).startswith("refused: lower_tray: the arms aren't holding")
+
+
+def test_world_lower_tray_that_doesnt_succeed_keeps_holding() -> None:
+    w = lower_world(tray="table", outcomes={"lower_tray": ["stalled", "timeout"]}, replies=["Got it."])
+    assert w.call("lift_tray", {}).startswith("succeeded")
+
+    result = w.call("lower_tray", {})
+    assert result == ("stalled: lower_tray after 21 s (arm stopped away from rest): the arms stopped where they are "
+                      "and still hold the tray. release_tray asks the person to take it, then the arms go back to "
+                      "rest.")
+
+    assert w.holding and w.tray == "held"
+    assert w.call("lower_tray", {}).startswith("timeout: lower_tray after 45 s: the arms stopped") and w.holding
+    assert w.call("place_bucket", {}).startswith("refused: place_bucket: the arms are holding after lift_tray")
+    assert w.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"   # handover as before
+    assert not w.holding and w.tray == "person"
+
+
+def test_lower_tray_is_confirmed_before_it_runs() -> None:
+    from butler_agent.planner import Confirming
+    asked = []
+    w = lower_world(tray="table")
+    acting = Confirming(w, lambda step: asked.append(step) or True)
+    assert acting.call("lift_tray", {}).startswith("succeeded")
+    assert acting.call("lower_tray", {}).startswith("succeeded") and asked == ["lift_tray({})", "lower_tray({})"]

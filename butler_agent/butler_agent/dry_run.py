@@ -7,6 +7,7 @@ For testing whole agentic pipeline (speech, planner, camera verdicts) at workben
                                 (hands callback); then camera checks result as after a real skill (scene.py)
     lift_tray, release_tray     lift by the person's hands as above (no camera check);
                                 release asks as on the robot, but skills/return_to_rest isn't called
+    lower_tray                  put down by person's hands (no camera check), refusals as on the robot
     look                        real head camera + VLM (ros_executor.py)
 Each arm step is logged with what person really did, so a wrong camera verdict shows up.
 """
@@ -88,7 +89,7 @@ class DryRunExecutor(RosExecutor):
         hands_s = time.monotonic() - start
         scene = None
         jpeg = b""
-        if outcome != "refused" and tool != "lift_tray":
+        if outcome != "refused" and tool not in ("lift_tray", "lower_tray"):
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
             self.last_scene = scene or self.last_scene

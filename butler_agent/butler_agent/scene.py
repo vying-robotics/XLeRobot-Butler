@@ -166,6 +166,14 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
         return (f"{outcome}: {skill} {took}" + (f" ({detail})" if detail else "") + ": the arms stopped where they "
                 "are and may still hold the tray. release_tray asks the person to take it, then the arms go back "
                 "to rest.")
+    if tool == "lower_tray":
+        # From lift_tray's hold: on every ending but success runner stops the arms where they are, still holding.
+        if outcome == "succeeded":
+            return f"succeeded: {skill} {took}: the tray is set down on the workbench, arms back at rest."
+        if outcome == "refused":
+            return f"refused: {skill}: {detail}. The arms still hold the tray."
+        return (f"{outcome}: {skill} {took}" + (f" ({detail})" if detail else "") + ": the arms stopped where they "
+                "are and still hold the tray. release_tray asks the person to take it, then the arms go back to rest.")
 
     if outcome == "succeeded":
         problem = contradiction(tool, args, catalog, scene) if scene is not None else None
@@ -185,13 +193,22 @@ def skill_result(tool: str, args: dict, skill: str, outcome: str, duration_s: fl
 
 
 def holds_after(tool: str, result: str) -> bool:
-    """Whether a skill result leaves the arms holding (lift_tray: success, or stopped away from rest)."""
+    """Whether a skill result leaves the arms holding.
+
+    lift_tray: success, or stopped away from rest; lower_tray: anything but success (runner keeps its hold).
+    """
+    if tool == "lower_tray":
+        return not result.startswith("succeeded")
     stopped = result.startswith(("timeout", "stalled", "canceled")) and "may still hold" in result
     return tool == "lift_tray" and (result.startswith("succeeded") or stopped)
 
 
 HOLDING = ("refused: {skill}: the arms are holding after lift_tray: call release_tray first "
            "(it asks the person to take the tray)")
+
+
+# lower_tray without a lifted tray: nothing to put down
+NOT_HOLDING_LOWER = "refused: {skill}: arms aren't holding the tray, so there's nothing to put down"
 
 
 # release_tray without a lifted tray. Not a success: planner told person they had a tray it never lifted

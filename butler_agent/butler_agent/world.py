@@ -6,7 +6,9 @@ Results read like real ones (skill runner's RunSkill outcomes, nav_skills' refus
     navigate_to is refused while docked (nav_skills' keep-out),
     an item that isn't on table makes policy search until timeout,
     lift_tray leaves arms holding (also when it stops away from rest) and other arm skills are refused until
-    release_tray, which asks the person (ask callable, else replies) and lets go only on their yes.
+    release_tray, which asks person (ask callable, else replies) and lets go only on their yes,
+    or a successful lower_tray (only while holding and docked: tray goes back on the table;
+        any other ending keeps holding, as the runner's from_hold skill stops arms where they are).
 Scripted outcomes (per command) inject failures, consumed one per call:
     outcomes: {"put_away:orange pen": [timeout, succeeded], "navigate_to:bedroom": [aborted]}
     false_success: runner says succeeded (arms back at rest) but nothing moved, as in real trials without done check.
@@ -18,11 +20,12 @@ from dataclasses import dataclass, field
 import json
 
 from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
-from butler_agent.scene import after_failed_lift, HOLDING, holds_after, NOT_HOLDING, Scene, skill_result, unseen
+from butler_agent.scene import (after_failed_lift, HOLDING, holds_after, NOT_HOLDING, NOT_HOLDING_LOWER, Scene,
+                                skill_result, unseen)
 
 DOCK = "dock"
-SKILL_TIME_S = {"put_away": 34, "place_bucket": 41, "lift_tray": 30}   # typical successful run lengths on robot
-TIMEOUT_S = {"put_away": 55, "place_bucket": 90, "lift_tray": 45}      # skills file timeouts
+SKILL_TIME_S = {"put_away": 34, "place_bucket": 41, "lift_tray": 30, "lower_tray": 16}   # typical successful runs
+TIMEOUT_S = {"put_away": 55, "place_bucket": 90, "lift_tray": 45, "lower_tray": 45}      # skills file timeouts
 
 
 @dataclass
@@ -144,6 +147,21 @@ class MockWorld:
                                     apply=lambda: setattr(self, "tray", "held"))
         self.holding = holds_after("lift_tray", result)
         return after_failed_lift(result)
+
+    def _lower_tray(self) -> str:
+        skill = self.catalog.lower_skill
+        if not skill:
+            return "refused: no tray lowering skill"
+        if not self.holding:
+            return NOT_HOLDING_LOWER.format(skill=skill)
+        if self.at != DOCK:
+            return f"refused: {skill}: not docked (dock at the workbench first)"
+
+        outcome = self._scripted("lower_tray") or "succeeded"
+        result = self._skill_result("lower_tray", skill, outcome, args={}, done=True,
+                                    apply=lambda: setattr(self, "tray", "table" if self.tray == "held" else self.tray))
+        self.holding = holds_after("lower_tray", result)
+        return result
 
     def _release_tray(self) -> str:
         if not self.holding:

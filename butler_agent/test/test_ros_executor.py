@@ -338,10 +338,70 @@ def test_dry_run_tray_release_moves_nothing(robot) -> None:
     ex = DryRunExecutor(robot.ex.catalog, CONFIG / "places.yaml", hands=lambda tool, a, skill: ("succeeded", True),
                         vlm=robot.vlm, vlm_model="fake", ask=lambda q: "Got it.")
     goals, returned = len(robot.fake.goals), robot.fake.returned
+    lower, ex.catalog.lower_skill = ex.catalog.lower_skill, "lower_tray"
     try:
         assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
         assert ex.call("release_tray", {}) == \
             "succeeded: the person has the tray, arms back at rest (dry run: nothing moved)"
+        assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
+        assert ex.call("lower_tray", {}).startswith("succeeded: lower_tray in 0 s: the tray is set down")
+        assert not ex.holding
         assert len(robot.fake.goals) == goals and robot.fake.returned == returned   # runner never called
     finally:
+        ex.catalog.lower_skill = lower
         ex.close()
+
+
+def wait_docked(ex, docked: bool) -> None:
+    """Wait for the fake map pose to put the robot on (or off) the dock."""
+    deadline = time.monotonic() + 3.0
+    while (ex.where() == "docked at the workbench") != docked and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert (ex.where() == "docked at the workbench") == docked
+
+
+def test_tray_lower_only_while_holding_and_docked_and_keeps_holding_unless_done(robot) -> None:
+    ex, answers = robot.ex, []
+    ask, returned, scene = ex.ask, robot.fake.returned, robot.vlm.scene
+    ex.ask = lambda q: answers.pop(0)
+    lower, ex.catalog.lower_skill = ex.catalog.lower_skill, "lower_tray"    # profile may not have it yet
+    robot.fake.place(*DOCK_XY)
+    wait_docked(ex, True)
+    try:
+        goals = len(robot.fake.goals)
+        assert ex.call("lower_tray", {}) == \
+            "refused: lower_tray: the arms aren't holding the tray, so there's nothing to put down"
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", "holding"
+        assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
+        assert "lower_tray sets it down on the workbench, only when they ask" in ex.describe()
+
+        robot.fake.place(-0.96, 0.03)                                           # carried to living room
+        wait_docked(ex, False)
+        assert ex.call("lower_tray", {}) == "refused: lower_tray: not docked (dock at the workbench first)"
+        assert len(robot.fake.goals) == goals + 1 and ex.holding                # runner not asked
+        robot.fake.place(*DOCK_XY)
+        wait_docked(ex, True)
+
+        robot.fake.skill_outcome, robot.fake.skill_detail = "stalled", "arm stopped away from rest"
+        result = ex.call("lower_tray", {})
+        assert result.startswith("stalled: lower_tray after 3 s (arm stopped away from rest): the arms stopped where "
+                                 "they are and still hold the tray.")
+        assert robot.fake.goals[-1] == "lower_tray" and ex.holding
+        assert ex.call("put_away", {"item": "spoon"}).startswith("refused: tidy_spoon: the arms are holding")
+        answers[:] = ["Got it."]
+        assert ex.call("release_tray", {}) == "succeeded: the person has the tray, arms back at rest"
+        assert robot.fake.returned == returned + 1 and not ex.holding
+
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", "holding"
+        assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
+        robot.fake.skill_detail = ""
+        assert ex.call("lower_tray", {}) == \
+            "succeeded: lower_tray in 3 s: the tray is set down on the workbench, arms back at rest."
+        assert not ex.holding and robot.fake.returned == returned + 1           # runner's skill let go, no rest call
+        robot.vlm.scene = {"items": {"spoon": "table"}, "bucket": "table"}
+        assert "on the table: spoon" in ex.call("look", {})
+        robot.vlm.scene = {"items": {"spoon": "cup"}, "bucket": "table"}
+        assert ex.call("put_away", {"item": "spoon"}).startswith("succeeded: tidy_spoon")   # arm skills work again
+    finally:
+        ex.ask, ex.holding, ex.catalog.lower_skill, robot.vlm.scene = ask, False, lower, scene
+        robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", None

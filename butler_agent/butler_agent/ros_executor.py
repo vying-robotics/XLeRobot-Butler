@@ -8,6 +8,9 @@
                                 arms hold afterwards, also after a timeout away from rest (runner stops them there)
     release_tray                asks the person to take the tray (ask callable); only on their yes,
                                 /skills/return_to_rest (Trigger: arms glide back, grippers open)
+    lower_tray                  RunSkill lower_tray (from lift_tray's hold, no camera check): only while holding and
+                                docked; success sets the tray down on the workbench (arms at rest), any other ending
+                                keeps holding (runner stops arms where they are), so release_tray still hands it over
     look                        newest /cams/head/image/compressed frame (skill runner republishes its cameras;
                                 usb_cams.py when runner doesn't hold them) -> VLM, one question per item
                                 (scene.py, config/looks.yaml)
@@ -25,7 +28,7 @@ import time
 
 from butler_agent.catalog import Catalog, has_taken, MISSED_QUESTION, RELEASE_QUESTION
 from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holds_after, Looks, NOT_HOLDING,
-                                Scene, skill_result, tray_missed, unseen, vlm_scene)
+                                NOT_HOLDING_LOWER, Scene, skill_result, tray_missed, unseen, vlm_scene)
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -72,7 +75,7 @@ class RosExecutor:
         self.run_skill = ActionClient(self.node, RunSkill, "skills/run_skill", callback_group=cb)
         self.goal_handle = None
         self.last_run = None                           # last RunSkill result (None: refused before runner started)
-        self.holding = False                           # arms holding after lift_tray, until release_tray
+        self.holding = False                           # arms holding after lift_tray, until release_tray or lower_tray
         self.missed = False                            # camera saw last lift miss the tray
 
         self.tf = Buffer()
@@ -106,6 +109,9 @@ class RosExecutor:
     def describe(self) -> str:
         where = self.where()
         if self.holding:   # planner expresses possession of tray when release_tray wasn't called
+            if self.catalog.lower_skill:
+                return (f"{where}; the arms are still holding the tray up (release_tray hands it to the person; "
+                        f"lower_tray sets it down on the workbench, only when they ask for that)")
             return f"{where}; the arms are still holding the tray up (only release_tray lowers them)"
         return where
 
@@ -191,6 +197,14 @@ class RosExecutor:
             return "refused: no bucket skill"
         if name == "lift_tray" and not self.catalog.tray_skill:
             return "refused: no tray skill"
+        if name == "lower_tray":
+            skill = self.catalog.lower_skill
+            if not skill:
+                return "refused: no tray lowering skill"
+            if not self.holding:
+                return NOT_HOLDING_LOWER.format(skill=skill)
+            if self.where() != "docked at the workbench":
+                return f"refused: {skill}: not docked (dock at the workbench first)"
         return None
 
     # Navigation
@@ -268,6 +282,17 @@ class RosExecutor:
             return f"succeeded: the arms are down, {message}. The lift had missed the tray: the person didn't get it"
         return f"succeeded: the person has the tray, {message}"
 
+    def _lower_tray(self) -> str:
+        """Set held tray down on the workbench (runner's from_hold skill); not a handover: release_tray is."""
+        refused = self.refusal("lower_tray", {})
+        if refused:
+            return refused
+
+        result = self.skill("lower_tray", {}, self.catalog.lower_skill)
+        self.holding = holds_after("lower_tray", result)
+        self.missed = self.missed and self.holding
+        return result
+
     def return_to_rest(self) -> tuple[bool, str]:
         """Runner's return_to_rest: arms glide back from the hold, then its session resets (grippers open)."""
         client = self.triggers["return_to_rest"]
@@ -299,7 +324,7 @@ class RosExecutor:
             return HOLDING.format(skill=skill)
 
         scene = None
-        if r.outcome != "refused" and tool != "lift_tray":
+        if r.outcome != "refused" and tool not in ("lift_tray", "lower_tray"):
             scene = self.scene(fresh_after=time.monotonic(), check=(tool, args))
             scene = scene if isinstance(scene, Scene) else None
             self.last_scene = scene or self.last_scene

@@ -59,6 +59,7 @@ def test_endings_and_yes() -> None:
     assert not is_yes("No, wait.") and not is_yes("")
     assert phrase("navigate_to", {"place": "dining_room"}) == "drive to the dining room"
     assert phrase("put_away", {"item": "pink eraser"}) == "put the pink eraser away"
+    assert phrase("lower_tray", {}) == "put the tray down"
 
 
 class SaidVoice:

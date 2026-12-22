@@ -3,15 +3,20 @@
     places   nav_skills places file (place_names); workbench docking is separate (dock, undock)
     items    skills file: tidy_<item> and handover_<item> skills, task "Put the <item> in the <container>"
     bucket   skills file: place_bucket
-    tray     skills file: lift_tray (hold ending: arms keep holding the small tray until skills/return_to_rest)
+    tray     skills file: lift_tray (hold ending: arms keep holding small tray until skills/return_to_rest),
+             lower_tray (from_hold lift_tray: sets held tray down on the workbench, arms back to rest)
 
 Tools, as OpenAI function-calling schemas (same for local Qwen3-VL, a hosted model, or Claude):
     navigate_to(place)  undock()  dock()  look()  put_away(item)  place_bucket()  lift_tray()  release_tray()
-    ask_user(question)
+    lower_tray()  ask_user(question)
 Planner's final reply is what robot says, so there's no say tool.
 Handing over: the tray only. lift_tray holds it (also while driving);
     release_tray asks the person to take it and lets go only after their yes (RELEASE_QUESTION, has_taken),
     so a planner that skips asking can't drop it.
+    lower_tray (only with both tray skills) is no handover: it sets tray back down on the workbench,
+        only on person's explicit put-down request, while holding and docked.
+        A lower that doesn't succeed keeps holding (runner stops arms where they are),
+            so release_tray still hands tray over.
     No skill hands over single items yet (handover_<item> skills pass item from left arm to right arm,
         then into its container).
 """
@@ -21,7 +26,8 @@ import re
 
 import yaml
 
-MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket", "lift_tray", "release_tray")
+MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket", "lift_tray", "release_tray",
+                "lower_tray")
 SELF_CONFIRMING = ("release_tray",)   # asks the person itself: no second confirmation before it
 
 RELEASE_QUESTION = "Please take the tray from my hands, and tell me when you have it."
@@ -49,6 +55,7 @@ class Catalog:
     items: dict[str, Item] = field(default_factory=dict)
     bucket_skill: str | None = None
     tray_skill: str | None = None
+    lower_skill: str | None = None
 
     @classmethod
     def from_files(cls, places_file: str | Path, skills_file: str | Path) -> "Catalog":
@@ -72,6 +79,8 @@ class Catalog:
             cat.bucket_skill = "place_bucket"
         if "lift_tray" in skills:
             cat.tray_skill = "lift_tray"
+        if "lower_tray" in skills:
+            cat.lower_skill = "lower_tray"
         return cat
 
     def tools(self) -> list[dict]:
@@ -102,6 +111,12 @@ class Catalog:
                                                "they are (the workbench unless they named a place): it asks them to "
                                                "take the tray and lets go only after their yes, then the arms go back "
                                                "to rest. Only the tray can be given; no other item."))
+            if self.lower_skill:
+                tools.append(_tool("lower_tray", "Only when person explicitly asks to put the tray down "
+                                                 "(lower, set down or put down the tray): "
+                                                 "set held tray down on the workbench and let go, then arms go back to rest "
+                                                 "Only while holding tray and docked at the workbench. "
+                                                 "Never to give the tray to a person: release_tray does that."))
         tools.append(_tool("ask_user", "Ask the person a short question and wait for the spoken answer. "
                                        "Use it when the request is ambiguous, before moving.",
                            question=("string", "The question", None)))
