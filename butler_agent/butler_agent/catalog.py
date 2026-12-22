@@ -25,7 +25,8 @@ MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket", "li
 SELF_CONFIRMING = ("release_tray",)   # asks the person itself: no second confirmation before it
 
 RELEASE_QUESTION = "Please take the tray from my hands, and tell me when you have it."
-TAKEN = re.compile(r"\b(yes|yeah|yep|yup|ok|okay|sure|got it|have it|i've got|i got|go ahead|let go|done|ready)\b")
+TAKEN = re.compile(r"\b(yes|yeah|yep|yup|ok|okay|sure|got it|have it|i've got|i got|go ahead|let go|done|ready|"
+                   r"i have|i've|i got|got the|have the|taken|took|holding it|release|you can)\b")
 NOT_TAKEN = re.compile(r"\b(no|not|wait|hold on|don't|dont|stop)\b")
 
 

@@ -102,6 +102,12 @@ class RosExecutor:
             return f"error: bad arguments for {name}: {e}"
 
     def describe(self) -> str:
+        where = self.where()
+        if self.holding:   # planner expresses possession of tray when release_tray wasn't called
+            return f"{where}; the arms are still holding the tray up (only release_tray lowers them)"
+        return where
+
+    def where(self) -> str:
         xy = self.position()
         if xy is None:
             return "docked at the workbench" if self.assume_docked else \
@@ -198,7 +204,7 @@ class RosExecutor:
         return "succeeded: undocked" if outcome == "succeeded" else self.nav_failure(outcome, "undock")
 
     def _dock(self) -> str:
-        if self.describe() == "docked at the workbench":
+        if self.where() == "docked at the workbench":
             return "succeeded: already docked at the workbench"
         outcome = self.trigger("dock", f"dock at {self.dock_id}", self.nav_timeout_s)
         return "succeeded: docked at the workbench" if outcome == "succeeded" else self.nav_failure(outcome, "dock")
@@ -275,7 +281,7 @@ class RosExecutor:
 
     # Perception
     def _look(self) -> str:
-        if self.describe() != "docked at the workbench":
+        if self.where() != "docked at the workbench":
             return "the workbench isn't in view: dock first"
         scene = self.scene()
         if isinstance(scene, Scene):

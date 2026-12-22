@@ -36,7 +36,7 @@ class MotionExecutor(RosExecutor):
 
     def place(self) -> str:
         """Return where robot is, in mock world's terms: dock, a place name, or elsewhere."""
-        where = self.describe()
+        where = self.where()
         if where == "docked at the workbench":
             return DOCK
         if where.startswith("at "):

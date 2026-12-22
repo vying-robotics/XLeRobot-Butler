@@ -55,7 +55,7 @@ class DryRunExecutor(RosExecutor):
         self.last_scene = None
         self.holding = False
 
-    def describe(self) -> str:
+    def where(self) -> str:
         return self.world.describe()
 
     def place(self) -> str:
