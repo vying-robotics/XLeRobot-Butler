@@ -370,7 +370,7 @@ def test_tray_lower_only_while_holding_and_docked_and_keeps_holding_unless_done(
     try:
         goals = len(robot.fake.goals)
         assert ex.call("lower_tray", {}) == \
-            "refused: lower_tray: the arms aren't holding the tray, so there's nothing to put down"
+            "refused: lower_tray: arms aren't holding the tray, so there's nothing to put down"
         robot.fake.skill_outcome, robot.fake.skill_detail = "succeeded", "holding"
         assert ex.call("lift_tray", {}).startswith("succeeded: lift_tray") and ex.holding
         assert "lower_tray sets it down on the workbench, only when they ask" in ex.describe()

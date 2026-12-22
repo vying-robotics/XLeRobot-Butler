@@ -418,7 +418,7 @@ def test_catalog_offers_lower_tray_only_with_both_tray_skills() -> None:
 
     assert cat.lower_skill == "lower_tray"
     assert list(tools)[-4:] == ["lift_tray", "release_tray", "lower_tray", "ask_user"]
-    assert tools["lower_tray"].startswith("Only when the person explicitly asks to put the tray down")
+    assert tools["lower_tray"].startswith("Only when person explicitly asks to put the tray down")
     assert "Never to give the tray to a person: release_tray does that" in tools["lower_tray"]
     assert "lower_tray" in MOTION_TOOLS
 
@@ -429,7 +429,7 @@ def test_catalog_offers_lower_tray_only_with_both_tray_skills() -> None:
 def test_world_lower_tray_only_while_holding_and_docked() -> None:
     w = lower_world(tray="table")
     assert w.call("lower_tray", {}) == \
-        "refused: lower_tray: the arms aren't holding the tray, so there's nothing to put down"
+        "refused: lower_tray: arms aren't holding the tray, so there's nothing to put down"
     assert w.call("lift_tray", {}).startswith("succeeded") and w.holding and w.tray == "held"
     assert w.call("undock", {}).startswith("succeeded")
     assert w.call("lower_tray", {}) == "refused: lower_tray: not docked (dock at the workbench first)"
@@ -442,7 +442,7 @@ def test_world_lower_tray_only_while_holding_and_docked() -> None:
 
     assert w.call("put_away", {"item": "spoon"}).startswith("succeeded: tidy_spoon")    # arm skills work again
     assert w.call("release_tray", {}).startswith("refused: the arms aren't holding the tray")
-    assert w.call("lower_tray", {}).startswith("refused: lower_tray: the arms aren't holding")
+    assert w.call("lower_tray", {}).startswith("refused: lower_tray: arms aren't holding")
 
 
 def test_world_lower_tray_that_doesnt_succeed_keeps_holding() -> None:

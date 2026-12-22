@@ -114,8 +114,8 @@ class Catalog:
             if self.lower_skill:
                 tools.append(_tool("lower_tray", "Only when person explicitly asks to put the tray down "
                                                  "(lower, set down or put down the tray): "
-                                                 "set held tray down on the workbench and let go, then arms go back to rest "
-                                                 "Only while holding tray and docked at the workbench. "
+                                                 "set held tray down on the workbench and let go, then arms go back "
+                                                 "to rest. Only while holding tray and docked at the workbench. "
                                                  "Never to give the tray to a person: release_tray does that."))
         tools.append(_tool("ask_user", "Ask the person a short question and wait for the spoken answer. "
                                        "Use it when the request is ambiguous, before moving.",
