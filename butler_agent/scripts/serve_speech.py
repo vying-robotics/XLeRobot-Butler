@@ -17,6 +17,7 @@ Env: conda env "agent" (faster-whisper 1.2, piper-tts 1.9, fastapi). Voice:
     python -m piper.download_voices en_US-lessac-medium --download-dir ~/.local/share/piper
 """
 import argparse
+from dataclasses import dataclass
 import io
 import os
 from pathlib import Path
@@ -54,7 +55,32 @@ def read_wav(data: bytes) -> np.ndarray:
     return x
 
 
-def make_app(whisper: WhisperModel, voice: PiperVoice) -> FastAPI:
+# Whisper's own rule for "this stretch has no speech" (its no_speech_threshold / logprob_threshold),
+#   plus its repetition check: room noise made it write words nobody said
+NO_SPEECH_PROB, LOW_LOGPROB, MAX_COMPRESSION = 0.6, -1.0, 2.4
+
+
+@dataclass
+class Heard:
+    """One transcribed stretch with Whisper's own confidence values."""
+
+    text: str
+    no_speech_prob: float
+    avg_logprob: float
+    compression_ratio: float
+
+    def made_up(self) -> bool:
+        """Probably not speech: no-speech likely and low confidence, or repetitive text."""
+        return ((self.no_speech_prob > NO_SPEECH_PROB and self.avg_logprob < LOW_LOGPROB)
+                or self.compression_ratio > MAX_COMPRESSION)
+
+
+def keep_speech(segments: list[Heard]) -> str:
+    """Text of the stretches that are probably speech."""
+    return " ".join(h.text.strip() for h in segments if not h.made_up()).strip()
+
+
+def make_app(whisper: WhisperModel, voice: PiperVoice, vad: bool = False) -> FastAPI:
     app = FastAPI(title="butler speech")
 
     @app.get("/v1/models")
@@ -66,10 +92,15 @@ def make_app(whisper: WhisperModel, voice: PiperVoice) -> FastAPI:
                        language: Annotated[str, Form()] = "en", prompt: Annotated[str, Form()] = "") -> dict:
         audio = read_wav(file.file.read())
         start = time.monotonic()
-        segments, _ = whisper.transcribe(audio, language=language or None, beam_size=5, vad_filter=False,
+        segments, _ = whisper.transcribe(audio, language=language or None, beam_size=5, vad_filter=vad,
                                          condition_on_previous_text=False, initial_prompt=prompt or None)
-        text = " ".join(s.text.strip() for s in segments).strip()
+        heard = [Heard(s.text, s.no_speech_prob, s.avg_logprob, s.compression_ratio) for s in segments]
+        text = keep_speech(heard)
         print(f"heard {len(audio) / 16000:.1f} s in {time.monotonic() - start:.2f} s: {text!r}", flush=True)
+
+        for h in heard:   # Whisper's confidence per stretch, tune to thresholds for specific environment
+            print(f"    {'DROPPED ' if h.made_up() else ''}{h.text.strip()!r}: no_speech {h.no_speech_prob:.2f}, "
+                  f"logprob {h.avg_logprob:.2f}, compression {h.compression_ratio:.2f}", flush=True)
         return {"text": text, "duration": round(len(audio) / 16000, 2)}
 
     @app.post("/v1/audio/speech")
@@ -89,11 +120,13 @@ def main() -> None:
     parser.add_argument("--whisper", default="large-v3-turbo", help="faster-whisper model name or path")
     parser.add_argument("--voice", default=str(Path.home() / ".local/share/piper/en_US-lessac-medium.onnx"))
     parser.add_argument("--threads", type=int, default=8, help="CPU threads for Whisper")
+    parser.add_argument("--vad", action="store_true", help="Whisper's voice activity filter (Silero) before "
+                        "transcribing; off by default (can clip short commands)")
     args = parser.parse_args()
 
     whisper = WhisperModel(args.whisper, device="cpu", compute_type="int8", cpu_threads=args.threads)
     voice = PiperVoice.load(args.voice)
-    uvicorn.run(make_app(whisper, voice), host=args.host, port=args.port, log_level="warning")
+    uvicorn.run(make_app(whisper, voice, vad=args.vad), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":
