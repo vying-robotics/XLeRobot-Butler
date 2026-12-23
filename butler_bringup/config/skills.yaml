@@ -261,6 +261,8 @@ skill_runner:
       hold_s: 3.0
       still_deg: 5.0        # loaded arms sag ~1 deg/s while holding
       timeout_s: 45.0
+      release_open: 30.0    # skills/return_to_rest (release_tray's hand-over) opens both grippers to 30 % first,
+      release_s: 1.0        #   for 1 s, then arms go home
     lower_tray:             # held tray set down on the workbench, grippers open, arms back to rest
       task: Put the tray down
       session: tray_lift
