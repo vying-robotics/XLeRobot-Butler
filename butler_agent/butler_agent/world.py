@@ -20,8 +20,8 @@ from dataclasses import dataclass, field
 import json
 
 from butler_agent.catalog import Catalog, has_taken, RELEASE_QUESTION
-from butler_agent.scene import (after_failed_lift, HOLDING, holds_after, NOT_HOLDING, NOT_HOLDING_LOWER, Scene,
-                                skill_result, unseen)
+from butler_agent.scene import (after_failed_lift, HOLDING, holding_status, holds_after, NOT_HOLDING,
+                                NOT_HOLDING_LOWER, Scene, skill_result, unseen)
 
 DOCK = "dock"
 SKILL_TIME_S = {"put_away": 34, "place_bucket": 41, "lift_tray": 30, "lower_tray": 16}   # typical successful runs
@@ -194,7 +194,8 @@ class MockWorld:
 
     def describe(self) -> str:
         """Robot's situation for planner's prompt (on robot: nav_skills status and docking state)."""
-        return "docked at the workbench" if self.at == DOCK else f"at {self.at}, not docked"
+        where = "docked at the workbench" if self.at == DOCK else f"at {self.at}, not docked"
+        return holding_status(where, bool(self.catalog.lower_skill)) if self.holding else where
 
     def state(self) -> dict:
         return {"at": self.at, "items": dict(self.items), "bucket": self.bucket, "tray": self.tray}

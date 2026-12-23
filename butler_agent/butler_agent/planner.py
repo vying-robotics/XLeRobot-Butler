@@ -15,11 +15,14 @@ Tool calls run one at a time, in order:
 A reply with question in it continues dialogue when an answer comes back (speech, or scripted in evaluation):
     logged as an ask_user step, as if model had called the tool.
 Conversation mode (conversation.py): run() takes earlier turns' messages (history), and notes add to system prompt.
+Tray guard: while arms hold tray, a reply without motion that says tray was released or put down isn't spoken:
+    model is asked once more with HELD_NOTE (false reply left out of conversation), then STILL_HOLDING replaces it.
 """
 import argparse
 from dataclasses import dataclass, field
 import json
 import os
+import re
 import time
 
 from butler_agent.catalog import Catalog, default_profile, MOTION_TOOLS, SELF_CONFIRMING
@@ -75,6 +78,26 @@ class Transcript:
 
 FAILED = ("refused", "failed", "timeout", "stalled", "aborted", "canceled", "error")
 
+HELD_NOTE = ("(Robot status, not the person.) You are holding the tray; nothing released it. Call release_tray to hand "
+             "it over, or lower_tray only if docked and asked to put it down.")
+STILL_HOLDING = "I'm still holding the tray. Shall I hand it to you?"
+TRAY = r"\s+(?:you\s+)?(?:the\s+(?:small\s+)?tray|your\s+tray|it)\b"     # object of a release claim
+TRAY_GONE = re.compile(
+    r"\b(?:I|we)\s+(?:already\s+|just\s+)?(?:released|lowered|handed|gave|placed|dropped)" + TRAY +  # I released it
+    r"|\b(?:I've|I have|I had|we've|already|just)\s+(?:already\s+|just\s+)?"                  # I've already put
+    r"(?:released|let go of|lowered|handed|given|placed|dropped|put|set)" + TRAY +              # the tray down
+    r"|\btray(?:\s+is|\s+was|'s|\s+has been)\s+(?:already\s+|now\s+|back\s+)*"                  # tray is already
+    r"(?:on|down|released|handed|given|placed|put|set|with you|in your hands)\b"               # on the workbench
+    r"|\byou(?:'ve|\s+have|\s+now\s+have|\s+already\s+have|\s+got|\s+took)\s+(?:the|your)\s+tray\b"
+    r"|\bhere(?:'s| is) your tray\b", re.IGNORECASE)
+QUESTION = re.compile(r"^(?:do|does|did|have|has|shall|should|can|could|would|will|is|are|may)\b.*\?$", re.IGNORECASE)
+
+
+def claims_tray_gone(reply: str) -> bool:
+    """Reply states tray was released, put down or handed over, or is on the workbench (not "Do you have the tray?")."""
+    sentences = re.split(r"(?<=[.!?])\s+", reply.replace("\u2019", "'").strip())
+    return any(TRAY_GONE.search(s) for s in sentences if not QUESTION.match(s))
+
 
 class Planner:
     def __init__(self, client, model: str, catalog: Catalog, executor, max_tool_calls: int = 24,
@@ -93,6 +116,7 @@ class Planner:
             (f"\n\nRobot now: {self.executor.describe()}." if hasattr(self.executor, "describe") else "")
         messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": request}]
         t.messages = messages
+        corrected = False                   # tray guard asked model again (HELD_NOTE)
         while True:
             start = time.monotonic()
             try:
@@ -113,6 +137,15 @@ class Planner:
                                                 for c in calls]} if calls else {})})
             if not calls:
                 reply = (msg.content or "").strip()
+                if self.false_release(reply, t.steps):
+                    if not corrected:
+                        corrected = True
+                        messages.pop()              # false claim out of conversation: model trusts its replies
+                        t.steps.append(Step("tray_guard", {"reply": reply}, HELD_NOTE))
+                        messages.append({"role": "user", "content": HELD_NOTE})
+                        continue
+                    t.steps.append(Step("tray_guard", {"reply": reply}, STILL_HOLDING))
+                    reply = messages[-1]["content"] = STILL_HOLDING
                 asked = sum(s.name == "ask_user" for s in t.steps)
                 if answer is not None and "?" in reply and asked < self.max_questions:
                     heard = answer(reply)
@@ -140,6 +173,12 @@ class Planner:
             if len(t.steps) >= self.max_tool_calls:
                 t.stopped = f"tool call limit ({self.max_tool_calls})"
                 return t
+
+
+    def false_release(self, reply: str, steps: list[Step]) -> bool:
+        """Reply of a turn without motion says tray was released or put down while arms still hold it."""
+        moved = any(s.name in MOTION_TOOLS for s in steps)
+        return not moved and bool(getattr(self.executor, "holding", False)) and claims_tray_gone(reply)
 
 
 def make_client(base_url: str, api_key: str | None = None):
@@ -176,6 +215,11 @@ class Confirming:
 
     def describe(self) -> str:
         return self.inner.describe()
+
+    @property
+    def holding(self) -> bool:
+        """Arms hold the tray (planner's tray guard)."""
+        return bool(getattr(self.inner, "holding", False))
 
 
 def main() -> None:

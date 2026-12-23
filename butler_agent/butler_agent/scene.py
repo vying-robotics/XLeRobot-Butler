@@ -207,6 +207,17 @@ HOLDING = ("refused: {skill}: the arms are holding after lift_tray: call release
            "(it asks the person to take the tray)")
 
 
+def holding_status(where: str, lower: bool) -> str:
+    """Robot's situation while arms hold tray, holding first: planner trusts its own earlier replies otherwise.
+
+    lower: catalog has lower_tray.
+    """
+    hint = ("release_tray hands it to the person; lower_tray sets it down on the workbench, only when they ask for that"
+            if lower else "only release_tray lowers the arms")
+    return (f"HOLDING THE TRAY right now (lifted again after any earlier put-down or hand-over; earlier replies about "
+            f"releasing it are out of date); {where}; {hint}")
+
+
 # lower_tray without a lifted tray: nothing to put down
 NOT_HOLDING_LOWER = "refused: {skill}: arms aren't holding the tray, so there's nothing to put down"
 

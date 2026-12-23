@@ -15,8 +15,8 @@
                                 usb_cams.py when runner doesn't hold them) -> VLM, one question per item
                                 (scene.py, config/looks.yaml)
     ask_user                    ask callable (console now, speech later)
-    describe                    map -> base_footprint: docked (within 5 cm of dock, as runner checks), at a place,
-                                or position
+    describe                    map -> base_footprint: docked, at a place, or position;
+                                led by HOLDING THE TRAY while arms hold it (scene.holding_status)
 
 One rclpy node, spun in a background thread; tool calls block planner's thread until robot is done.
 stop() cancels running skill and every navigation goal (Ctrl-C in planner CLI).
@@ -27,8 +27,8 @@ import threading
 import time
 
 from butler_agent.catalog import Catalog, has_taken, MISSED_QUESTION, RELEASE_QUESTION
-from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holds_after, Looks, NOT_HOLDING,
-                                NOT_HOLDING_LOWER, Scene, skill_result, tray_missed, unseen, vlm_scene)
+from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holding_status, holds_after, Looks,
+                                NOT_HOLDING, NOT_HOLDING_LOWER, Scene, skill_result, tray_missed, unseen, vlm_scene)
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -108,12 +108,8 @@ class RosExecutor:
 
     def describe(self) -> str:
         where = self.where()
-        if self.holding:   # planner expresses possession of tray when release_tray wasn't called
-            if self.catalog.lower_skill:
-                return (f"{where}; the arms are still holding the tray up (release_tray hands it to the person; "
-                        f"lower_tray sets it down on the workbench, only when they ask for that)")
-            return f"{where}; the arms are still holding the tray up (only release_tray lowers them)"
-        return where
+        # Holding first: planner otherwise believes its own earlier replies (tray released or put down)
+        return holding_status(where, bool(self.catalog.lower_skill)) if self.holding else where
 
     def where(self) -> str:
         xy = self.position()

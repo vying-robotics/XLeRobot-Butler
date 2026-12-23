@@ -1,6 +1,6 @@
 """Conversation mode: history carried between turns, trimming, confirmations, with a scripted model (no server)."""
 from butler_agent.conversation import Confirmer, Conversation, is_ending, is_yes, NOTES, phrase, promises, Reporting
-from butler_agent.planner import Confirming, Planner
+from butler_agent.planner import claims_tray_gone, Confirming, HELD_NOTE, Planner, STILL_HOLDING
 from butler_agent.speech import Heard
 from test_agent import catalog, ScriptedModel, world
 
@@ -100,6 +100,65 @@ def test_promise_gets_go_ahead_once() -> None:
     assert not promises("I'll put it away, or would you rather do it?")
     assert promises("Once you say you have it, I will release it.")                  # tray (eval t2, Dec 19)
     assert not promises("Please tell me when you have the tray.")
+
+
+def test_tray_release_claims() -> None:
+    for claim in ("I've already released the tray in the previous step.", "The tray is already on the workbench.",
+                  "I\u2019ve put the tray down.", "Done. I handed you the tray.", "You have the tray now.",
+                  "The tray has been released, anything else?"):
+        assert claims_tray_gone(claim), claim
+    for other in (STILL_HOLDING, "I need to dock before I put the tray down.", "I've placed the bucket in the tray.",
+                  "Do you have the tray?", "I haven't released the tray.", "Shall I release the tray?",
+                  "The bucket is in the tray."):
+        assert not claims_tray_gone(other), other
+
+
+def holding_world():
+    w = world(tray="table")
+    w.catalog.lower_skill = "lower_tray"
+    assert w.call("lift_tray", {}).startswith("succeeded") and w.call("undock", {}).startswith("succeeded")
+    return w
+
+
+def test_false_release_claim_while_holding_is_asked_again() -> None:
+    w = holding_world()
+    assert w.describe().startswith("HOLDING THE TRAY right now (lifted again after any earlier put-down or "
+                                   "hand-over; earlier replies about releasing it are out of date); "
+                                   "at workbench_front, not docked;")
+    assert "lower_tray sets it down on the workbench, only when they ask for that" in w.describe()
+    acting = Confirming(Reporting(w, Recorder()), lambda step: True)
+    model = Snapshots(["I've already released the tray in the previous step.",
+                       "I'm still holding it. Shall I hand it to you?"])
+    c = Conversation(Planner(model, "m", catalog(), acting, notes=NOTES))
+    t = c.turn("Let go of the tray.")
+
+    assert "Robot now: HOLDING THE TRAY right now" in model.seen[0][0]["content"]
+    assert model.seen[1][-2:] == [{"role": "user", "content": "Let go of the tray."},
+                                  {"role": "user", "content": HELD_NOTE}]              # false claim left out
+    assert t.reply == "I'm still holding it. Shall I hand it to you?" and t.llm_calls == 2
+    assert [(s.name, s.args["reply"]) for s in t.steps] == [
+        ("tray_guard", "I've already released the tray in the previous step.")]
+    assert all("already released" not in m["content"] for m in c.history())
+
+
+def test_repeated_false_claim_replaced_and_true_claims_untouched() -> None:
+    w = holding_world()
+    model = Snapshots(["The tray is already on the workbench.", "I've set the tray down on the workbench."])
+    c = Conversation(Planner(model, "m", catalog(), w, notes=NOTES))
+    t = c.turn("Put the tray down.")
+    assert t.reply == STILL_HOLDING and t.llm_calls == 2 and [s.name for s in t.steps] == ["tray_guard"] * 2
+    assert c.turns[-1][-1] == {"role": "assistant", "content": STILL_HOLDING}         # history holds the truth
+
+    w = world(tray="table", replies=["Got it."])                                       # released: claim is true
+    c, model = talk([[("lift_tray", {})], [("release_tray", {})], "Here's your tray.",
+                     "I've already released the tray."], w)
+    assert c.turn("Give me the tray.").reply == "Here's your tray."
+    t = c.turn("Let go of the tray.")
+    assert t.reply == "I've already released the tray." and t.llm_calls == 1 and not t.steps
+
+    w = holding_world()                                                                # motion this turn: no guard
+    c, model = talk([[("navigate_to", {"place": "living_room"})], "Here's your tray."], w)
+    assert c.turn("Bring me the tray.").reply == "Here's your tray." and w.holding
 
 
 class Recorder:
