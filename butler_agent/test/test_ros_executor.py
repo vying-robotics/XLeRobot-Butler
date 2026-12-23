@@ -52,13 +52,15 @@ class FakeRobot(Node):
         self.image = self.create_publisher(CompressedImage, "cams/head/image/compressed", qos_profile_sensor_data)
         self.create_timer(0.1, lambda: self.image.publish(CompressedImage(format="jpeg", data=b"\xff\xd8fake")))
         self.tf = TransformBroadcaster(self)
-        self.xy = DOCK_XY
+        self.xy = DOCK_XY                                         # None: no localization (no map pose published)
         self.create_timer(0.05, self.publish_pose)                # map pose, as AMCL + odometry give it
 
     def place(self, x: float, y: float) -> None:
         self.xy = (x, y)
 
     def publish_pose(self) -> None:
+        if self.xy is None:
+            return
         x, y = self.xy
         t = TransformStamped()
         t.header.frame_id, t.child_frame_id = "map", "base_footprint"
@@ -141,10 +143,6 @@ def robot():
     catalog = Catalog.from_files(CONFIG / "places.yaml", CONFIG / "skills.yaml")
     ex = RosExecutor(catalog, CONFIG / "places.yaml", vlm=vlm, vlm_model="fake", ask=lambda q: "the spoon",
                      looks=cup_looks())
-    deadline = time.monotonic() + 5.0
-
-    while ex.describe() != "docked at the workbench" and time.monotonic() < deadline:
-        time.sleep(0.1)
     yield SimpleNamespace(fake=fake, vlm=vlm, ex=ex)
     ex.close()
     spinner.shutdown()
@@ -152,9 +150,28 @@ def robot():
     rclpy.shutdown()
 
 
+def tf_subscriptions(ex) -> list[str]:
+    return [sub.topic_name for sub in ex.node.subscriptions if sub.topic_name in ("/tf", "/tf_static")]
+
+
 def test_describe_docked_and_dock_noop(robot) -> None:
-    assert robot.ex.describe() == "docked at the workbench"
+    assert robot.ex.describe() == "docked at the workbench"               # first lookup waits for map pose
     assert robot.ex.call("dock", {}) == "succeeded: already docked at the workbench"
+    assert tf_subscriptions(robot.ex) == []                               # TF only listened to during a lookup
+
+
+def test_position_unknown_without_map_pose(robot) -> None:
+    robot.fake.xy = None
+    wait, robot.ex.tf_wait_s = robot.ex.tf_wait_s, 0.3
+    try:
+        time.sleep(0.2)                                                   # pose already in flight is delivered
+        assert robot.ex.position() is None
+        assert robot.ex.describe() == "position unknown (no map pose: is localization running?)"
+        assert tf_subscriptions(robot.ex) == []
+    finally:
+        robot.ex.tf_wait_s = wait
+        robot.fake.place(*DOCK_XY)
+    assert robot.ex.describe() == "docked at the workbench"
 
 
 def test_navigation_results(robot) -> None:
@@ -197,11 +214,7 @@ def test_look_ask_and_errors(robot) -> None:
     assert robot.ex.call("fly", {}).startswith("error: no tool")
     assert robot.ex.call("put_away", {}).startswith("error: bad arguments")
     robot.fake.place(-0.96, 0.03)                                                  # living_room, off the dock
-    deadline = time.monotonic() + 3.0
-
-    while robot.ex.describe() == "docked at the workbench" and time.monotonic() < deadline:
-        time.sleep(0.1)
-    assert robot.ex.describe() == "at living_room, not docked"
+    assert robot.ex.describe() == "at living_room, not docked"                     # each lookup reads TF afresh
     assert robot.ex.call("look", {}) == "the workbench isn't in view: dock first"
 
 

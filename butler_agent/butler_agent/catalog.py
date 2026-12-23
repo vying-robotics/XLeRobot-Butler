@@ -88,7 +88,7 @@ class Catalog:
             cat.lower_skill = "lower_tray"
         return cat
 
-    def place_refusal(self, place) -> str | None:
+    def place_refusal(self, place: str | None) -> str | None:
         """Refusal of navigate_to(place) for a place it doesn't take, else None."""
         if place in STAGING_PLACES:
             return f"refused: {place} is where docking starts, not a place to go to: call dock to go to the workbench"

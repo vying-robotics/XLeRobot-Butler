@@ -16,7 +16,8 @@
                                 (scene.py, config/looks.yaml)
     ask_user                    ask callable (console now, speech later)
     describe                    map -> base_footprint: docked, at a place, or position;
-                                led by HOLDING THE TRAY while arms hold it (scene.holding_status)
+                                led by HOLDING THE TRAY while arms hold it (scene.holding_status).
+                                TF listened to only for each lookup (as skill runner's map_xy), not all of /tf
 
 One rclpy node, spun in a background thread; tool calls block planner's thread until robot is done.
 stop() cancels running skill and every navigation goal (Ctrl-C in planner CLI).
@@ -32,6 +33,7 @@ from butler_agent.scene import (after_failed_lift, checked_scene, HOLDING, holdi
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.duration import Duration
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile
@@ -58,6 +60,7 @@ class RosExecutor:
         # AMCL can be ~7 cm off dock pose (tag uncertainty within 2 cm). Same as skill runner's
         self.docked_tolerance, self.place_radius = 0.10, 0.4
         self.assume_docked = assume_docked             # bench sessions without localization (runner check_docked off)
+        self.tf_wait_s = 1.5                           # map pose lookup: wait this long for TF, else no localization
 
         self.node = Node(node_name)
         cb = ReentrantCallbackGroup()
@@ -78,8 +81,6 @@ class RosExecutor:
         self.holding = False                           # arms holding after lift_tray, until release_tray or lower_tray
         self.missed = False                            # camera saw last lift miss the tray
 
-        self.tf = Buffer()
-        TransformListener(self.tf, self.node)
         self.spinner = MultiThreadedExecutor()
         self.spinner.add_node(self.node)
         self.thread = threading.Thread(target=self.spinner.spin, daemon=True)
@@ -137,10 +138,18 @@ class RosExecutor:
 
     # Helpers
     def position(self) -> tuple[float, float] | None:
+        """Robot's position in map (map -> base_footprint); None without localization. TF only for this lookup."""
+        buf = Buffer()
+        listener = TransformListener(buf, self.node)
         try:
-            t = self.tf.lookup_transform("map", "base_footprint", rclpy.time.Time())
+            if not buf.can_transform("map", "base_footprint", rclpy.time.Time(),
+                                     timeout=Duration(seconds=self.tf_wait_s)):
+                return None
+            t = buf.lookup_transform("map", "base_footprint", rclpy.time.Time())
         except Exception:  # noqa: BLE001 - no localization yet
             return None
+        finally:
+            listener.unregister()
         return t.transform.translation.x, t.transform.translation.y
 
     @staticmethod
