@@ -67,8 +67,9 @@ class MockWorld:
 
     # Navigation (nav_skills: Trigger services, results on /skills/status)
     def _navigate_to(self, place: str) -> str:
-        if place not in self.catalog.places:
-            return f"refused: unknown place '{place}'. Known places: {', '.join(self.catalog.places)}"
+        refused = self.catalog.place_refusal(place)
+        if refused:
+            return refused
         if self.at == DOCK:
             return f"refused: go_to {place}: 0.00 m from the dock, undock first"
         scripted = self._scripted(f"navigate_to:{place}")

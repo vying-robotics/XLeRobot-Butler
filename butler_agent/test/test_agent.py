@@ -52,6 +52,22 @@ def test_catalog_from_profile() -> None:
     assert "orange pen" in put_away["function"]["parameters"]["properties"]["item"]["enum"]
 
 
+def test_workbench_is_dock_not_a_navigate_to_place() -> None:
+    cat = catalog()
+    tools = {t["function"]["name"]: t["function"] for t in cat.tools()}
+    places = tools["navigate_to"]["parameters"]["properties"]["place"]["enum"]
+    assert "workbench_front" not in places and "living_room" in places      # staging pose: dock() goes there
+    assert tools["dock"]["description"].startswith("The way to go to the workbench (the dock, home)")
+    assert "Not for the workbench: dock goes there." in tools["navigate_to"]["description"]
+
+    w = world()
+    assert w.call("undock", {}) == "succeeded: undocked, at workbench_front"
+    assert w.describe() == "at workbench_front, not docked"                 # still reported where it is
+    assert w.call("navigate_to", {"place": "workbench_front"}) == \
+        "refused: workbench_front is where docking starts, not a place to go to: call dock to go to the workbench"
+    assert w.at == "workbench_front" and w.call("dock", {}) == "succeeded: docked at the workbench"
+
+
 def test_catalog_prefers_one_arm_tidy() -> None:
     cat = Catalog.from_skills(["living_room"], {
         "handover_glue_stick": {"task": "Hand the glue stick to the right arm and put it in the cup"},

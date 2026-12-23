@@ -41,7 +41,7 @@ class FakeRobot(Node):
         self.status = self.create_publisher(String, "skills/status",
                                             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         labels = {"undock": "undock", "dock": "dock at workbench", "go_to_bedroom": "go_to bedroom",
-                  "go_to_living_room": "go_to living_room", "go_to_workbench_front": "go_to workbench_front"}
+                  "go_to_living_room": "go_to living_room"}
         for service, label in labels.items():
             self.create_service(Trigger, f"skills/{service}", lambda req, res, label=label: self.start(res, label))
 
@@ -163,10 +163,12 @@ def test_navigation_results(robot) -> None:
     robot.fake.nav["go_to living_room"] = "aborted (error 104)"
     assert robot.ex.call("navigate_to", {"place": "living_room"}) == \
         "aborted (error 104): go_to living_room didn't finish"
-    robot.fake.nav["go_to workbench_front"] = "refused: 0.10 m from the dock, undock first"
-    assert robot.ex.call("navigate_to", {"place": "workbench_front"}).startswith(
-        "refused: go_to workbench_front refused")
+    robot.fake.nav["go_to bedroom"] = "refused: 0.10 m from the dock, undock first"
+    assert robot.ex.call("navigate_to", {"place": "bedroom"}).startswith("refused: go_to bedroom refused")
+    robot.fake.nav.pop("go_to bedroom")
     assert robot.ex.call("navigate_to", {"place": "garage"}).startswith("refused: unknown place 'garage'")
+    assert robot.ex.call("navigate_to", {"place": "workbench_front"}) == (                # docking staging pose
+        "refused: workbench_front is where docking starts, not a place to go to: call dock to go to the workbench")
 
 
 def test_skill_checked_by_camera(robot) -> None:

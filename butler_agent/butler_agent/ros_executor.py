@@ -181,8 +181,8 @@ class RosExecutor:
 
         planner.Confirming asks for it before the person's yes.
         """
-        if name == "navigate_to" and args.get("place") not in self.catalog.places:
-            return f"refused: unknown place '{args.get('place')}'. Known places: {', '.join(self.catalog.places)}"
+        if name == "navigate_to":
+            return self.catalog.place_refusal(args.get("place"))
         if name in ("put_away", "place_bucket", "lift_tray") and self.holding:
             item = self.catalog.items.get(args.get("item", ""))
             skill = {"put_away": item.skill if item else "put_away", "place_bucket": self.catalog.bucket_skill,

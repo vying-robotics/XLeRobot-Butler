@@ -1,6 +1,7 @@
 """Tool catalog: what planner may call, read from robot profile (places file + skills file).
 
-    places   nav_skills places file (place_names); workbench docking is separate (dock, undock)
+    places   nav_skills places file (place_names), less docking staging pose (STAGING_PLACES):
+                 going to the workbench is dock(), which drives to staging itself (navigate_to there stops ~1 m short)
     items    skills file: tidy_<item> and handover_<item> skills, task "Put the <item> in the <container>"
     bucket   skills file: place_bucket
     tray     skills file: lift_tray (hold ending: arms keep holding small tray until skills/return_to_rest),
@@ -29,6 +30,7 @@ import yaml
 MOTION_TOOLS = ("navigate_to", "undock", "dock", "put_away", "place_bucket", "lift_tray", "release_tray",
                 "lower_tray")
 SELF_CONFIRMING = ("release_tray",)   # asks the person itself: no second confirmation before it
+STAGING_PLACES = ("workbench_front",)  # nav_skills' docking staging pose: where dock() starts, not a navigate_to place
 
 RELEASE_QUESTION = "Please take the tray from my hands, and tell me when you have it."
 MISSED_QUESTION = "I think I missed the tray. Are my grippers empty, so I can lower my arms?"
@@ -65,8 +67,11 @@ class Catalog:
 
     @classmethod
     def from_skills(cls, places: list[str], skills: dict) -> "Catalog":
-        """Map skills file entries to items; a one-arm tidy skill wins over a two-arm handover for the same item."""
-        cat = cls(places=places)
+        """Map skills file entries to items; a one-arm tidy skill wins over a two-arm handover for the same item.
+
+        Places: navigate_to's, without docking staging pose (STAGING_PLACES).
+        """
+        cat = cls(places=[p for p in places if p not in STAGING_PLACES])
         for prefix in ("tidy_", "handover_"):
             for name, spec in skills.items():
                 if not name.startswith(prefix):
@@ -83,13 +88,23 @@ class Catalog:
             cat.lower_skill = "lower_tray"
         return cat
 
+    def place_refusal(self, place) -> str | None:
+        """Refusal of navigate_to(place) for a place it doesn't take, else None."""
+        if place in STAGING_PLACES:
+            return f"refused: {place} is where docking starts, not a place to go to: call dock to go to the workbench"
+        if place not in self.places:
+            return f"refused: unknown place '{place}'. Known places: {', '.join(self.places)}"
+        return None
+
     def tools(self) -> list[dict]:
         """Return tools as OpenAI function-calling schemas."""
         tools = [
-            _tool("navigate_to", "Drive to a named place in the home. Refused while docked: undock first.",
+            _tool("navigate_to", "Drive to a named place in the home. Refused while docked: undock first. "
+                                 "Not for the workbench: dock goes there.",
                   place=("string", "Place name", self.places)),
             _tool("undock", "Back out of workbench dock into the room. Needed before navigate_to."),
-            _tool("dock", "Drive back to workbench and dock there. Arm skills and look only work while docked."),
+            _tool("dock", "The way to go to the workbench (the dock, home): drive back to it and dock there. "
+                          "Arm skills and look only work while docked."),
             _tool("look", "Look at workbench table with the head camera (only while docked). "
                           "Returns which known items are on the table and in each container, "
                           "and where the bucket is."),
