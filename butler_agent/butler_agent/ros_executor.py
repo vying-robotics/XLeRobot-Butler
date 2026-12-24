@@ -181,6 +181,10 @@ class RosExecutor:
             return f"timeout: {label} didn't finish in {timeout:.0f} s, stopped"
         return text[len(prefix):]
 
+    def noop(self, name: str, args: dict) -> bool:
+        """Motion call that won't move robot (dock while docked): planner. Confirming runs it without asking."""
+        return name == "dock" and self.where() == "docked at the workbench"
+
     def refusal(self, name: str, args: dict) -> str | None:
         """Refusal a motion call gets before it starts, else None: checks that need no person.
 

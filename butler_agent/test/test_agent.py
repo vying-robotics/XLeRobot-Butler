@@ -345,6 +345,21 @@ def test_confirmation_comes_after_the_executors_own_refusal() -> None:
     assert acting.call("look", {}) == "succeeded" and len(asked) == 1            # look isn't motion
 
 
+def test_dock_while_docked_runs_without_asking() -> None:
+    from butler_agent.planner import Confirming
+    asked = []
+    w = world()                                  # starts docked
+    acting = Confirming(w, lambda step: asked.append(step) or False)    # person would say no
+    assert acting.call("dock", {}) == "succeeded: already docked at the workbench" and asked == []
+    assert acting.call("undock", {}).startswith("refused: the person didn't allow") and asked == ["undock({})"]
+
+
+def test_transcript_records_robot_state() -> None:
+    from butler_agent.planner import Transcript
+    assert Transcript(request="Put the glue stick away.", robot="docked at the workbench").to_dict()["robot"] == \
+        "docked at the workbench"
+
+
 def test_catalog_tray_tools_and_release_answers() -> None:
     from butler_agent.catalog import has_taken
     cat = catalog()

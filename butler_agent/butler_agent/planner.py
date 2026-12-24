@@ -68,10 +68,11 @@ class Transcript:
     llm_calls: int = 0
     llm_s: float = 0.0
     stopped: str = ""                       # why loop ended early (tool call limit, model error)
+    robot: str = ""                         # "Robot now" the planner was given (location, holding)
     messages: list[dict] = field(default_factory=list, repr=False)   # sent to model, system prompt first
 
     def to_dict(self) -> dict:
-        return {"request": self.request, "reply": self.reply, "llm_calls": self.llm_calls,
+        return {"request": self.request, "robot": self.robot, "reply": self.reply, "llm_calls": self.llm_calls,
                 "llm_s": round(self.llm_s, 2), "stopped": self.stopped,
                 "steps": [{"name": s.name, "args": s.args, "result": s.result} for s in self.steps]}
 
@@ -111,9 +112,8 @@ class Planner:
 
         history: earlier turns' messages (no system prompt), sent between system prompt and this request.
         """
-        t = Transcript(request=request)
-        system = SYSTEM + (f"\n\n{self.notes}" if self.notes else "") + \
-            (f"\n\nRobot now: {self.executor.describe()}." if hasattr(self.executor, "describe") else "")
+        t = Transcript(request=request, robot=self.executor.describe() if hasattr(self.executor, "describe") else "")
+        system = SYSTEM + (f"\n\n{self.notes}" if self.notes else "") + (f"\n\nRobot now: {t.robot}." if t.robot else "")
         messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": request}]
         t.messages = messages
         corrected = False                   # tray guard asked model again (HELD_NOTE)
@@ -198,6 +198,7 @@ class Confirming:
     """Executor wrapper: each motion tool call waits for the person's yes (confirmation before motion).
 
     release_tray asks the person itself (catalog.SELF_CONFIRMING): no second question before it.
+    A call the executor says won't move robot (noop: dock while docked) runs without the question.
     """
 
     def __init__(self, inner, confirm):
@@ -209,6 +210,9 @@ class Confirming:
             refused = refusal(name, args) if refusal else None
             if refused:
                 return refused
+            noop = getattr(self.inner, "noop", None)
+            if noop and noop(name, args):                      # nothing would move: no question
+                return self.inner.call(name, args)
             if not self.confirm(f"{name}({json.dumps(args)})"):
                 return "refused: the person didn't allow this step"
         return self.inner.call(name, args)

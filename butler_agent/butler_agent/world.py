@@ -87,6 +87,10 @@ class MockWorld:
         self.at = "workbench_front"
         return "succeeded: undocked, at workbench_front"
 
+    def noop(self, name: str, args: dict) -> bool:
+        """Motion call that won't move robot (dock while docked): runs without person's yes."""
+        return name == "dock" and self.at == DOCK
+
     def _dock(self) -> str:
         if self.at == DOCK:
             return "succeeded: already docked at the workbench"
