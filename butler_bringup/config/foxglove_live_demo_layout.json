@@ -486,80 +486,12 @@
       "foxglovePanelTitle": "Tool call",
       "defaultExpanded": false
     },
-    "Indicator!state_drive": {
-      "path": "/agent/state.data",
-      "style": "background",
-      "fallbackColor": "#3a3a3a",
-      "fallbackLabel": "Waiting for the robot",
-      "foxglovePanelTitle": "Robot is",
-      "rules": [
-        {
-          "operator": "=",
-          "rawValue": "listening",
-          "color": "#2f7fd8",
-          "label": "Listening"
-        },
-        {
-          "operator": "=",
-          "rawValue": "thinking",
-          "color": "#c9952b",
-          "label": "Thinking"
-        },
-        {
-          "operator": "=",
-          "rawValue": "looking",
-          "color": "#8a5bd6",
-          "label": "Looking at the table"
-        },
-        {
-          "operator": "=",
-          "rawValue": "asking",
-          "color": "#2aa89a",
-          "label": "Asking you"
-        },
-        {
-          "operator": "=",
-          "rawValue": "acting",
-          "color": "#e0662f",
-          "label": "Moving"
-        },
-        {
-          "operator": "=",
-          "rawValue": "speaking",
-          "color": "#3fa34d",
-          "label": "Speaking"
-        },
-        {
-          "operator": "=",
-          "rawValue": "ended",
-          "color": "#6b6b6b",
-          "label": "Session ended"
-        }
-      ],
-      "fontSize": 36
-    },
-    "RawMessages!heard_drive": {
-      "topicPath": "/agent/heard.data",
-      "diffEnabled": false,
-      "showFullMessageForDiff": false,
-      "fontSize": 20,
-      "foxglovePanelTitle": "You said",
-      "defaultExpanded": false
-    },
-    "RawMessages!reply_drive": {
-      "topicPath": "/agent/reply.data",
-      "diffEnabled": false,
-      "showFullMessageForDiff": false,
-      "fontSize": 20,
-      "foxglovePanelTitle": "Robot says",
-      "defaultExpanded": false
-    },
     "RawMessages!skill_drive": {
       "topicPath": "/skills/status.data",
       "diffEnabled": false,
       "showFullMessageForDiff": false,
       "fontSize": 14,
-      "foxglovePanelTitle": "Skill runner",
+      "foxglovePanelTitle": "Skill status",
       "defaultExpanded": false
     },
     "Tab!live": {
@@ -569,7 +501,7 @@
           "title": "Drive",
           "layout": {
             "direction": "column",
-            "splitPercentage": 80,
+            "splitPercentage": 90,
             "first": {
               "first": "3D!nav",
               "second": {
@@ -628,21 +560,7 @@
               "direction": "row",
               "splitPercentage": 58
             },
-            "second": {
-              "direction": "row",
-              "splitPercentage": 22,
-              "first": "Indicator!state_drive",
-              "second": {
-                "direction": "row",
-                "splitPercentage": 67,
-                "first": {
-                  "direction": "row",
-                  "first": "RawMessages!heard_drive",
-                  "second": "RawMessages!reply_drive"
-                },
-                "second": "RawMessages!skill_drive"
-              }
-            }
+            "second": "RawMessages!skill_drive"
           }
         },
         {
