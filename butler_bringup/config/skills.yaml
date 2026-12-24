@@ -138,12 +138,12 @@ skill_runner:
         - --interactive=true
         - --fps=30
     tidy_zones_glue_dagger1:      # glue stick into tray
-      policy: smolvla_tidy_zones_glue_round4_nobench
+      policy: smolvla_tidy_zones_glue_nobucket_ext2
       args:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_glue_round4_nobench 8K
+        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_glue_nobucket_ext2 (16K, last = 004000)
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
@@ -249,7 +249,7 @@ skill_runner:
       timeout_s: 45.0       # live demo: successes take 16-28 s
       done_check: Is the pink eraser inside the blue tray? Answer yes or no.
       session: tidy_zones
-    tidy_glue_stick:        # glue stick no-bench model
+    tidy_glue_stick:        # glue stick no-bucket model
       task: Put the glue stick in the tray
       timeout_s: 45.0       # live demo
       done_check: Is the glue stick inside the blue tray? Answer yes or no.
