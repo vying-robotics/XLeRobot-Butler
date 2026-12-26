@@ -1,0 +1,20 @@
+source,source_episode,outcome,layout,scene
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,3,succeeded,P3,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,4,failed,P4,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,3,failed,P2,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,2,succeeded,P1,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_20261218_063837,0,failed,GF2,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_erasers_centered_ext2_20261223_211547,1,failed,NB2-P,no bucket
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_193625,0,succeeded,,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_195335,0,failed,P4,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,2,failed,P2,"tray zones, bucket centered"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,5,succeeded,P5,"tray zones, bucket centered"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,20,succeeded,V1,"tray zones, bucket centered"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261223_210659,1,failed,NB2-P,no bucket
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_194045,1,succeeded,,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,2,failed,P2,"tray zones, bucket left"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,5,succeeded,P5,"tray zones, bucket centered"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,12,failed,GT4,"tray zones, bucket centered"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,1,succeeded,P1,no bucket
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,4,failed,P4,no bucket
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,7,failed,GI4,no bucket

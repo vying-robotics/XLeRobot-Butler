@@ -1,0 +1,130 @@
+{
+  "env": {
+    "name": "real_robot",
+    "task": "Put the pink eraser in the tray",
+    "fps": 10,
+    "robot": {
+      "type": "xlerobot_single_arm",
+      "id": "xlerobot",
+      "arm": "right",
+      "port1": "/dev/xlerobot_left",
+      "port2": "/dev/xlerobot_right",
+      "cameras": {
+        "head": {
+          "type": "opencv",
+          "index_or_path": "/dev/cam_head",
+          "width": 640,
+          "height": 480,
+          "fps": 30,
+          "fourcc": "MJPG"
+        },
+        "right_wrist": {
+          "type": "opencv",
+          "index_or_path": "/dev/cam_right_wrist",
+          "width": 640,
+          "height": 480,
+          "fps": 30,
+          "fourcc": "MJPG"
+        }
+      },
+      "max_command_step_deg": 8.0,
+      "max_relative_target": 15.0,
+      "hold_other_arm": true
+    },
+    "teleop": {
+      "type": "xlerobot_leader_ee",
+      "id": "xlerobot_leader",
+      "arm": "right",
+      "left_arm_port": "/dev/leader_left",
+      "right_arm_port": "/dev/leader_right",
+      "end_effector_step_sizes": {
+        "x": 0.01,
+        "y": 0.01,
+        "z": 0.01
+      }
+    },
+    "processor": {
+      "control_mode": "leader",
+      "observation": {
+        "add_joint_velocity_to_observation": false,
+        "add_current_to_observation": false,
+        "add_ee_pose_to_observation": false,
+        "display_cameras": false
+      },
+      "image_preprocessing": {
+        "crop_params_dict": {
+          "observation.images.head": [
+            110,
+            220,
+            340,
+            340
+          ],
+          "observation.images.right_wrist": [
+            0,
+            0,
+            480,
+            640
+          ]
+        },
+        "resize_size": [
+          128,
+          128
+        ]
+      },
+      "gripper": {
+        "use_gripper": true,
+        "gripper_penalty": -0.02
+      },
+      "reset": {
+        "fixed_reset_joint_positions": [
+          0.0,
+          194.0,
+          179.0,
+          69.9,
+          -1.6,
+          28.2
+        ],
+        "reset_time_s": 12.0,
+        "control_time_s": 20.0,
+        "terminate_on_success": true
+      },
+      "inverse_kinematics": {
+        "urdf_path": "training/hil_serl/urdf/xlerobot_right_arm.urdf",
+        "target_frame_name": "gripper_frame_link",
+        "end_effector_bounds": {
+          "min": [
+            0.16,
+            -0.15,
+            -0.011
+          ],
+          "max": [
+            0.42,
+            0.12,
+            0.14
+          ]
+        },
+        "end_effector_step_sizes": {
+          "x": 0.01,
+          "y": 0.01,
+          "z": 0.01
+        }
+      },
+      "reward_classifier": {
+        "pretrained_path": null,
+        "success_threshold": 0.9,
+        "success_reward": 1.0
+      },
+      "max_gripper_pos": 30.0
+    }
+  },
+  "dataset": {
+    "repo_id": "local/hil_right_pink_eraser",
+    "root": null,
+    "task": "Put the pink eraser in the tray",
+    "num_episodes_to_record": 10,
+    "replay_episode": null,
+    "push_to_hub": false
+  },
+  "mode": null,
+  "device": "cpu"
+}

@@ -1,0 +1,558 @@
+source,episode_index,skill,item,container,scene,date,outcome,outcome_source,failure_tags,block,trial,layout,note
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_203622,0,,pink eraser,tray,"tray zones, bucket left",Dec 16,unlabelled,,,,,,
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,0,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,discarded,human,,trials_eval1_molmo,1,P1,warm-up (not scored)
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,1,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,succeeded,human,,trials_eval1_molmo,2,P1,
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,2,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,succeeded,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_molmo,3,P2,
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,3,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eval1_molmo,4,P3,
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,4,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,wrong_arm,trials_eval1_molmo,5,P4,"right arm moved toward item but hung halfway, then wrong_arm repeatedly tried to rise up"
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,5,tidy_pink_eraser_molmo,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,off_target,trials_eval1_molmo,6,P5,multiple grasp attempts at the same grasp site
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,6,tidy_white_eraser_molmo,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_molmo,7,W1,multiple grasp attempts at same grasp site
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,7,tidy_white_eraser_molmo,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",trials_eval1_molmo,8,W2,gripper on top of item and multiple grasp attempts at same grasp site
+rollout_flywheel_molmoact2_tidy_zones_nocup1_20261216_204318,8,tidy_white_eraser_molmo,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eval1_molmo,9,W3,
+rollout_flywheel_smolvla_butler_v1,0,place_bucket,bucket,tray,bucket into tray,,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_202525,0,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_202525,1,place_bucket,bucket,tray,bucket into tray,Dec 04,failed,human,tilted_item,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,0,place_bucket,bucket,tray,bucket into tray,Dec 04,failed,human,tilted_item,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,1,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,2,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,3,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,shifted_container,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,4,place_bucket,bucket,tray,bucket into tray,Dec 04,failed,human,tilted_item,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,5,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,6,tidy_orange_pen,orange pen,cup,cup scene,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,7,tidy_orange_pen,orange pen,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,8,tidy_spoon,spoon,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_212530,9,tidy_spoon,spoon,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target, self_collision",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_215306,0,tidy_fork,fork,cup,cup scene,Dec 04,failed,human,"no_close, no_grasp",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_215306,1,tidy_fork,fork,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_215306,2,tidy_screwdriver,screwdriver,bucket,cup scene,Dec 04,discarded,human,"no_grasp, off_target, wrong_container",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_215306,3,tidy_screwdriver,screwdriver,bucket,cup scene,Dec 04,discarded,human,"no_grasp, off_target, self_collision, wrong_container",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,0,tidy_orange_pen,orange pen,cup,cup scene,Dec 04,failed,human,"misaligned_gripper, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,1,tidy_orange_pen,orange pen,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,2,tidy_orange_pen,orange pen,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target, shifted_container",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,3,tidy_spoon,spoon,cup,cup scene,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,4,tidy_spoon,spoon,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target, shifted_container",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,5,tidy_spoon,spoon,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,6,tidy_fork,fork,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,7,tidy_fork,fork,cup,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,8,tidy_fork,fork,cup,cup scene,Dec 04,failed,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,9,tidy_screwdriver,screwdriver,bucket,cup scene,Dec 04,failed,human,,,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,10,tidy_screwdriver,screwdriver,bucket,cup scene,Dec 04,failed,human,"misaligned_gripper, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,11,tidy_screwdriver,screwdriver,bucket,cup scene,Dec 04,failed,human,"no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_20261204_234839,12,place_bucket,bucket,tray,bucket into tray,Dec 04,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v1_h264,0,place_bucket,bucket,tray,bucket into tray,,succeeded,human,shifted_container,,,,
+rollout_flywheel_smolvla_butler_v1_rtc_20261205_211903,0,,orange pen,cup,cup scene,Dec 05,unlabelled,,,,,,
+rollout_flywheel_smolvla_butler_v1_rtc_20261205_212414,0,,orange pen,cup,cup scene,Dec 05,unlabelled,,,,,,
+rollout_flywheel_smolvla_butler_v1_served_20261205_213846,0,tidy_orange_pen,orange pen,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_grasp, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_butler_v1_served_20261205_213846,1,tidy_spoon,spoon,cup,cup scene,Dec 05,failed,human,"no_close, no_grasp, self_collision, shifted_container",,,,
+rollout_flywheel_smolvla_butler_v1_served_20261205_213846,2,tidy_fork,fork,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_butler_v1_served_20261205_213846,3,place_bucket,bucket,tray,bucket into tray,Dec 05,succeeded,human,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,0,,orange pen,cup,,Dec 08,unlabelled,,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,1,tidy_white_eraser,bucket,tray,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,2,tidy_white_eraser,white eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,3,tidy_pink_eraser,pink eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,4,tidy_pink_eraser,pink eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,5,tidy_white_eraser,white eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,6,tidy_pink_eraser,pink eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,7,tidy_orange_pen,orange pen,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,8,tidy_orange_pen,orange pen,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,9,tidy_glue_stick,glue stick,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_061656,10,tidy_glue_stick,glue stick,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_064811,0,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_064811,1,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261209_064811,2,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261210_214917,0,tidy_glue_stick,glue stick,cup,,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261214_030020,0,place_bucket,bucket,tray,bucket into tray,Dec 13,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261214_230637,0,place_bucket,bucket,tray,bucket into tray,Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261214_232655,0,place_bucket,bucket,tray,bucket into tray,Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261218_053452,0,place_bucket,bucket,tray,bucket into tray,Dec 17,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261218_170111,0,place_bucket,bucket,tray,bucket into tray,Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261218_172602,0,place_bucket,bucket,tray,bucket into tray,Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_004822,0,place_bucket,bucket,tray,bucket into tray,Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_203537,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_205820,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_230821,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_233521,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261219_234616,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_20261220_043347,0,place_bucket,bucket,tray,bucket into tray,Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_rtc5_20261209_053919,0,,orange pen,cup,,Dec 08,unlabelled,,,,,,
+rollout_flywheel_smolvla_butler_v2_served_20261210_225659,0,tidy_glue_stick,glue stick,cup,,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_served_local_20261209_054630,0,,orange pen,cup,,Dec 08,unlabelled,,,,,,
+rollout_flywheel_smolvla_butler_v2_served_local_20261209_054630,1,tidy_white_eraser,white eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_butler_v2_served_local_20261209_054630,2,tidy_white_eraser,white eraser,cup,,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,0,,glue stick,cup,,Dec 10,unlabelled,,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,1,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,2,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,3,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,4,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_10k_20261211_020335,5,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_20261211_022844,0,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_20261211_022844,1,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_20261211_022844,2,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_20261211_022844,3,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_handover_v1_20261211_022844,4,handover_glue_stick,glue stick,cup,handover,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_022703,0,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,0,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,1,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,2,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,3,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,4,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,5,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,6,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,7,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_025402,8,place_bucket,bucket,tray,bucket into tray,Dec 07,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,0,,bucket,tray,,Dec 08,unlabelled,,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,1,,bucket,tray,,Dec 08,unlabelled,,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,2,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,3,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,4,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,5,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,6,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,7,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,8,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,9,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,10,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_realsim_v8_ros2control_20261208_182656,11,place_bucket,bucket,tray,bucket into tray,Dec 08,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v1_10k_20261205_205746,0,tidy_orange_pen,orange pen,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_grasp, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_v1_10k_20261205_205746,1,tidy_spoon,spoon,cup,cup scene,Dec 05,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v1_10k_20261205_210912,0,tidy_fork,fork,cup,cup scene,Dec 05,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,0,tidy_orange_pen,orange pen,cup,cup scene,Dec 05,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,1,tidy_orange_pen,orange pen,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_close, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,2,tidy_orange_pen,orange pen,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_close, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,3,tidy_spoon,spoon,cup,cup scene,Dec 05,failed,human,"no_grasp, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,4,tidy_spoon,spoon,cup,cup scene,Dec 05,failed,human,"misaligned_gripper, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,5,tidy_spoon,spoon,cup,cup scene,Dec 05,failed,human,"no_close, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,6,tidy_fork,fork,cup,cup scene,Dec 05,failed,human,"no_grasp, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,7,tidy_fork,fork,cup,cup scene,Dec 05,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v1_20261205_203903,8,tidy_fork,fork,cup,cup scene,Dec 05,failed,human,"no_close, no_grasp, off_target",,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,0,tidy_white_eraser,white eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,1,tidy_white_eraser,white eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,2,tidy_pink_eraser,pink eraser,cup,cup scene,Dec 06,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,3,tidy_pink_eraser,pink eraser,cup,cup scene,Dec 06,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,4,tidy_white_eraser,white eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,5,tidy_pink_eraser,pink eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,6,tidy_white_eraser,white eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,7,tidy_pink_eraser,pink eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,8,tidy_white_eraser,white eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261206_203115,9,tidy_pink_eraser,pink eraser,cup,cup scene,Dec 06,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261210_214204,0,tidy_white_eraser,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261210_214204,1,tidy_white_eraser,orange pen,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_032520,0,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_033110,0,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_034045,0,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_034045,1,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_035725,0,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_035725,1,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_041000,0,white_eraser_a,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_041000,1,pink_eraser_a,pink eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_20261211_211250,0,white_eraser_a,white eraser,cup,cup scene,Dec 11,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_032915,0,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_033359,0,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_033359,1,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_034712,0,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_034712,1,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_034712,2,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_040341,0,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_040341,1,white_eraser_b,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_042209,0,pink_eraser_b,pink eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_dagger1_20261211_042209,1,pink_eraser_b,pink eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_rtc5_20261210_215844,0,tidy_white_eraser,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_rtc5_20261210_221810,0,,white eraser,cup,cup scene,Dec 10,unlabelled,,,,,,
+rollout_flywheel_smolvla_tidy_v2_served_20261210_224447,0,tidy_white_eraser,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_v2_served_chunk_20261210_233321,0,,white eraser,cup,cup scene,Dec 10,unlabelled,,,,,,
+rollout_flywheel_smolvla_tidy_v2_served_chunk_20261210_233924,0,tidy_white_eraser,white eraser,cup,cup scene,Dec 10,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,shifted_container,trials,1,P1,warm-up (not counted); success by user
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials,2,P1,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,2,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, pushed_item",trials,3,P2,"2 retries: 1 off_target, pushed_item, misaligned_gripper; 2 off_target, pushed_item, misaligned_gripper; 3 timeout while approaching"
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,3,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials,4,P3,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,4,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target",trials,5,P4,"1 retry: 1 off_target, misaligned_gripper; 2 off_target, misaligned_gripper"
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,5,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, shifted_container",trials,6,P5,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,6,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,off_target,trials,7,P6,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,7,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"dropped_item, no_release, off_target",trials,8,P7,"1 retry: 1 no_release; 2 dropped_item, off_target"
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,8,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, pushed_item",trials,9,P8,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,9,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"off_target, pushed_item",trials,10,P9,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,10,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,off_target,trials,11,P10,1 retry: 1 off_target; 2 success
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,11,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials,12,W1,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,12,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials,13,W2,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,13,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target",trials,14,W3,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,14,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,off_target,trials,15,W4,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,15,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"off_target, pushed_item",trials,16,W5,
+rollout_flywheel_smolvla_tidy_zones_20261212_194518,16,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,off_target,trials,17,W6,1 retry: 1 off_target; 2 off_target
+rollout_flywheel_smolvla_tidy_zones_20261214_230443,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261214_230443,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261214_230827,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261214_230827,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261214_233311,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261214_233311,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_032340,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_032340,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_221059,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_eraser_served,1,P1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,2,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_eraser_served,2,P1,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,3,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eraser_served,3,P2,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,4,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_eraser_served,4,P3,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,5,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target",trials_eraser_served,5,P4,"1 retry: 1 off_target, misaligned_gripper; 2 timed_out"
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,6,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eraser_served,6,P5,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,7,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 15,succeeded,human,tilted_item,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,8,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 15,succeeded,human,rotated_item,,,,
+rollout_flywheel_smolvla_tidy_zones_20261215_221609,9,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 15,failed,human,held_item,trials_eraser_served,9,W3,
+rollout_flywheel_smolvla_tidy_zones_20261218_004535,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,discarded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_demo_live,1,P1,
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"dropped_item, no_release, off_target, pushed_item",trials_demo_live,2,P1,"2 retries: 1 pushed_item, no_release; 2 no_release; 3 dropped_item, off_target; rotated the eraser, grasped it across its thin width"
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,2,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_demo_live,3,P1,
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,3,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,shifted_container,trials_demo_live,4,P1,
+rollout_flywheel_smolvla_tidy_zones_20261218_004926,4,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_demo_live,5,P1,
+rollout_flywheel_smolvla_tidy_zones_20261218_055051,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261218_055051,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261218_062426,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,no_movement,,,,
+rollout_flywheel_smolvla_tidy_zones_20261218_063356,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,no_movement,,,,
+rollout_flywheel_smolvla_tidy_zones_20261218_063837,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,no_movement,trials_demo_glue_first,6,GF2,
+rollout_flywheel_smolvla_tidy_zones_20261218_171851,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_005638,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_204208,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_231556,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_231556,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_233630,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_233630,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_20261219_234826,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,discarded,human,"off_target, pushed_item",trials_eraser_dagger,1,P1,"warm-up (not counted); 1 retry: 1 off_target; 2 off_target, pushed_item"
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,failed,human,"off_target, pushed_item, shifted_container",trials_eraser_dagger,2,P1,"1 retry: 1 off_target, pushed_item; 2 off_target, pushed_item, shifted_container"
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,2,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,failed,human,"misaligned_gripper, off_target, pushed_container, shifted_container",trials_eraser_dagger,3,P2,
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,3,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eraser_dagger,4,P3,"1 retry: 1 off_target, pushed_item, shifted_container, misaligned_gripper; 2 off_target"
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,4,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,succeeded,human,"misaligned_gripper, off_target",trials_eraser_dagger,5,P4,initially off_target but corrected
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,5,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 13,failed,human,off_target,trials_eraser_dagger,6,P5,unsuccessful corrections made with multiple grasp attempts
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,6,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 13,failed,human,"misaligned_gripper, off_target",trials_eraser_dagger,7,W1,multiple off_target grasp attempts without correction
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,7,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 13,failed,human,"misaligned_gripper, off_target",trials_eraser_dagger,8,W2,
+rollout_flywheel_smolvla_tidy_zones_dagger1_20261213_203513,8,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 13,succeeded,human,,trials_eraser_dagger,9,W3,
+rollout_flywheel_smolvla_tidy_zones_erasers_centered_ext2_20261223_211547,0,tidy_pink_eraser_ec,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_nobucket,9,NB1-P,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_erasers_centered_ext2_20261223_211547,1,tidy_pink_eraser_ec,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_nobucket,10,NB2-P,multiple grasp attempts with gripper on top of item
+rollout_flywheel_smolvla_tidy_zones_erasers_centered_ext2_20261223_211547,2,tidy_pink_eraser_ec,pink eraser,tray,no bucket,Dec 23,failed,human,off_target,trials_eval5_nobucket,11,NB3-P,1 retry: 1 off_target; 2 off_target
+rollout_flywheel_smolvla_tidy_zones_erasers_centered_ext2_20261223_211547,3,tidy_pink_eraser_ec,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_nobucket,12,NB4-P,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_192728,0,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,discarded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_193625,0,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_194409,0,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_194409,1,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_195335,0,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"ejected_item, misaligned_gripper, off_target, puhsed_item, pushed_item",trials_eval1_erasers_new,10,P4,"3 retries: 1 off_target, misaligned_gripper; 2 off_target, pushed_item, misaligned_gripper; 3 off_target, misaligned_gripper; 4 off_target, ejected_item, misaligned_gripper"
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_195335,1,tidy_pink_eraser_fly1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_erasers_new,11,P5,multiple grasp attempts at the same grasp site
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_200627,0,tidy_white_eraser_fly1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_200627,1,tidy_white_eraser_fly1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_erasers_new,15,W2,gripper on top of item
+rollout_flywheel_smolvla_tidy_zones_fly1_20261216_201407,0,tidy_white_eraser_fly1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_erasers_new,18,W3,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,discarded,human,,trials_glue,1,G1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,1,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"off_target, pushed_item",trials_glue,2,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,2,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"dropped_item, ejected_item, misaligned_gripper",trials_glue,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,3,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target",trials_glue,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,4,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,discarded,human,,trials_glue,5,G4,"setup: glue stick placed in the left zone instead of right point 3 (layout G4), run by the left arm; seen: off_target, pushed_item, tilted_container"
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,5,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"ejected_item, off_target, pushed_item",trials_glue,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,6,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,off_target,trials_glue,7,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,7,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, pushed_item",trials_glue,8,G7,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,8,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target",trials_glue,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,9,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"ejected_item, off_target, pushed_item",trials_glue,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_033429,10,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials_glue,11,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials_eraser_glue,1,P1,warm-up (not counted); success by user
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials_eraser_glue,2,P1,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,2,tidy_pink_eraser,glue stick,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eraser_glue,3,P2,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,3,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eraser_glue,4,P3,"2 retries: 1 off_target, pushed_item, misaligned_gripper; 2 off_target, pushed_item; 3 off_target"
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,4,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"misaligned_gripper, off_target",trials_eraser_glue,5,P4,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,5,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"off_target, pushed_item",trials_eraser_glue,6,P5,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,6,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,succeeded,human,,trials_eraser_glue,7,W1,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,7,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,"off_target, pushed_item",trials_eraser_glue,8,W2,
+rollout_flywheel_smolvla_tidy_zones_glue_20261213_045242,8,tidy_white_eraser,white eraser,tray,"tray zones, bucket left",Dec 12,failed,human,off_target,trials_eraser_glue,9,W3,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,discarded,human,,trials_glue_dagger,1,G1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,1,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,failed,human,off_target,trials_glue_dagger,2,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,2,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,failed,human,dropped_item,trials_glue_dagger,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,3,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,,trials_glue_dagger,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,4,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,,trials_glue_dagger,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,5,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,,trials_glue_dagger,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,6,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,shifted_container,trials_glue_dagger,7,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,7,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,failed,human,"ejected_item, off_target, pushed_item",trials_glue_dagger,8,G7,correction made on approach
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,8,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,,trials_glue_dagger,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,9,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,failed,human,off_target,trials_glue_dagger,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261214_202045,10,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 14,succeeded,human,,trials_glue_dagger,11,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_served,1,G1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,1,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_served,2,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,2,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"ejected_item, misaligned_gripper, off_target, pushed_item",trials_glue_served,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,3,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,off_target,trials_glue_served,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,4,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"off_target, pushed_item",trials_glue_served,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,5,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target",trials_glue_served,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,6,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"ejected_item, off_target",trials_glue_served,7,G6,"1 retry: 1 off_target, pushed_item, shifted_container; 2 wrong_arm, wrong_item, off_target"
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,7,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,off_target,trials_glue_served,8,G7,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,8,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_served,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,9,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"ejected_item, off_target, pushed_item",trials_glue_served,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_224327,10,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_served,11,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_233629,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,discarded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_234037,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_235441,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261215_235441,1,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target, pushed_item",trials_glue_ab,7,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261216_000445,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_ab,10,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,ejected_item,trials_demo_live,6,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,1,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",trials_demo_live,7,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,2,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_demo_live,8,G10,"1 retry: 1 success; 2 wrong_arm, wrong_item"
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,3,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_demo_live,9,G10,"1 retry: 1 success; 2 wrong_arm, off_target"
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,4,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"ejected_item, shifted_container",trials_demo_live,10,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,5,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_glue_r5a,1,R5A,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,6,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_glue_r5a,2,R5A,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,7,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,"misaligned_gripper, off_target, pushed_item",trials_glue_r5a,3,R5A,first and second grasp attempts off_target and pushed_item
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,8,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_glue_r5a,4,R5A,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_005903,9,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_glue_r5a,5,R5A,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_062121,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,pushed_item,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_062637,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_063537,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",trials_demo_glue_first,5,GF1,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261218_171724,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261219_005503,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 18,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261219_204043,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261219_231441,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_20261219_234938,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket left",Dec 19,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_sync_20261215_233835,0,tidy_glue_stick_sync,glue stick,tray,"tray zones, bucket left",Dec 15,discarded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_sync_20261215_235035,0,tidy_glue_stick_sync,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_sync_20261215_235035,1,tidy_glue_stick_sync,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_sync_20261215_235804,0,tidy_glue_stick_sync,glue stick,tray,"tray zones, bucket left",Dec 15,failed,human,"misaligned_gripper, off_target, pushed_item",trials_glue_ab,8,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_dagger1_sync_20261215_235804,1,tidy_glue_stick_sync,glue stick,tray,"tray zones, bucket left",Dec 15,succeeded,human,,trials_glue_ab,9,G6,3s motion / 1s pause
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,0,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,discarded,human,,trials_eval1_glue_new,1,G1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,1,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_glue_new,2,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,2,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_glue_new,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,3,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",trials_eval1_glue_new,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,4,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",trials_eval1_glue_new,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,5,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_glue_new,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,6,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,succeeded,human,,trials_eval1_glue_new,7,G6,smooth
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,7,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",trials_eval1_glue_new,8,G7,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,8,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,succeeded,human,shifted_container,trials_eval1_glue_new,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,9,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,failed,human,"ejected_item, off_target, pushed_item",trials_eval1_glue_new,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_fly1_20261216_185643,10,tidy_glue_stick_fly1,glue stick,tray,"tray zones, bucket left",Dec 16,succeeded,human,,trials_eval1_glue_new,11,G10,"1 retry: 1 success; 2 wrong_arm, wrong_item"
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,0,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,1,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,2,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,"ejected_item, misaligned_gripper",,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,3,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,ejected_item,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,4,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,5,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,misaligned_gripper,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,6,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,succeeded,human,"misaligned_gripper, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,7,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_233004,8,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_235432,0,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_dagger_ext3_20261225_235821,0,tidy_glue_stick_dag,glue stick,tray,"tray zones, bucket centered",Dec 25,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,0,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,discarded,human,"misaligned_gripper, off_target, wrong_item",trials_eval6_glue,1,G1,"setup: eraser in the scene (incorrect setup; user, Dec 24)"
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,1,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,succeeded,human,,trials_eval6_glue,2,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,2,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,failed,human,"ejected_item, off_target",trials_eval6_glue,3,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,3,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,failed,human,"ejected_item, misaligned_gripper, off_target",trials_eval6_glue,4,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,4,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,failed,human,no_grasp,trials_eval6_glue,5,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,5,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,failed,human,"misaligned_gripper, off_target",trials_eval6_glue,6,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,6,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,succeeded,human,misaligned_gripper,trials_eval6_glue,7,G7,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,7,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,succeeded,human,,trials_eval6_glue,8,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_nobucket_ext2_20261224_223636,8,tidy_glue_stick_nbk,glue stick,tray,"tray zones, bucket centered",Dec 24,succeeded,human,,trials_eval6_glue,1,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,0,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,discarded,human,,trials_eval2_glue,1,G1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,1,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,ejected_item,trials_eval2_glue,2,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,2,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",trials_eval2_glue,3,G2,"1 retry: 1 off_target, pushed_item; 2 wrong_arm, wrong_item"
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,3,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",trials_eval2_glue,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,4,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_glue,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,5,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,ejected_item,trials_eval2_glue,6,G5,first grasp attempt was above item and missed
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,6,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_glue,7,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,7,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,"off_target, pushed_item",trials_eval2_glue,8,G7,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,8,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_glue,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,9,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_glue,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_noshift_20261218_001951,10,tidy_glue_stick_noshift,glue stick,tray,"tray zones, bucket left",Dec 17,failed,human,dropped_item,trials_eval2_glue,11,G10,"1 retry: 1 dropped_item; 2 wrong_arm, wrong_item"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,0,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,discarded,human,,trials_eval3_erasers,1,P1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,1,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,shifted_container,trials_eval3_erasers,2,P1,1 retry: 1 off_target; 2 shifted_container
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,2,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,"off_target, pushed_item",trials_eval3_erasers,3,P2,multiple grasp attempts with gripper on top of eraser
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,3,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,"off_target, pushed_item",trials_eval3_erasers,4,P3,multiple grasp attempts off_target
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,4,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,,trials_eval3_erasers,5,P4,"1 retry: 1 off_target, pushed_item; 2 success"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,5,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,"misaligned_gripper, off_target, pushed_item",trials_eval3_erasers,6,P5,"placed at right point 9, B by mistake, not left point 9, B"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,6,tidy_white_eraser_r3,white eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,tipped_container,trials_eval3_erasers,7,W1,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,7,tidy_white_eraser_r3,white eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,"misaligned_gripper, rotated_item",trials_eval3_erasers,8,W2,rotated to correct grasp pose before closing
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,8,tidy_white_eraser_r3,white eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,"off_target, pushed_item",trials_eval3_erasers,9,W3,multiple grasp attempts off_target
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,9,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,"off_target, pushed_item",trials_eval3_glue_present,1,GT1,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,10,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,,trials_eval3_glue_present,2,GT2,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,11,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,tipped_container,trials_eval3_glue_present,3,GT3,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,12,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,wrong_item,trials_eval3_glue_present,4,GT4,glue stick also placed in tray
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,13,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,off_target,trials_eval3_glue_present,5,GI1,4 retries: 1 off_target; 2 off_target; 3 off_target; 4 off_target; 5 timed_out; multiple retries with gripper on top of item performing multiple grasp attempts
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,14,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,,trials_eval3_glue_present,6,GI2,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,15,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,,trials_eval3_glue_present,7,GI3,"2 retries: 1 off_target, misaligned_gripper; 2 off_target; 3 success"
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,16,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval3_glue_present,8,GI4,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,17,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,shifted_container,trials_eval3_demo,1,V1,bucket shifted right
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,18,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,tipped_container,trials_eval3_demo,2,V1,item placed in tray but tipped bucket and shifted tray
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,19,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,failed,human,tipped_container,trials_eval3_demo,3,V1,tipped bucket
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,20,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,shifted_container,trials_eval3_demo,4,V1,shifted bucket right
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261221_190705,21,tidy_pink_eraser_r3,pink eraser,tray,"tray zones, bucket centered",Dec 21,succeeded,human,shifted_container,trials_eval3_demo,5,V1,shifted bucket right
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261222_235424,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261223_210659,0,tidy_pink_eraser,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_nobucket,5,NB1-P,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261223_210659,1,tidy_pink_eraser,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, pushed_item",trials_eval5_nobucket,6,NB2-P,multiple grasp attempts on top of item
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261223_210659,2,tidy_pink_eraser,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_nobucket,7,NB3-P,
+rollout_flywheel_smolvla_tidy_zones_glue_present_20261223_210659,3,tidy_pink_eraser,pink eraser,tray,no bucket,Dec 23,succeeded,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_nobucket,8,NB4-P,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,0,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,wrong_container,trials_eval4_glue,1,G1,placed in bucket
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,1,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue,2,G1,"pushed bucket right, item placed on right side of tray"
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,2,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, pushed_item",trials_eval4_glue,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,3,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue,4,G3,shifted bucket left
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,4,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target",trials_eval4_glue,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,5,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,"ejected_item, off_target",trials_eval4_glue,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,6,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue,7,G6,"shifted bucket left, shifted tray left"
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,7,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue,8,G7,item placed on right side of tray
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,8,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue,9,G8,shifted bucket left
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,9,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,"ejected_item, off_target",trials_eval4_glue,10,G9,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261222_214135,10,tidy_glue_stick_r4,glue stick,tray,"tray zones, bucket centered",Dec 22,failed,human,"off_target, pushed_item",trials_eval4_glue,11,G10,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261223_205642,0,tidy_glue_stick,glue stick,tray,no bucket,Dec 23,failed,human,"ejected_item, misaligned_gripper, off_target",trials_eval5_nobucket,1,NB1-G,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261223_205642,1,tidy_glue_stick,glue stick,tray,no bucket,Dec 23,failed,human,"ejected_item, misaligned_gripper, pushed_item",trials_eval5_nobucket,2,NB2-G,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261223_205642,2,tidy_glue_stick,glue stick,tray,no bucket,Dec 23,failed,human,off_target,trials_eval5_nobucket,3,NB3-G,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_20261223_205642,3,tidy_glue_stick,glue stick,tray,no bucket,Dec 23,succeeded,human,,trials_eval5_nobucket,4,NB4-G,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,0,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_glue,1,G1,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,1,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,succeeded,human,"misaligned_gripper, off_target, placed_opposite, pushed_item",trials_eval5_glue,2,G1,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,2,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, pushed_item",trials_eval5_glue,3,G2,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,3,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_glue,4,G3,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,4,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_glue,5,G4,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,5,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,succeeded,human,misaligned_gripper,trials_eval5_glue,6,G5,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,6,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,succeeded,human,,trials_eval5_glue,7,G6,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,7,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"off_target, pushed_item",trials_eval5_glue,8,G7,multiple grasp attempts at same off_target location
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,8,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"ejected_item, misaligned_gripper",trials_eval5_glue,9,G8,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,9,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,succeeded,human,shifted_container,trials_eval5_glue,10,G9,shifted tray towards robot
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261223_200435,10,tidy_glue_stick_nb,glue stick,tray,no bucket,Dec 23,failed,human,"off_target, pushed_item, wrong_arm, wrong_item",trials_eval5_glue,11,G10,"1 retry: 1 off_target, pushed_item; 2 wrong_arm, wrong_item, off_target"
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261224_172756,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket centered",Dec 24,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_glue_round4_nobench_20261225_034858,0,tidy_glue_stick,glue stick,tray,"tray zones, bucket centered",Dec 24,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,0,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"off_target, pushed_item",trials_eval6_pink,1,P1,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,1,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"misaligned_gripper, off_target",trials_eval6_pink,2,P2,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,2,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"off_target, pushed_item",trials_eval6_pink,3,P3,multiple grasp attempts off_target
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,3,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"misaligned_gripper, pushed_item",trials_eval6_pink,4,P4,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,4,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,succeeded,human,,trials_eval6_pink,5,P5,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,5,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,off_target,trials_eval6_pink,6,P6,
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,6,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"off_target, pushed_item",trials_eval6_pink,7,P7,multiple grasp attempts off_target
+rollout_flywheel_smolvla_tidy_zones_nobucket_20261224_230845,7,tidy_pink_eraser_nbk,pink eraser,tray,"tray zones, bucket centered",Dec 24,failed,human,"misaligned_gripper, off_target",trials_eval6_pink,8,P8,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_193443,0,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,discarded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_194045,0,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_194045,1,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_194906,0,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_194906,1,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target",trials_eval1_erasers_new,9,P4,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_200123,0,tidy_pink_eraser_nocup1,pink eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target",trials_eval1_erasers_new,12,P5,multiple grasp attempts at the same grasp site
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_200123,1,tidy_white_eraser_nocup1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_201040,0,tidy_white_eraser_nocup1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval1_erasers_new,16,W2,gripper on top of item
+rollout_flywheel_smolvla_tidy_zones_nocup1_20261216_201040,1,tidy_white_eraser_nocup1,white eraser,tray,"tray zones, bucket left",Dec 16,failed,human,"off_target, pushed_item",trials_eval1_erasers_new,17,W3,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,0,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,discarded,human,,trials_eval2_erasers,1,P1,warm-up (not scored)
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,1,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_erasers,2,P1,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,2,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval2_erasers,3,P2,off_target and pushed_item for multiple grasp attempts
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,3,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_erasers,4,P3,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,4,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval2_erasers,5,P4,"1 retry: 1 off_target, pushed_item; 2 off_target, pushed_item, misaligned_gripper"
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,5,tidy_pink_eraser_noshift,pink eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval2_erasers,6,P5,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,6,tidy_white_eraser_noshift,white eraser,tray,"tray zones, bucket left",Dec 17,discarded,human,,trials_eval2_erasers,7,W1,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,7,tidy_white_eraser_noshift,white eraser,tray,"tray zones, bucket left",Dec 17,succeeded,human,,trials_eval2_erasers,7,W1,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,8,tidy_white_eraser_noshift,white eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval2_erasers,8,W2,
+rollout_flywheel_smolvla_tidy_zones_noshift_20261217_235759,9,tidy_white_eraser_noshift,white eraser,tray,"tray zones, bucket left",Dec 17,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eval2_erasers,9,W3,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,0,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,blocked_arm,trials_eval4_erasers,1,P1,dropped on right side of tray
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,1,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"blocked_arm, kept_going",trials_eval4_erasers,2,P1,"3 retries: 1 success, blocked_arm (eraser placed behind the bucket); 2 kept_going; 3 kept_going; 4 kept_going"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,2,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, pushed_item",trials_eval4_erasers,3,P2,multiple grasp attempts with gripper on top of item
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,3,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,off_target,trials_eval4_erasers,4,P3,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,4,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"dropped_item, misaligned_gripper, off_target, pushed_item",trials_eval4_erasers,5,P4,"1 retry: 1 misaligned_gripper, off_target, pushed_item, dropped_item; 2 timed_out"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,5,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"off_target, pushed_item, shifted_container",trials_eval4_erasers,6,P5,"1 retry: 1 off_target, pushed_item; 2 success, shifted_container"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,6,tidy_white_eraser_r4,white eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"shifted_container, wrong_container",trials_eval4_erasers,7,W1,dropped into bucket (task says tray)
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,7,tidy_white_eraser_r4,white eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"misaligned_gripper, off_target, rotated_item",trials_eval4_erasers,8,W2,correction made with gripper rotated to align with item
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,8,tidy_white_eraser_r4,white eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eval4_erasers,9,W3,multiple grasp attempts made in the same off_target location
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,9,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"misaligned_gripper, off_target, rotated_item",trials_eval4_glue_present,1,GT1,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,10,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue_present,2,GT2,shifted bucket left
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,11,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"dropped_item, held_item, misaligned_gripper, shifted_container",trials_eval4_glue_present,3,GT3,"1 retry: 1 shifted_container, held_item; 2 dropped_item, misaligned_gripper; gripper orientation correction made on retry"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,12,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval4_glue_present,4,GT4,incomplete grasp dropped item on placement
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,13,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"off_target, pushed_item",trials_eval4_glue_present,5,GI1,2 retries: 1 off_target; 2 off_target; 3 timed_out
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,14,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,succeeded,human,shifted_container,trials_eval4_glue_present,6,GI2,shifted bucket left
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,15,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target",trials_eval4_glue_present,7,GI3,"1 retry: 1 off_target, misaligned_gripper; 2 misaligned_gripper, off_target"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,16,tidy_pink_eraser_r4,pink eraser,tray,"tray zones, bucket centered",Dec 22,failed,human,misaligned_gripper,trials_eval4_glue_present,8,GI4,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,17,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,discarded,human,,trials_eval4_new_items,1,S1,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,18,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,succeeded,human,,trials_eval4_new_items,2,S1,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,19,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,failed,human,"off_target, pushed_item",trials_eval4_new_items,3,S2,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,20,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,succeeded,human,,trials_eval4_new_items,4,S3,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,21,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target, pushed_item, shifted_container",trials_eval4_new_items,5,S4,"1 retry: 1 off_target, misaligned_gripper, shifted_container; 2 off_target, pushed_item"
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,22,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target",trials_eval4_new_items,6,S5,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,23,tidy_screwdriver_r4,screwdriver,bucket,"tray zones, bucket centered",Dec 22,failed,human,off_target,trials_eval4_new_items,7,S6,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,24,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,failed,human,"misaligned_gripper, off_target",trials_eval4_new_items,8,O1,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,25,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,failed,human,"off_target, wrong_arm, wrong_item",trials_eval4_new_items,9,O2,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,26,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,failed,human,"dropped_item, off_target",trials_eval4_new_items,10,O3,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,27,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,failed,human,"off_target, pushed_item",trials_eval4_new_items,11,O4,
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,28,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,succeeded,human,"shifted_container, tilted_item",trials_eval4_new_items,12,O5,shifted bucket right
+rollout_flywheel_smolvla_tidy_zones_round4_20261222_201724,29,tidy_orange_pen_r4,orange pen,tray,"tray zones, bucket centered",Dec 22,succeeded,human,,trials_eval4_new_items,13,O6,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_230346,0,,pink eraser,tray,"tray zones, bucket centered",Dec 25,unlabelled,,,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,0,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,succeeded,human,misaligned_gripper,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,1,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,"misaligned_gripper, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,2,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,3,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,succeeded,human,misaligned_gripper,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,4,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,"misaligned_gripper, off_target",,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,5,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,"misaligned_gripper, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,6,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_231207,7,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,"misaligned_gripper, off_target, pushed_item",,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_235245,0,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,succeeded,human,,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261225_235646,0,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_dagger_20261226_000012,0,tidy_pink_eraser_dag,pink eraser,tray,"tray zones, bucket centered",Dec 25,failed,human,off_target,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,0,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_erasers,1,P1,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,1,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_erasers,2,P1,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,2,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, shifted_container",trials_eval5_erasers,3,P2,shifted tray left
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,3,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_erasers,4,P3,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,4,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_erasers,5,P4,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,5,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, shifted_container",trials_eval5_erasers,6,P5,shifted tray right
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,6,tidy_white_eraser_nb,white eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_erasers,7,W1,placed on opposite side of tray
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,7,tidy_white_eraser_nb,white eraser,tray,no bucket,Dec 23,discarded,human,placed_opposite,trials_eval5_erasers,8,W2,"setup: white eraser on the left side (W2 is right point 5); left arm did it (succeeded, placed on opposite side of tray)"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,8,tidy_white_eraser_nb,white eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_erasers,9,W3,"1 retry: 1 off_target, misaligned_gripper; 2 off_target, misaligned_gripper, pushed_item; both tries had gripper on top of item with multiple grasp attempts"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_192945,9,tidy_white_eraser_nb,white eraser,tray,no bucket,Dec 23,succeeded,human,"misaligned_gripper, off_target",,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,0,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_glue_present,1,GT1,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,1,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,,trials_eval5_glue_present,2,GT2,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,2,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,placed_opposite,trials_eval5_glue_present,3,GT3,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,3,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,,trials_eval5_glue_present,4,GT4,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,4,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"no_grasp, off_target",trials_eval5_glue_present,5,GI1,"2 retries: 1 no_grasp (arm went out, back to rest without closing); 2 no_grasp (same); 3 off_target"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,5,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,succeeded,human,,trials_eval5_glue_present,6,GI2,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,6,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_glue_present,7,GI3,"2 retries: 1 off_target, pushed_item; 2 misaligned_gripper; 3 misaligned_gripper"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,7,tidy_pink_eraser_nb,pink eraser,tray,no bucket,Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_glue_present,8,GI4,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,8,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,succeeded,human,shifted_container,trials_eval5_new_items,1,S1,shifted bucket to the left
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,9,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,succeeded,human,,trials_eval5_new_items,2,S1,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,10,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,failed,human,"misaligned_gripper, off_target, pushed_item",trials_eval5_new_items,3,S2,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,11,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,failed,human,"held_item, tipped_container",trials_eval5_new_items,4,S3,"1 retry: 1 held_item; 2 held_item, tipped_container; tipped bucket on its side"
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,12,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_new_items,5,S4,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,13,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,failed,human,"misaligned_gripper, off_target",trials_eval5_new_items,6,S5,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,14,tidy_screwdriver_nb,screwdriver,bucket,"tray zones, bucket centered",Dec 23,failed,human,"missed_grasp, pushed_item",trials_eval5_new_items,7,S6,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,15,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,succeeded,human,"pushed_item, shifted_container",trials_eval5_new_items,8,O1,shifted bucket right
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,16,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,failed,human,"off_target, pushed_item",trials_eval5_new_items,9,O2,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,17,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,failed,human,"off_target, pushed_item",trials_eval5_new_items,10,O3,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,18,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,failed,human,"off_target, pushed_item",trials_eval5_new_items,11,O4,multiple grasp attempts off_target
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,19,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,failed,human,"dropped_item, ejected_item, pushed_item",trials_eval5_new_items,12,O5,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261223_213311,20,tidy_orange_pen_nb,orange pen,tray,"tray zones, bucket centered",Dec 23,succeeded,human,,trials_eval5_new_items,13,O6,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261224_172928,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket centered",Dec 24,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_round4_nobench_ext2_20261224_172928,1,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket centered",Dec 24,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_a_20261215_032924,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_a_blend_20261215_033814,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_20261215_033336,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_20261215_040954,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_20261215_042828,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_20261215_043624,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_blend_20261215_041906,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_blend_20261215_044146,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_rtc_20261215_044641,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_wifi_20261215_034542,0,,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,,,,,,
+rollout_flywheel_smolvla_tidy_zones_served_b_wifi_20261215_035533,0,tidy_pink_eraser,pink eraser,tray,"tray zones, bucket left",Dec 14,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_20261220_044117,0,lift_tray,tray,held,tray lift,Dec 19,succeeded,human,,trials_tray_lift,1,T1,
+rollout_flywheel_smolvla_tray_lift_20261220_044117,1,lift_tray,tray,held,tray lift,Dec 19,succeeded,human,,trials_tray_lift,2,T2,
+rollout_flywheel_smolvla_tray_lift_20261220_044117,2,lift_tray,tray,held,tray lift,Dec 19,succeeded,human,,trials_tray_lift,3,T3,
+rollout_flywheel_smolvla_tray_lift_20261220_044117,3,lift_tray,tray,held,tray lift,Dec 19,succeeded,human,,trials_tray_lift,4,T4,
+rollout_flywheel_smolvla_tray_lift_20261220_044117,4,lift_tray,tray,held,tray lift,Dec 19,succeeded,human,,trials_tray_lift,5,T5,
+rollout_flywheel_smolvla_tray_lift_20261221_212629,0,lift_tray,tray,held,tray lift,Dec 21,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_20261221_212629,1,lift_tray,tray,held,tray lift,Dec 21,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_20261221_212629,2,lift_tray,tray,held,tray lift,Dec 21,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,0,lift_tray,tray,held,tray lift,Dec 22,succeeded,human,,trials_eval4_tray,1,T1,
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,1,lower_tray,tray,table,tray lift,Dec 22,failed,human,"dropped_container, dropped_item, held_container, held_item",trials_eval4_tray,2,T1,"dropped by right gripper, held by left gripper"
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,2,lift_tray,tray,held,tray lift,Dec 22,succeeded,human,,trials_eval4_tray,3,T2,
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,3,lower_tray,tray,table,tray lift,Dec 22,failed,human,no_movement,trials_eval4_tray,4,T2,
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,4,lift_tray,tray,held,tray lift,Dec 22,succeeded,human,,trials_eval4_tray,5,T3,item grasped in gripper
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,5,lower_tray,tray,table,tray lift,Dec 22,succeeded,human,,trials_eval4_tray,6,T3,
+rollout_flywheel_smolvla_tray_lift_lower_20261222_223835,6,lift_tray,tray,held,tray lift,Dec 22,succeeded,human,,trials_eval4_tray,7,T4,"lift succeeded; afterwards the arms were sent to rest by mistake (operator side, not the policy) while holding: tray dropped, T4 lowering redone in eval4_tray_rest"
+rollout_flywheel_smolvla_tray_lift_lower_20261223_000554,0,lift_tray,tray,held,tray lift,Dec 22,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_000554,1,lower_tray,tray,table,tray lift,Dec 22,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_000554,2,lift_tray,tray,held,tray lift,Dec 22,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,0,lift_tray,tray,held,tray lift,Dec 23,succeeded,human,,trials_eval5_tray,1,T1,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,1,lower_tray,tray,table,tray lift,Dec 23,failed,human,held_container,trials_eval5_tray,2,T1,tray held by left gripper
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,2,lift_tray,tray,held,tray lift,Dec 23,succeeded,human,,trials_eval5_tray,3,T2,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,3,lower_tray,tray,table,tray lift,Dec 23,failed,human,"held_container, no_movement",trials_eval5_tray,4,T2,both grippers holding tray up
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,4,lift_tray,tray,held,tray lift,Dec 23,succeeded,human,,trials_eval5_tray,5,T3,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,5,lower_tray,tray,table,tray lift,Dec 23,failed,human,"held_container, no_movement",trials_eval5_tray,6,T3,both grippers holding tray up
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,6,lift_tray,tray,held,tray lift,Dec 23,succeeded,human,,trials_eval5_tray,7,T4,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,7,lower_tray,tray,table,tray lift,Dec 23,succeeded,human,no_reset,trials_eval5_tray,8,T4,arms didn't go back to rest pose
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,8,lift_tray,tray,held,tray lift,Dec 23,succeeded,human,,trials_eval5_tray,9,T5,
+rollout_flywheel_smolvla_tray_lift_lower_20261223_224259,9,lower_tray,tray,table,tray lift,Dec 23,failed,human,"held_container, no_movement",trials_eval5_tray,10,T5,
+rollout_flywheel_smolvla_tray_lift_lower_20261224_173327,0,lift_tray,tray,held,tray lift,Dec 24,unlabelled,auto,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,0,lift_tray,tray,held,tray lift,Dec 24,succeeded,human,"grasped_item, not_level",,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,1,lower_tray,tray,table,tray lift,Dec 24,succeeded,human,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,2,lift_tray,tray,held,tray lift,Dec 24,succeeded,human,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,3,lower_tray,tray,table,tray lift,Dec 24,succeeded,human,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,4,lift_tray,tray,held,tray lift,Dec 24,succeeded,human,not_level,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,5,lower_tray,tray,table,tray lift,Dec 24,succeeded,human,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,6,lift_tray,tray,held,tray lift,Dec 24,failed,human,incomplete_lift,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,7,lower_tray,tray,table,tray lift,Dec 24,succeeded,human,,,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_032143,8,lift_tray,tray,held,tray lift,Dec 24,failed,human,"held_item, wrong_item",,,,
+rollout_flywheel_smolvla_tray_lift_lower_20261225_035006,0,lift_tray,tray,held,tray lift,Dec 24,unlabelled,auto,,,,,

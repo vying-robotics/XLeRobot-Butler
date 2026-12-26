@@ -1,0 +1,18 @@
+Map:   0%|          | 0/160 [00:00<?, ? examples/s]Map: 100%|██████████| 160/160 [00:00<00:00, 3067.69 examples/s]
+Map:   0%|          | 0/232 [00:00<?, ? examples/s]Map: 100%|██████████| 232/232 [00:00<00:00, 3017.49 examples/s]
+Map:   0%|          | 0/210 [00:00<?, ? examples/s]Map: 100%|██████████| 210/210 [00:00<00:00, 3169.00 examples/s]
+Map:   0%|          | 0/251 [00:00<?, ? examples/s]Map: 100%|██████████| 251/251 [00:00<00:00, 2958.77 examples/s]
+Map:   0%|          | 0/231 [00:00<?, ? examples/s]Map: 100%|██████████| 231/231 [00:00<00:00, 3122.20 examples/s]
+Map:   0%|          | 0/237 [00:00<?, ? examples/s]Map: 100%|██████████| 237/237 [00:00<00:00, 3137.17 examples/s]
+Map:   0%|          | 0/190 [00:00<?, ? examples/s]Map: 100%|██████████| 190/190 [00:00<00:00, 2959.08 examples/s]
+Map:   0%|          | 0/174 [00:00<?, ? examples/s]Map: 100%|██████████| 174/174 [00:00<00:00, 3009.26 examples/s]
+Map:   0%|          | 0/160 [00:00<?, ? examples/s]Map: 100%|██████████| 160/160 [00:00<00:00, 2938.67 examples/s]
+Map:   0%|          | 0/205 [00:00<?, ? examples/s]Map: 100%|██████████| 205/205 [00:00<00:00, 3061.78 examples/s]
+Map:   0%|          | 0/146 [00:00<?, ? examples/s]Map: 100%|██████████| 146/146 [00:00<00:00, 3041.54 examples/s]
+Map:   0%|          | 0/198 [00:00<?, ? examples/s]Map: 100%|██████████| 198/198 [00:00<00:00, 2969.74 examples/s]
+Map:   0%|          | 0/235 [00:00<?, ? examples/s]Map: 100%|██████████| 235/235 [00:00<00:00, 3038.79 examples/s]
+Map:   0%|          | 0/163 [00:00<?, ? examples/s]Map: 100%|██████████| 163/163 [00:00<00:00, 2963.23 examples/s]
+Map:   0%|          | 0/153 [00:00<?, ? examples/s]Map: 100%|██████████| 153/153 [00:00<00:00, 2922.34 examples/s]
+15 episodes, 2945 transitions at 10 Hz ({'xlerobot_tidy_nobucket_pink': 10, 'harvest_round6_pink': 1, 'harvest_round7_pink': 4}); skipped {'xlerobot_tidy_nobucket_pink: left-arm episode': 10}
+actions: delta mean |x y z| [0.2 0.2 0.3], saturated at +-1 [ 8.  9. 13.] %; gripper commands {np.int64(0): 1619, np.int64(1): 134, np.int64(2): 1192}; penalized frames 0
+dataset /home/vying/.cache/huggingface/lerobot/local/hil_offline_right_pink_eraser; manifest /home/vying/theconstruct/masterclass/final-project/hil-serl/xlerobot-butler/training/hil_serl/labels/hil_offline_right_pink_eraser_manifest.csv (21 s)
