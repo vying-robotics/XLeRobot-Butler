@@ -44,6 +44,10 @@
 
 set -eo pipefail
 source "$(dirname "$0")/_tools.sh"   # tools_script, sim_package: find xlerobot-tools, xlerobot_sim
+
+# LeRobot opens the buses itself: robot.launch.py / run_hardware.sh / run_driver.sh stopped first
+buses_free "${ROBOT_PORT1:-/dev/xlerobot_left}" "${ROBOT_PORT2:-/dev/xlerobot_right}" || exit 1
+
 [ -n "${1:-}" ] || { sed -n 2,13p "$0" >&2; exit 1; }
 ARG="$1"; POLICY="$1"; shift
 [ -f "$POLICY/config.json" ] || POLICY="$POLICY/checkpoints/last/pretrained_model"

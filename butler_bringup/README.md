@@ -26,10 +26,11 @@ this calibration. After any recalibration, remeasure them with `read_joints.py` 
 
 | Script | Starts |
 | --- | --- |
-| `scripts/nav_up.sh` | Servo supply check, then tmux `nav`: localization (driver, lidar, front ZED, people safety), planner, docking, UI (Foxglove bridge + nav_skills), rear ZED, safety logger |
-| `scripts/run_driver.sh` | Driver only, for arm skills without navigation |
-| `scripts/run_runner_profile.sh` | Skill runner on this profile, docked check off (with `run_driver.sh`) |
-| `scripts/run_runner_live.sh` | Skill runner on this profile, docked check on (with `nav_up.sh`, whose localization runs driver) |
+| `scripts/nav_up.sh` | Bus and servo supply checks, then tmux `nav`: localization (servo buses: ros2_control, `HARDWARE=driver` for the driver; lidar, front ZED, people safety), planner, docking, UI (Foxglove bridge + nav_skills), rear ZED, safety logger |
+| `scripts/run_hardware.sh` | Servo buses for arm skills without navigation: ros2_control with the driver's topics (default) |
+| `scripts/run_driver.sh` | The same through `xlerobot_driver` (fallback) |
+| `scripts/run_runner_profile.sh` | Skill runner on this profile, docked check off (with `run_hardware.sh` or `run_driver.sh`) |
+| `scripts/run_runner_live.sh` | Skill runner on this profile, docked check on (with `nav_up.sh`, whose localization runs the servo buses) |
 | `scripts/run_cam_bridge.sh` | Foxglove bridge serving only runner's cameras, skill status, and conversation topics |
 
 Logs go to `~/skill_runner_logs/`. Start tmux sessions from a shell that hasn't sourced ROS. Never `kill -9` the ZED processes: Ctrl-C in their windows.

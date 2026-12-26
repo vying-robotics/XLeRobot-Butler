@@ -41,6 +41,9 @@
 set -euo pipefail
 source "$(dirname "$0")/_tools.sh"   # tools_script, sim_package: find xlerobot-tools, xlerobot_sim
 
+# LeRobot opens the buses itself: robot.launch.py / run_hardware.sh / run_driver.sh stopped first
+buses_free "${ROBOT_PORT1:-/dev/xlerobot_left}" "${ROBOT_PORT2:-/dev/xlerobot_right}" || exit 1
+
 # Task text read from sim (tasks/<TASK_NAME>.py INSTRUCTION), so real and sim demos always carry same instruction;
 #   real-only tasks (tidying) give TASK instead, with REPO_ID
 if [ -n "${TASK:-}" ]; then

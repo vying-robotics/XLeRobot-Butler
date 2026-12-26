@@ -42,7 +42,7 @@ The training scripts find ***xlerobot-tools*** and the sim next to this repo. Se
 Navigation tmux session windows:
 
 ```bash
-ros2 launch xlerobot_navigation robot.launch.py         # driver, twist_mux, odometry (hardware:=ros2_control for the plugin)
+ros2 launch xlerobot_navigation robot.launch.py         # servos (ros2_control; hardware:=driver: driver), twist_mux, odometry
 ros2 launch xlerobot_navigation lidar.launch.py         # needed to drive (for safety layer)
 ros2 launch butler_bringup localization.launch.py       # this map, docked AMCL start
 ros2 launch xlerobot_navigation pathplanner.launch.py
@@ -51,6 +51,8 @@ ros2 launch butler_bringup ui.launch.py                 # Foxglove bridge
 ```
 
 Skills: `ros2 run xlerobot_policy skill_runner --ros-args -p skills_file:=<butler_bringup>/config/skills.yaml`.
+
+Servo buses: one process at a time. With navigation, `robot.launch.py` holds them (ros2_control by default; `HARDWARE=driver butler_bringup/scripts/nav_up.sh` for driver). Skills without navigation: `butler_bringup/scripts/run_hardware.sh` (ros2_control with driver's topics; `run_driver.sh` is fallback). Set head first (its servos aren't in the plugin). Voltage check, demo recording, DAgger, and LeRobot rollouts open the buses themselves: stop the above first; the scripts refuse while another process holds a bus (`training/_tools.sh` `buses_free`).
 
 Demos, training and trials: [`training/README.md`](training/README.md).
 

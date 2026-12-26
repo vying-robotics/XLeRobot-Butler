@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Skill runner on live robot profile (butler_bringup skills.yaml, cameras by udev name /dev/cam_*),
-#   for runs with nav stack up (nav_up.sh; its robot.launch.py runs the driver: don't start run_driver.sh as well).
+#   for runs with nav stack up (nav_up.sh; its robot.launch.py runs the servo buses, ros2_control by default:
+#   don't start run_hardware.sh or run_driver.sh as well).
 #   Docked check ON: runner reads the robot's map position from TF (map -> base_footprint), as nav_skills does.
 #   tmux new -d -s skills ~/skill_runner_logs/run_runner_live.sh
 mkdir -p ~/skill_runner_logs        # logs (tee) and tmux helpers live there
