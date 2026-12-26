@@ -80,12 +80,12 @@ skill_runner:
         - --interactive=true
         - --fps=30
     tidy_zones:                   # erasers into tray
-      policy: smolvla_tidy_zones_round4_nobench_ext2
+      policy: smolvla_tidy_zones_round4_nobench_dagger
       args:
         - --robot.type=xlerobot_ros
         # cameras as in training/rollout_real.sh (udev names, MJPG)
         - '--robot.cameras={head: {type: opencv, index_or_path: /dev/cam_head, width: 640, height: 480, fps: 30, fourcc: MJPG}, left_wrist: {type: opencv, index_or_path: /dev/cam_left_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}, right_wrist: {type: opencv, index_or_path: /dev/cam_right_wrist, width: 640, height: 480, fps: 30, fourcc: MJPG}}'
-        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_round4_nobench_ext2 (16K)
+        # served from workstation (training/serve_skills.sh), smolvla_tidy_zones_round4_nobench_dagger (16K + 6K DAgger)
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
