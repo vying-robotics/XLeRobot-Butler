@@ -8,6 +8,9 @@ Registers xlerobot_single_arm (single_arm.py) and xlerobot_leader_ee (leader_ee.
     classifier step for the release-gated one (reward_gate.py: no success while the gripper still holds the item),
     then runs lerobot.rl.<entry point> as __main__. Run from the repository root (the configs' URDF paths are relative to it),
     in the separate HIL env (setup_hil_env.sh: placo, grpcio), never the live lerobot env.
+IK guard (ik_guard.py): installed before entry point runs: an IK solution that would flip branch
+    (a joint over 25 deg in one step, or tool farther from its target than before) is scaled down or not taken,
+    so target stops at the reachable edge instead of jumping (EEBoundsAndSafety's "EE jump" raise).
 Crash safety: however the entry point ends (an exception such as EEBoundsAndSafety's jump check, Ctrl-C, a normal
     return), every single-arm view still connected is disconnected: it glides home through its step limits, then the
     buses close and torque goes off at rest. The jog crash of Dec 26 left the arm holding torque mid-air with no process.
@@ -64,11 +67,13 @@ def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] not in ENTRY:
         raise SystemExit(f"usage: run_hil.py {' | '.join(ENTRY)} [LeRobot args]")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import ik_guard
     import leader_ee  # noqa: F401  (registers teleop type xlerobot_leader_ee)
     import lerobot.processor
     from reward_gate import gated_step_class
     import single_arm  # noqa: F401  (registers robot type xlerobot_single_arm)
 
+    ik_guard.install()
     # gym_manipulator (also imported by the actor) takes the step from lerobot.processor at import time
     lerobot.processor.RewardClassifierProcessorStep = functools.partial(
         gated_step_class(), fps=config_fps(sys.argv[2:]), urdf_path=config_urdf(sys.argv[2:]))

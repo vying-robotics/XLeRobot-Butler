@@ -45,8 +45,9 @@ class SimInner:
         self.goal = dict(self.present)
         self.max_rel, self.per_step = max_relative_target, joint_speed / fps
         self.bus1, self.bus2 = SimBus(self, "left"), SimBus(self, "right")
-        self.is_connected, self.is_calibrated, self.cameras, self.clamps = False, True, {}, 0
-        self.camera_names = camera_names   # the view reads these from the observation: black frames
+        self.is_connected, self.is_calibrated, self.cameras = False, True, {}
+        self.clamps = {}                    # key -> how often xlerobot_2wheels' max_relative_target clamped it
+        self.camera_names = camera_names    # the view reads these from observation: black frames
 
     def connect(self, calibrate=True):
         self.is_connected = True
@@ -61,7 +62,9 @@ class SimInner:
         from lerobot.robots.utils import ensure_safe_goal_position
         arm = {k: float(v) for k, v in action.items() if k.endswith(".pos") and k in self.present}
         safe = ensure_safe_goal_position({k: (v, self.present[k]) for k, v in arm.items()}, self.max_rel)
-        self.clamps += sum(abs(safe[k] - arm[k]) > 1e-9 for k in arm)
+        for k, asked in arm.items():
+            if abs(safe[k] - asked) > 1e-9:
+                self.clamps[k] = self.clamps.get(k, 0) + 1
         self.goal.update(safe)
         return dict(safe)
 
@@ -97,11 +100,14 @@ class SimLeader:
 
 @dataclass
 class Jog:
-    """Result: per-step rows and the exception that stopped the run, if any."""
+    """Result: per-step rows, the exception that stopped the run (if any), max_relative_target clamps
+        (arm joints; gripper's apart: it jumps on open / close commands, by design), largest target step (m)."""
     rows: list = field(default_factory=list)
     error: str = ""
     step: int = -1
     clamps: int = 0
+    gripper_clamps: int = 0
+    max_target_step: float = 0.0
 
 
 def kinematics(side: str):
@@ -110,94 +116,171 @@ def kinematics(side: str):
 
 
 def leader_path(kin, start: dict, side: str, goal: np.ndarray, speed: float, fps: float, steps: int) -> list[dict]:
-    """Leader joints per step: tool point on a straight line from start toward goal at speed (m/s), then held."""
-    arm = ARMS[side]
+    """Leader joints per step: tool point on a straight line from start toward goal at speed (m/s), then held.
+
+    A physical leader can't leave its reach: its own IK (unguarded, iterated to convergence) has to land within 5 mm
+        of the line without any joint jumping more than 60 deg in a control step,
+        else the leader stops there (an unreachable goal ends at reachable edge).
+    """
+    import ik_guard
+    arm, ik = ARMS[side], ik_guard.unguarded(kin)
     q = np.array([to_urdf(arm, start)[f"{m}.pos"] for m in MOTORS])
     p0 = kin.forward_kinematics(q)[:3, 3]
-    dist = np.linalg.norm(goal - p0)
-    out = []
+    dist = max(np.linalg.norm(goal - p0), 1e-9)
+    out, stopped = [], False
     for k in range(steps):
-        s = min(1.0, speed * (k + 1) / fps / dist)
-        t = kin.forward_kinematics(q)
-        t[:3, 3] = p0 + s * (goal - p0)
-        q = np.asarray(kin.inverse_kinematics(q, t, orientation_weight=0.0), float)
+        if not stopped:
+            s = min(1.0, speed * (k + 1) / fps / dist)
+            t = kin.forward_kinematics(q)
+            t[:3, 3] = p0 + s * (goal - p0)
+            q_new = q
+            for _ in range(10):
+                q_new = np.asarray(ik(q_new, t, orientation_weight=0.0), float)
+            if (np.linalg.norm(kin.forward_kinematics(q_new)[:3, 3] - t[:3, 3]) > 0.005
+                    or np.abs(q_new[:5] - q[:5]).max() > 60.0):
+                stopped = True
+            else:
+                q = q_new
         out.append({**start, **from_urdf(arm, {f"{m}.pos": v for m, v in zip(MOTORS[:5], q[:5])})})
     return out
 
 
-def run(config: str = "training/hil_serl/configs/env_right_pink_eraser.json", speed: float = 0.15,
-        joint_speed: float = 90.0, steps: int = 40, takeover_at: int = 3, goal: np.ndarray = GRASP_5B,
-        env_overrides: list[str] | None = None) -> Jog:
-    import draccus
-    import leader_ee
-    from lerobot.processor import TransitionKey
-    from lerobot.rl import gym_manipulator as gm
-    import single_arm
-    import torch
+class Sim:
+    """LeRobot's env pipeline on the config, with simulated arm and leader; step(action) records each step."""
 
-    cfg = draccus.parse(gm.GymManipulatorConfig, config_path=config, args=list(env_overrides or []))
-    env_cfg, side = cfg.env, cfg.env.robot.arm
-    fps = float(env_cfg.fps)
-    gm.log_say = lambda *a, **k: None                       # no speech in a simulation
-    inner = SimInner(fps, env_cfg.robot.max_relative_target, joint_speed, tuple(env_cfg.robot.cameras))
-    robot = single_arm.XLeRobotSingleArm(env_cfg.robot, inner=inner)
-    sim_leader = SimLeader()
+    def __init__(self, config: str, joint_speed: float, env_overrides: list[str] | None = None):
+        import draccus
+        import leader_ee
+        from lerobot.rl import gym_manipulator as gm
+        from lerobot.robots.so_follower.robot_kinematic_processor import EEBoundsAndSafety
+        import single_arm
 
-    def move(teleop, target, duration_s=2.0):              # LeRobot's leader move, done at once
-        teleop.enable_torque()
-        teleop.joints.update({k: v for k, v in target.items() if k in teleop.joints})
+        self.gm = gm
+        cfg = draccus.parse(gm.GymManipulatorConfig, config_path=config, args=list(env_overrides or []))
+        env_cfg = cfg.env
+        self.side, self.fps = env_cfg.robot.arm, float(env_cfg.fps)
+        self.arm = ARMS[self.side]
+        gm.log_say = lambda *a, **k: None                   # no speech in a simulation
+        self.inner = SimInner(self.fps, env_cfg.robot.max_relative_target, joint_speed, tuple(env_cfg.robot.cameras))
+        self.robot = single_arm.XLeRobotSingleArm(env_cfg.robot, inner=self.inner)
+        self.leader = SimLeader()
 
-    kin = kinematics(side)
-    teleop = leader_ee.XLeRobotLeaderEE(env_cfg.teleop, leader=sim_leader, follower=robot, kinematics=kin,
-                                        listen=False, move=move, out=lambda s: None)
-    reset = env_cfg.processor.reset
-    env = gm.RobotEnv(robot=robot, use_gripper=True, display_cameras=False,
-                      reset_pose=reset.fixed_reset_joint_positions, reset_time_s=0.0)
-    env_proc, act_proc = gm.make_processors(env, teleop, env_cfg, "cpu")
-    original_step = robot.send_action
+        def move(teleop, target, duration_s=2.0):          # LeRobot's leader move, done at once
+            teleop.enable_torque()
+            teleop.joints.update({k: v for k, v in target.items() if k in teleop.joints})
 
-    def send_and_move(action):
-        sent = original_step(action)
-        inner.advance()
-        return sent
+        self.kin = kinematics(self.side)
+        self.teleop = leader_ee.XLeRobotLeaderEE(env_cfg.teleop, leader=self.leader, follower=self.robot,
+                                                 kinematics=self.kin, listen=False, move=move, out=lambda s: None)
+        reset = env_cfg.processor.reset
+        self.env = gm.RobotEnv(robot=self.robot, use_gripper=True, display_cameras=False,
+                               reset_pose=reset.fixed_reset_joint_positions, reset_time_s=0.0)
+        self.env_proc, self.act_proc = gm.make_processors(self.env, self.teleop, env_cfg, "cpu")
+        self.bounds = env_cfg.processor.inverse_kinematics.end_effector_bounds
+        self.targets = []
+        bounds_step = next(s for s in self.act_proc.steps if isinstance(s, EEBoundsAndSafety))
+        bounds_action = bounds_step.action
 
-    robot.send_action = send_and_move
-    transition = gm.reset_and_build_transition(env, env_proc, act_proc)
-    neutral = torch.tensor([0.0, 0.0, 0.0, 1.0])
-    jog, path = Jog(), None
-    arm = ARMS[side]
-    for k in range(steps):
-        if k == takeover_at:
-            teleop.on_key("space")
-        if k == takeover_at + 1:
-            teleop.on_key("tab")
-        if k == takeover_at + 2:
-            path = leader_path(kin, {**sim_leader.joints}, side, goal, speed, fps, steps)
-        if path is not None:
-            sim_leader.joints.update(path[k - takeover_at - 2])
-        ik_prev = (transition.get(TransitionKey.COMPLEMENTARY_DATA) or {}).get("IK_solution")
+        def record(action):                                 # the target after bounds, as IK gets it
+            out = bounds_action(action)
+            self.targets.append(np.array([out["ee.x"], out["ee.y"], out["ee.z"]]))
+            return out
+
+        bounds_step.action = record
+        original_send = self.robot.send_action
+
+        def send_and_move(action):
+            sent = original_send(action)
+            self.inner.advance()
+            return sent
+
+        self.robot.send_action = send_and_move
+        self.transition = gm.reset_and_build_transition(self.env, self.env_proc, self.act_proc)
+        self.jog = Jog()
+
+    def step(self, k: int, action) -> bool:
+        """One env step with this action; a row per step; False once an exception stopped the run."""
+        from lerobot.processor import TransitionKey
+        arm, kin = self.arm, self.kin
+        ik_prev = (self.transition.get(TransitionKey.COMPLEMENTARY_DATA) or {}).get("IK_solution")
         ref = kin.forward_kinematics(np.asarray(ik_prev, float))[:3, 3] if ik_prev is not None else None
         try:
-            transition = gm.step_env_and_process_transition(env, transition, neutral, env_proc, act_proc)
+            self.transition = self.gm.step_env_and_process_transition(self.env, self.transition, action,
+                                                                      self.env_proc, self.act_proc)
         except Exception as e:  # noqa: BLE001 - run reports where and why it stopped
-            jog.error, jog.step = f"{type(e).__name__}: {e}", k
-            break
-        comp = transition.get(TransitionKey.COMPLEMENTARY_DATA) or {}
+            self.jog.error, self.jog.step = f"{type(e).__name__}: {e}", k
+            return False
+        comp = self.transition.get(TransitionKey.COMPLEMENTARY_DATA) or {}
         ik = np.asarray(comp.get("IK_solution"), float) if comp.get("IK_solution") is not None else None
-        measured = to_urdf(arm, inner.present)
-        leader_tool = kin.forward_kinematics(np.array([to_urdf(arm, sim_leader.joints)[f"{m}.pos"] for m in MOTORS]))
-        jog.rows.append({
-            "step": k, "phase": teleop.phase.value,
-            "leader": leader_tool[:3, 3], "ref": ref,
+        measured = to_urdf(arm, self.inner.present)
+        leader_tool = kin.forward_kinematics(np.array([to_urdf(arm, self.leader.joints)[f"{m}.pos"] for m in MOTORS]))
+        self.jog.rows.append({
+            "step": k, "phase": self.teleop.phase.value, "leader": leader_tool[:3, 3], "ref": ref,
+            "target": self.targets[-1] if self.targets else None,
             "ik_tool": kin.forward_kinematics(ik)[:3, 3] if ik is not None else None,
             "measured_tool": kin.forward_kinematics(np.array([measured[f"{m}.pos"] for m in MOTORS]))[:3, 3],
             "ik": ik, "measured": np.array([measured[f"{m}.pos"] for m in MOTORS]),
-            "sent_gap": max(abs(robot._last_command.get(f"{arm.prefix}{m}.pos", 0.0)
+            "sent_gap": max(abs(self.robot._last_command.get(f"{arm.prefix}{m}.pos", 0.0)
                                 - from_urdf(arm, {f"{m}.pos": ik[i]}).get(f"{arm.prefix}{m}.pos", 0.0))
                             for i, m in enumerate(MOTORS[:5])) if ik is not None else 0.0,
         })
-    jog.clamps = inner.clamps
-    return jog
+        return True
+
+    def done(self) -> Jog:
+        self.jog.clamps = sum(n for k, n in self.inner.clamps.items() if "gripper" not in k)
+        self.jog.gripper_clamps = sum(n for k, n in self.inner.clamps.items() if "gripper" in k)
+        steps = [np.linalg.norm(b - a) for a, b in zip(self.targets, self.targets[1:])]
+        self.jog.max_target_step = max(steps) if steps else 0.0
+        return self.jog
+
+
+def run(config: str = "training/hil_serl/configs/env_right_pink_eraser.json", speed: float = 0.15,
+        joint_speed: float = 90.0, steps: int = 40, takeover_at: int = 3, goal: np.ndarray = GRASP_5B,
+        env_overrides: list[str] | None = None, guard: bool = True) -> Jog:
+    """Leader takeover at rest (space, tab), then leader's tool point toward goal at speed (m/s)."""
+    import ik_guard
+    import torch
+
+    with ik_guard.installed(guard):
+        sim = Sim(config, joint_speed, env_overrides)
+        neutral, path = torch.tensor([0.0, 0.0, 0.0, 1.0]), None
+        for k in range(steps):
+            if k == takeover_at:
+                sim.teleop.on_key("space")
+            if k == takeover_at + 1:
+                sim.teleop.on_key("tab")
+            if k == takeover_at + 2:
+                path = leader_path(sim.kin, {**sim.leader.joints}, sim.side, goal, speed, sim.fps, steps)
+            if path is not None:
+                sim.leader.joints.update(path[k - takeover_at - 2])
+            if not sim.step(k, neutral):
+                break
+        return sim.done()
+
+
+def run_policy(actions, config: str = "training/hil_serl/configs/env_right_pink_eraser.json",
+               joint_speed: float = 90.0, guard: bool = True) -> Jog:
+    """Policy-style actions (delta_x, delta_y, delta_z in [-1, 1], gripper 0 / 1 / 2) from rest, nobody taking over."""
+    import ik_guard
+    import torch
+
+    with ik_guard.installed(guard):
+        sim = Sim(config, joint_speed)
+        for k, a in enumerate(actions):
+            if not sim.step(k, torch.tensor(a, dtype=torch.float32)):
+                break
+        return sim.done()
+
+
+def random_actions(steps: int, seed: int) -> list:
+    """Uniform deltas in [-1, 1]^3 and a random gripper command, as an untrained policy explores."""
+    rng = np.random.default_rng(seed)
+    return [list(rng.uniform(-1, 1, 3)) + [float(rng.integers(0, 3))] for _ in range(steps)]
+
+
+def push_actions(direction, steps: int) -> list:
+    """Full deltas toward a face or corner of the box (signs of direction), gripper stay."""
+    return [[float(np.sign(d)) for d in direction] + [1.0] for _ in range(steps)]
 
 
 def main() -> None:

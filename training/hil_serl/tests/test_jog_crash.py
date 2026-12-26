@@ -49,23 +49,24 @@ def legacy(monkeypatch):
     monkeypatch.setattr(single_arm.XLeRobotSingleArm, "send_action", send_action)
 
 
-def jog(monkeypatch):
+def jog(monkeypatch, guard: bool):
     import sim_jog
     monkeypatch.chdir(REPO)   # config's URDF path is relative to repository root
     return sim_jog.run(config=str(REPO / "training/hil_serl/configs/env_right_pink_eraser.json"), speed=0.15,
-                       joint_speed=20.0, steps=60)
+                       joint_speed=20.0, steps=60, guard=guard)
 
 
 def test_old_behavior_reproduces_the_crash(monkeypatch):
     legacy(monkeypatch)
-    j = jog(monkeypatch)
-    assert "EE jump" in j.error                                             # the crash
-    assert j.clamps > 0                                                     # the clamp warnings before it
+    j = jog(monkeypatch, guard=False)                                   # as robot ran it (no IK guard either)
+    assert "EE jump" in j.error                                         # the crash
+    assert j.clamps > 0                                                 # the clamp warnings before it
     assert max(r["ik_tool"][0] - r["leader"][0] for r in j.rows if r["ik_tool"] is not None) > 0.05   # runaway
 
 
-def test_fixed_jog_tracks_the_leader(monkeypatch):
-    j = jog(monkeypatch)
+@pytest.mark.parametrize("guard", [False, True])
+def test_fixed_jog_tracks_the_leader(monkeypatch, guard):
+    j = jog(monkeypatch, guard)                                 # tracking fix holds on its own and with IK guard
     rows = [r for r in j.rows if r["ik_tool"] is not None]
     assert j.error == "" and j.clamps == 0
     assert max(r["ik_tool"][0] - r["leader"][0] for r in rows) < 0.005  # never ahead of the leader
