@@ -13,14 +13,20 @@ Keys, as in our DAgger sessions (dagger_real.sh / dagger_rollout.py), read in th
            leader goes limp and the robot follows it
            TAKEOVER -> PAUSED: the leader holds where it is, the robot holds
     s / f / r  end the episode: success / failure / rerecord (back to policy, leader limp)
+    An episode that ends without a key (env's time limit, detector's success) also ends a pause or takeover:
+    no env poll for episode_gap_s (the env resets the arm in between, >= reset_time_s) -> back to policy, leader
+    limp, as after s / f / r (else the next episode would start in TAKEOVER, the arm at rest, the leader elsewhere).
     While PAUSED or in TAKEOVER the env sees is_intervention (its action is ours, not the policy's).
 Action (the env's teleop format: delta_x, delta_y, delta_z in [-1, 1], gripper 0 close / 1 stay / 2 open):
-    TAKEOVER: tool point of the leader (its joints through the follower's mapping and URDF: arms.py, same FK as the
-    env) minus the follower's commanded tool point (single_arm.command_reference: the env adds actions to its last
-    IK solution, and under load the measured tool sits 0.5-1.8 cm below the command), in metres in the arm's base
-    frame (x forward, y left, z up), divided by the env's end_effector_step_sizes and clipped to [-1, 1]: the robot
-    closes on the leader at most one step per axis per control cycle (absolute tracking, no drift, no sag bias). Gripper from the leader's percent: below
-    gripper_close_below -> close, above gripper_open_above -> open, else stay.
+    TAKEOVER: tool point of the leader
+        (its joints through follower's mapping and URDF: arms.py, same FK as env)
+        minus tool point of the env's last IK solution
+        (single_arm.command_reference: what env adds the action to, before any step limit),
+        in metres in arm's base frame (x forward, y left, z up), divided by the env's end_effector_step_sizes and clipped to [-1, 1]:
+            target closes on the leader at most one step per axis per control cycle and stops there
+            (absolute tracking: no drift, no sag bias, no runaway when arm lags; sent command lags the target,
+            and tracking it ran target past the leader: jog crash).
+        Gripper from leader's percent: below gripper_close_below -> close, above gripper_open_above -> open, else stay.
     PAUSED: zero delta, stay (the env holds its last command). Policy: zeros (not used: no intervention).
 Transitions run in the env's loop (get_action / get_teleop_events), not in the key thread: the leader's bus is only
     touched from one thread, as in LeRobot's DAgger.
@@ -31,6 +37,7 @@ import importlib.util
 from pathlib import Path
 import sys
 import threading
+import time
 from typing import Any
 
 from arms import ARMS, MOTORS, TARGET_FRAME, to_urdf
@@ -59,6 +66,7 @@ class XLeRobotLeaderEEConfig(TeleoperatorConfig):
     gripper_open_above: float = 18.0
     guard_deg: float = LEADER_GAP_DEG
     move_s: float = 2.0                   # leader move to the follower's pose (LeRobot's teleop_smooth_move_to)
+    episode_gap_s: float = 2.0            # no env poll this long: the env reset the arm (or stalled) -> policy
     keys: dict[str, str] = field(default_factory=lambda: {
         "pause_resume": "space", "takeover": "tab", "success": "s", "failure": "f", "rerecord": "r"})
 
@@ -98,8 +106,8 @@ class XLeRobotLeaderEE(Teleoperator):
     name = "xlerobot_leader_ee"
 
     def __init__(self, config: XLeRobotLeaderEEConfig, leader: Any = None, follower: Any = None,
-                 kinematics: Any = None, listen: bool = True, move=None, out=print):
-        """leader / follower / kinematics / move: injected in tests (fakes); defaults are the real devices."""
+                 kinematics: Any = None, listen: bool = True, move=None, out=print, clock=time.monotonic):
+        """leader / follower / kinematics / move / clock: injected in tests (fakes); defaults are the real devices."""
         super().__init__(config)
         self.config, self.arm = config, ARMS[config.arm]
         if leader is None:
@@ -119,6 +127,7 @@ class XLeRobotLeaderEE(Teleoperator):
         self._events = {TeleopEvents.TERMINATE_EPISODE: False, TeleopEvents.SUCCESS: False,
                         TeleopEvents.RERECORD_EPISODE: False}
         self._listener = None
+        self._clock, self._last_poll = clock, None
 
     @property
     def action_features(self) -> dict:
@@ -188,6 +197,7 @@ class XLeRobotLeaderEE(Teleoperator):
 
     # transitions -------------------------------------------------------------------------------------------------
     def _apply_keys(self) -> None:
+        self._end_on_gap()
         with self._lock:
             pending, self._pending = self._pending, []
         k = self.config.keys
@@ -220,6 +230,18 @@ class XLeRobotLeaderEE(Teleoperator):
                 self.phase = Phase.POLICY
                 verdict = {k["success"]: "SUCCESS", k["failure"]: "FAILURE", k["rerecord"]: "RERECORD"}[name]
                 self.say(f"EPISODE END: {verdict}", "the env resets the arm; then the policy drives")
+        self._last_poll = self._clock()   # after the transitions: a pause's leader move is not a gap
+
+    def _end_on_gap(self) -> None:
+        """Episode ended without a key (env reset or stall: no poll for episode_gap_s): back to policy, leader limp."""
+        if self._last_poll is None or self.phase == Phase.POLICY:
+            return
+        gap = self._clock() - self._last_poll
+        if gap > self.config.episode_gap_s:
+            self.leader.disable_torque()
+            self.phase = Phase.POLICY
+            self.say(f"EPISODE END (no env step for {gap:.0f} s: reset or stall)",
+                     f"leader limp, the policy drives   {self.config.keys['pause_resume']} = pause")
 
     def _pause(self) -> None:
         self.phase = Phase.PAUSED

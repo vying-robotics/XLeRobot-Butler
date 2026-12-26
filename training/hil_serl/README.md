@@ -30,11 +30,12 @@ Nothing here touches the demo path: no robot, no Jetson, main checkouts, and liv
 | `kinematics_np.py` | Numpy FK / IK with LeRobot's `RobotKinematics` interface (tests; stand-in where placo is missing) |
 | `single_arm.py` | Robot type `xlerobot_single_arm`: one arm of `xlerobot_2wheels`, other arm held, base stopped |
 | `leader_ee.py` | Teleop type `xlerobot_leader_ee`: DAgger keys and guard, `get_teleop_events()`, FK end-effector deltas |
-| `run_hil.py` | Registers both types, then runs LeRobot's `gym_manipulator`, `actor` or `learner` unchanged |
+| `run_hil.py` | Registers both types, then runs LeRobot's `gym_manipulator`, `actor` or `learner` unchanged; on any exit (an exception, Ctrl-C) glides the arm home and drops torque |
+| `sim_jog.py` | Offline leader-takeover jog through LeRobot's real env pipeline with a simulated, lagging arm (reproduced the Dec 26 crash) |
 | `configs/env_right_pink_eraser.json` | First task: right arm, pink eraser around right 5 B, glue stick in the tray's left half |
 | `configs/env_left_glue_stick.json` | Second task (not to run yet): left arm, glue stick around left 7 C into the empty tray's left half |
 | `setup_hil_env.sh` | Separate env (placo, grpcio at LeRobot's pins): conda `lerobot-hil` / Jetson venv. Installed on both machines (Decisions 3) |
-| `tests/test_hil_arms.py`, `tests/test_reward_gate.py` | Offline tests, both arms: 31 pass in `lerobot-hil` (placo cases included); 29 pass, 2 skip (placo) in `lerobot` |
+| `tests/test_hil_arms.py`, `tests/test_reward_gate.py`, `tests/test_jog_crash.py`, `tests/test_run_hil_guard.py` | Offline tests, both arms: 38 pass in `lerobot-hil` (placo and jog cases included); 33 pass, 3 skip (placo) in `lerobot` |
 | `reward_gate.py` | Release gate: success only after the hold at the table and the release away from rest; the gated classifier step `run_hil.py` swaps in |
 | `labels/val_split_v1.csv` | Detector v1's 19 validation trials, kept as v2's `val` (comparable across versions) |
 | `loss_drop.py` | Our train-longer rule on a lerobot-train log (last-1K mean loss drop >= 2 %: extend by 4K); `train_reward_classifier.sh EXTEND=1` resumes |
@@ -83,7 +84,7 @@ What to look for in the eval: hard negatives above 95% at chosen threshold (an R
 - **Environment** (`rl/gym_manipulator.py`): `RobotEnv` wraps a LeRobot `Robot`.
   - Observation: joint positions (`agent_pos`) and camera images.
   - Action: an end-effector delta (x, y, z in [-1, 1], scaled by `end_effector_step_sizes`) plus a gripper command (0 close, 1 stay, 2 open).
-  - Processor steps turn it into joint targets: 
+  - Processor steps turn it into joint targets:
     - `EEReferenceAndDelta`
     - `EEBoundsAndSafety` (`end_effector_bounds` box)
     - `InverseKinematicsRLStep` (placo, `RobotKinematics(urdf_path, target_frame_name, joint_names)`) - `GripperVelocityToJoint`
@@ -114,7 +115,7 @@ What to look for in the eval: hard negatives above 95% at chosen threshold (an R
 - **End-effector frame**: `<side>_arm_base`, origin at arm's mount (URDF `Base` / `Base_2`), axes parallel to the robot's `base_link` (x forward, y left, z up), metres; tool point `gripper_frame_link` between fingertips, 2 cm back from the tips (the twin's gripper site). Checked on 19 no-bucket demos per arm: the tool point at every grasp is at z = 0 +- 1 cm (the table, ~3 cm below the mounts with the fingertips ~2 cm lower), left-arm grasps at y +1..+10 cm, right-arm grasps at y -13..-1 cm, releases toward the robot's centre; rest at (18, 0, 4-5) cm.
 - **Action** (env and teleop): `delta_x/y/z` in [-1, 1] times `end_effector_step_sizes` (0.01 m) per control cycle (10 Hz) in that frame, added to the last IK solution (LeRobot's `EEReferenceAndDelta`, `use_latched_reference=False`); gripper 0 / 1 / 2. Leader takeover: `clip((tool(leader) - tool(follower)) / step, -1, 1)` per axis, both tool points by FK through the follower's mapping and URDF (absolute tracking: the follower closes on the leader at <= 1 cm per axis per cycle, no drift); gripper from the leader's percent (< 10 close, > 18 open, else stay). A test runs this action through LeRobot's own MapDelta / EEReferenceAndDelta / EEBoundsAndSafety / GripperVelocityToJoint / InverseKinematicsRLStep with numpy kinematics in place of placo: the follower lands within 1.5 mm of the leader's point, and "close" ends at LeRobot percent 0.
 - **Bounds** (metres, arm base frame; from the tool point over every 3rd frame of those demos, 1st-99th percentile plus 2 cm, floor = lowest grasp minus 3 mm): right x 0.16-0.42, y -0.15-0.12, z -0.011-0.14; left x 0.16-0.41, y -0.11-0.13, z -0.008-0.15. Each covers its zone, its tray half and the rest pose; in `base_link` the two boxes stay >= 5.7 cm apart across the centre (a test). The floor is a guess at table contact: check it on Friday's jog.
-- **Step limits**: `max_command_step_deg` 8 (the live profile's: from the last command if fresh, else measured; gripper exempt), then `xlerobot_2wheels`' `max_relative_target` 15 (DAgger's MAX_STEP); the env's own `EEBoundsAndSafety` caps tool jumps at 5 cm.
+- **Step limits**: `max_command_step_deg` 8: each command moves the arm from its measured position toward the env's target by one common fraction, no joint more than 8 deg (`arms.scale_step`; gripper exempt; since Dec 26, see "Jog crash"), then `xlerobot_2wheels`' `max_relative_target` 15 (DAgger's MAX_STEP), which this keeps from triggering; the env's own `EEBoundsAndSafety` caps tool jumps at 5 cm (and raises).
 
 ## Keys (leader_ee.py, the DAgger layout; terminal, no desktop)
 
@@ -125,6 +126,11 @@ What to look for in the eval: hard negatives above 95% at chosen threshold (an R
 | s / f / r | episode end: success / failure / rerecord (back to policy, leader limp) |
 
 PAUSED and TAKEOVER report `is_intervention`, so the env takes our action (zero delta while paused: the robot holds).
+
+An episode that ends without a key (the time limit, the detector's success) ends a pause or takeover too (Dec 26):
+no env poll for `episode_gap_s` (2 s; the env's reset takes >= `reset_time_s`) -> policy, leader limp, as after
+s / f / r. Before, the next episode started in TAKEOVER with the arm at rest and the leader elsewhere, and the arm
+closed on the leader (1 cm per step, no guard). For the jog, `--env.processor.reset.control_time_s=180` (3 min).
 
 ## Friday dry run (first time on the robot; no learning, no recording, no keyboard jogging)
 
@@ -156,21 +162,13 @@ Separate env on Jetson first (`setup_hil_env.sh jetson`; check placo has an aarc
 - **Label fix (also in the gate)**: round 7's DAgger runs start open, close on nothing while lifting off rest (tool z 4-11 cm) and reopen at ~2.5 s; the gripper-only phases called that the grasp and the release, so its positives started ~15 s early and the gate opened in 7 of 7 r7 failures. Now a grasp counts only with the tool point at the table (x > 0.23 m, z < 0.025 m in the arm frame) and the release away from rest (x > 0.23 m) (`reward_gate.tool_masks`; v1's trials: 1 release moved < 1 s). The first v2 run, on the early labels, is kept as `runs/reward_pink_eraser_tray_v2_train_earlylabels`.
 - **Training**: 5K steps, then +4K while the last-1K loss dropped >= 2 % (10.9, 3.1, 3.6 %), stopped at 17K (-2.6 %); ~65 steps/s on the 5090, about 5 min in all.
 - **Per trial, gated** (eval logs `runs/reward_pink_eraser_tray_v2_eval_{val,r7}.log`, `..._val_at07.log`): val at 0.5 / 0.7: successes 8 / 8 fire after the release, 0 / 8 before, failures 0 / 11 (gate opened in 8); at 0.9: 6 / 8 (P3, P5 never pass 0.9), 0 / 11. r7 at 0.5 / 0.7 / 0.9: 4 / 4 after, 0 / 4 before, 0 / 7 failures (gate opened in 1). Without the gate: val GT4 (a glue-present failure) fires at 0.0 s, the gate holds it back; r7 the same as gated. v1 on r7 for comparison fires before the release in 3 / 4 successes at 0.5, 1 / 4 at 0.9; v2 in none.
-- **Threshold**: 0.7 catches every held-out success with no false success in either set; the configs keep 0.9 until the user decides (0.9 misses 2 of 8 val successes).
-
-| r7 trial (0.9) | Outcome | Release (s) | First fire, no gate (s) | First fire, gated (s) |
-| --- | --- | --- | --- | --- |
-| P1 | succeeded | 19.0 | 21.3 | 21.3 |
-| P4 | succeeded | 22.7 | 24.9 | 24.9 |
-| P7 | succeeded | 15.5 | 18.0 | 18.0 |
-| D1 | succeeded | 14.5 | 16.7 | 16.7 |
-| P2, P3, P5, P6, P8, D2, D3 | failed | P2 33.2, others none | - | - |
+- **Threshold**: 0.7 catches every held-out success with no false success in either set; **0.7 in the configs (user, Dec 26)**; 0.9 missed 2 of 8 val successes.
 
 ### Offline buffer: `local/hil_offline_right_pink_eraser`
 
 15 episodes, 2,945 transitions at 10 Hz (90 MB): the no-bucket demos' 10 right-arm episodes, `harvest_round6_pink` (1), `harvest_round7_pink` (4). Features as the learner reads them (`rl/buffer.py`): `observation.images.head` (head crop) and `observation.images.right_wrist` at 128 x 128, `observation.state` (6 view joints), `action` (delta_x, delta_y, delta_z in [-1, 1] + gripper 0 / 1 / 2), `next.reward`, `next.done`, `complementary_info.discrete_penalty` (LeRobot's `GripperPenaltyProcessorStep`: 0 on every frame here, the recorded gripper opens gradually rather than toggling). **Rewards from the human labels** (every source episode succeeded): reward 1 and done at the release (gate, hold at the table) + 0.7 s, frames after left out. Actions replay the env's reference: it starts at the measured tool point and moves by delta x step, delta = clip((tool(recorded command) - reference) / 0.01 m); against the measured follower instead, 51 % of z saturated (the command sits 0.5-1.8 cm above the sagging arm). Now 8-13 % saturated per axis (fast moves), mean |delta| 0.2-0.3.
 
-**Leader takeover changed the same way**: `leader_ee` tracks against `single_arm.command_reference()` (the last command while fresh), since the env adds actions to its last IK solution; the guard still uses the measured pose.
+**Leader takeover changed the same way**: `leader_ee` tracks against `single_arm.command_reference()`, since the env adds actions to its last IK solution: since Dec 26 that's the env's last *requested* joints (its IK solution, before any step limit), not the sent command (see "Jog crash"); the guard still uses the measured pose.
 
 ### SAC config and learner smoke test
 
@@ -182,9 +180,34 @@ Safety for both: robot docked at the bench, wheels stopped by the view, the left
 
 1. **Env-only jog** (no learner, no policy: the robot stays still unless taken over), as in "Friday dry run" above: `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py gym_manipulator --config_path=training/hil_serl/configs/env_right_pink_eraser.json`. Check the box faces (floor: the fingertips must not press the table), the gripper both ways, the guard (> 15 deg refused), s / f / r resets, and that the follower now closes on the leader without creeping up (command reference).
 2. **Code and detector on the robot**: the branch as its own checkout there (e.g. under `/data/hil/`; never the live `butler_ws`, which builds from main), run from its root (the configs' URDF paths are relative); the detector: `rsync -a runs/reward_pink_eraser_tray_v2_train/checkpoints/last/pretrained_model/ <robot>:/data/hil/reward_pink_eraser_tray_v2/`.
-3. **Learner** (workstation, GPU free of policy servers): `conda run -n lerobot-hil python training/hil_serl/run_hil.py learner --config_path=training/hil_serl/configs/train_right_pink_eraser.json --output_dir=../../runs/hil_right_pink_eraser` (from the worktree; trackio on).
-4. **Actor** (Jetson, same config): `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py actor --config_path=training/hil_serl/configs/train_right_pink_eraser.json`. Policy starts acting after 100 online steps; first episodes: let it explore, take over (space, tab) when it heads off, s / f to score when the detector doesn't. Resets 12 s: the eraser back around right 5 B, glue stick in the left half.
+   **Done Dec 26**: the worktree copied to `/data/hil/xlerobot-butler` (rsync, no `.git`), the detector to
+   `/data/hil/reward_pink_eraser_tray_v2`. The ResNet-10 backbone copied into `/data/huggingface/hub` from the workstation's
+   cache (`rsync -a --copy-unsafe-links`): the Jetson can't download it (httpx2 in `~/.local`: `process() takes no keyword
+   arguments`, the live env's packages, left as they are), so run every HIL process with
+   `HF_HOME=/data/huggingface HF_HUB_OFFLINE=1`. On the Jetson: tests 30 pass + 1 skip, placo IK 0.17 ms per solve, the
+   detector 13 ms per step on its GPU.
+3. **Learner** (workstation, GPU free of policy servers): `conda run -n lerobot-hil python training/hil_serl/run_hil.py learner --config_path=training/hil_serl/configs/train_right_pink_eraser.json --output_dir=../../runs/hil_right_pink_eraser --policy.actor_learner_config.learner_host=0.0.0.0` (from the worktree;
+   trackio on). Listen on 0.0.0.0: the workstation resolves `meshy.local` to Tailscale / link-local IPv6 addresses, the
+   Jetson to 192.168.88.44; the actor keeps `meshy.local`.
+4. **Actor** (Jetson, same config, from `/data/hil/xlerobot-butler`, `HF_HOME=/data/huggingface HF_HUB_OFFLINE=1`):
+   `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py actor --config_path=training/hil_serl/configs/train_right_pink_eraser.json`. Policy starts acting after 100 online steps; first episodes: let it explore, take over (space, tab) when it heads off, s / f to score when the detector doesn't. Resets 12 s: the eraser back around right 5 B, glue stick in the left half.
 5. Stop: Ctrl-C the actor first (arm glides home), then the learner; it saves the online buffer to its output dir.
+
+### Jog crash (Dec 26): cause, fix, retry
+
+**What happened**: env-only jog, takeover at rest, the leader moved forward and down toward right 5 B; three `max_relative_target` clamps on the elbow, then `EEBoundsAndSafety`: `EE jump 0.073m > 0.05m`, the process died, the arm held torque mid-air. Its last position (raw ticks through the calibration): tool point (36.7, 0.9, 8.1) cm, elbow 40 deg (nearly straight): past 5 B (34, -6.5, 0) and 7 cm to its side, at the reach limit.
+
+**Cause** (reproduced offline, `sim_jog.py`: LeRobot's real `make_processors` / `step_env_and_process_transition`, our view and adapter, placo IK, a simulated arm with `ensure_safe_goal_position` and a servo speed limit; the leader taken over at rest, then 15 cm/s toward 5 B): three effects stacked.
+1. **Runaway (hypothesis c)**: the leader's delta was measured against the *sent* command (`command_reference`, the 8 deg-limited, clamped one), which lags the env's target, while the env adds the delta to its last IK solution. The delta never reached zero: with a 20 deg/s arm the target ran up to 6.8 cm past the leader, to x 40.8 cm.
+2. **Bent path**: the view clipped each joint to 8 deg on its own, from the last command. Near the folded rest a 1 cm tool step needs far more than 8 deg on some joints, so the arm's own path bent away from the target (tool 10-25 cm up, or 3.5 cm under the table in one run), and commands ran ahead of a slow arm into the 15 deg clamp (the warnings).
+3. **IK flip at the reach limit (hypothesis a)**: out there the IK oscillates (elbow 87 -> 18 deg over 7 steps) and flips (to 75 deg): FK(IK) lands 5-22 cm from its own target, and the next target jumps. In sim: `EE jump 0.058m` at step 49 (20 deg/s arm, toward 5 B), `0.081m` at step 35 (toward the zone's far edge).
+Not (b): the IK solution is carried every step; not (d): units and order check out (tests).
+
+**Fix** (our code only; LeRobot unchanged): `single_arm.command_reference()` returns the env's last requested joints (its IK target), so the leader's delta reaches zero at the leader; the view's step limit scales the whole step by one fraction from the measured position (`arms.scale_step`), so the path keeps its direction and the 15 deg clamp never fires. In sim, four goals x three speed pairs (incl. the far edge, servo 12-90 deg/s): no jump, no clamp, the target never ahead of the leader, ends on it. Regression test: `tests/test_jog_crash.py` (the old behavior patched back in crashes, the fix doesn't).
+
+**Crash safety**: `run_hil.run_guarded` wraps the entry point; on any exit (the jump check's exception, Ctrl-C, a return) each connected single-arm view glides home through its step limits, then the buses close (torque off at rest) (`tests/test_run_hil_guard.py`). "terminate called without an active exception" is the C++ runtime aborting at interpreter exit (a native `std::thread` still joinable when destroyed, SIGABRT): it comes after the Python exception has unwound, so the `finally` (glide home) runs first. A native abort in the middle of a run would skip it: the arm then holds its last goal (`xlerobot-tools/servo/arm_torque_off.py` with someone holding the arm).
+
+**Retry**: same config and command. Move the leader slowly (<= 10 cm/s) for the first few centimetres out of the folded rest: from the fold a small tool move needs large joint moves, and a lagging arm takes a joint-space line that lifts the tool (up to ~25 cm with a very slow arm in sim). Stay inside the zone (x <= 39 cm): the IK is unstable at full reach. Keep a hand near the arm for the first takeover. **Reset pose**: a less-folded rest (elbow ~120 deg, tool ~(22, -3, 6) cm) would make the first steps easy for the IK, but the offline buffer's demos and the SmolVLA skills all start folded (start-state mismatch for SAC, and a later hand-off from SmolVLA would start folded); the code fix covers the crash, so keep the folded rest unless the retry shows trouble near it.
 
 ### What's left after phase 3
 
@@ -192,7 +215,7 @@ Safety for both: robot docked at the bench, wheels stopped by the view, the left
 | --- | --- |
 | Env-only jog on the robot (step 1) | 1 h |
 | First online run (steps 2-5), watching the intervention rate fall | 1 day (1-2.5 h online) |
-| Decide the threshold (0.7 suggested) | - |
+| Threshold: 0.7 (user, Dec 26) | done |
 | Into the skill runner as a session + trials against SmolVLA | 1 day |
 
 ## Bimanual later
@@ -222,3 +245,4 @@ A two-arm version needs beyond this:
 4. **Bimanual later: not blocked.** The single-arm view is a wrapper, not a change to robot or the data; a two-arm task needs a two-arm view (two end-effector frames, an 8-D action, collision bounds between the arms, either leader taking over) and a new policy (action size changes), but the reward detector pattern, release gate, leader takeover and env tooling carry over, and the single-arm runs' scored transitions stay usable as offline data. Per-arm policies also fit tasks where each arm works its own zone.
 5. **Bounds: keep the demo-derived boxes** (padded 2 cm, 5.7 cm between the arms).
 6. **Detector cameras: the head crop + the right wrist** (as configured); left wrist joins once two-arm work starts. The left-arm glue config's own detector would use its arm's wrist (left).
+7. **Detector threshold 0.7** (user): every held-out success on both sets after the release, no false success; set in `configs/env_right_pink_eraser.json`, train config regenerated (`make_train_config.py`).

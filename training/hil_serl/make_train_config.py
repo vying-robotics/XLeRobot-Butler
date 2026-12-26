@@ -1,17 +1,20 @@
-"""SAC train config (learner + actor) for the first HIL-SERL task, from the env config (kept in sync by regenerating).
+"""SAC train config (learner + actor) for first HIL-SERL task, from env config (kept in sync by regenerating).
 
 configs/env_right_pink_eraser.json's env (robot, leader takeover, crops, bounds, reset) plus:
-    dataset    the offline buffer local/hil_offline_right_pink_eraser (build_offline_buffer.py)
-    policy     gaussian_actor: head crop + right wrist (3 x 128 x 128) + observation.state (6 view joints) in, a 3-D
-               end-effector delta out, gripper as 3 discrete actions (the action's last value); frozen ResNet-10
-               encoder (the detector's backbone, in the HF cache); normalization stats per feature (ImageNet for the
-               images, the offline buffer's state range padded 10 deg, gripper closure 0-30, deltas -1..1)
+    dataset    offline buffer local/hil_offline_right_pink_eraser (build_offline_buffer.py)
+    policy     gaussian_actor:
+                head crop + right wrist (3 x 128 x 128) + observation.state (6 view joints) in,
+                a 3-D end-effector delta out, gripper as 3 discrete actions (action's last value);
+               frozen ResNet-10 encoder (the detector's backbone, in HF cache);
+               normalization stats per feature
+                (ImageNet for images, offline buffer's state range padded 10 deg, gripper closure 0-30, deltas -1..1)
     algorithm  SAC, LeRobot's defaults but temperature_init 0.01 (its guide's starting point)
-    reward     the env's classifier: detector v2 at --classifier (a path on the robot: copy the model there), behind
-               the release gate (run_hil.py), threshold 0.9
-    learner    --learner-host: the actor (robot) connects there; the learner (workstation, GPU) listens on it
-    buffers    on the CPU, online 30,000 transitions, offline 4,000: LeRobot preallocates each at capacity in float32
-               (100,000 x 2 images x 3 x 128 x 128 = ~39 GB: CUDA out of memory in the first learner smoke test)
+    reward     env's classifier: detector v2 at --classifier (a path on robot: copy model there),
+               behind the release gate (run_hil.py), threshold from env config (0.7)
+    learner    --learner-host: actor (on robot) connects there; learner (on workstation with GPU) listens on it
+    buffers    on CPU, online 30,000 transitions, offline 4,000:
+                LeRobot preallocates each at capacity in float32
+                (100,000 x 2 images x 3 x 128 x 128 = ~39 GB: CUDA out of memory in first learner smoke test)
 
     python3 training/hil_serl/make_train_config.py --classifier /data/hil/reward_pink_eraser_tray_v2
     -> training/hil_serl/configs/train_right_pink_eraser.json
@@ -47,6 +50,7 @@ def main() -> None:
     parser.add_argument("--learner-host", default="meshy.local")
     parser.add_argument("--out", default=str(HERE / "configs" / "train_right_pink_eraser.json"))
     args = parser.parse_args()
+
     env = json.loads(Path(args.env).read_text())["env"]
     env = {"type": "gym_manipulator", **env}   # a choice field in the train config (plain in GymManipulatorConfig)
     env["processor"]["reward_classifier"]["pretrained_path"] = args.classifier
@@ -80,7 +84,7 @@ def main() -> None:
             "shared_encoder": True,
             "online_steps": 100000,
             "online_buffer_capacity": 30000,   # ~50 min at 10 Hz, ~11.8 GB RAM (2 images x 3 x 128 x 128 float32)
-            "offline_buffer_capacity": 4000,   # >= the offline buffer's 2,945 transitions, ~1.6 GB
+            "offline_buffer_capacity": 4000,   # >= offline buffer's 2,945 transitions, ~1.6 GB
             "online_step_before_learning": 100,
             "actor_learner_config": {"learner_host": args.learner_host, "learner_port": 50051,
                                      "policy_parameters_push_frequency": 4},

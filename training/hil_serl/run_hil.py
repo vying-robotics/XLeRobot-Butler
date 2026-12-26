@@ -8,6 +8,9 @@ Registers xlerobot_single_arm (single_arm.py) and xlerobot_leader_ee (leader_ee.
     classifier step for the release-gated one (reward_gate.py: no success while the gripper still holds the item),
     then runs lerobot.rl.<entry point> as __main__. Run from the repository root (the configs' URDF paths are relative to it),
     in the separate HIL env (setup_hil_env.sh: placo, grpcio), never the live lerobot env.
+Crash safety: however the entry point ends (an exception such as EEBoundsAndSafety's jump check, Ctrl-C, a normal
+    return), every single-arm view still connected is disconnected: it glides home through its step limits, then the
+    buses close and torque goes off at rest. The jog crash of Dec 26 left the arm holding torque mid-air with no process.
 """
 import functools
 import json
@@ -33,6 +36,30 @@ def config_urdf(args: list[str]) -> str | None:
     return ((env.get("processor") or {}).get("inverse_kinematics") or {}).get("urdf_path")
 
 
+def release_arms(log=print) -> list[str]:
+    """Disconnect every live single-arm view (glide home, then torque off); one failing doesn't stop the others."""
+    import single_arm
+
+    released = []
+    for side, view in list(single_arm.ACTIVE.items()):
+        try:
+            view.disconnect()
+            released.append(side)
+        except Exception as e:  # noqa: BLE001 - keep releasing the other arm
+            log(f"[run_hil] {side} arm: disconnect failed: {e}")
+    return released
+
+
+def run_guarded(entry, log=print) -> None:
+    """Run entry(); whatever ends it, release arms still connected first (then exception propagates)."""
+    try:
+        entry()
+    finally:
+        released = release_arms(log)
+        if released:
+            log(f"[run_hil] released {', '.join(released)} arm(s): glided home, torque off")
+
+
 def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] not in ENTRY:
         raise SystemExit(f"usage: run_hil.py {' | '.join(ENTRY)} [LeRobot args]")
@@ -41,12 +68,13 @@ def main() -> None:
     import lerobot.processor
     from reward_gate import gated_step_class
     import single_arm  # noqa: F401  (registers robot type xlerobot_single_arm)
+
     # gym_manipulator (also imported by the actor) takes the step from lerobot.processor at import time
     lerobot.processor.RewardClassifierProcessorStep = functools.partial(
         gated_step_class(), fps=config_fps(sys.argv[2:]), urdf_path=config_urdf(sys.argv[2:]))
     module = ENTRY[sys.argv[1]]
     sys.argv = [module, *sys.argv[2:]]
-    runpy.run_module(module, run_name="__main__", alter_sys=True)
+    run_guarded(lambda: runpy.run_module(module, run_name="__main__", alter_sys=True))
 
 
 if __name__ == "__main__":

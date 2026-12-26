@@ -10,9 +10,14 @@ Wraps xlerobot_2wheels (both Feetech buses, as record_real.sh and dagger_real.sh
     other arm    held where it was at connect (start with both arms at rest), its goal re-sent with every command;
     base         x.vel = theta.vel = 0 in every command (wheels stopped);
     cameras      the ones configured (head + this arm's wrist for the first tasks).
-Step limits, both kept: max_command_step_deg (8, the live profile's xlerobot_ros limit: each arm joint at most that
-    far from the last command if it's fresh, else from the measured position; gripper exempt), then
-    xlerobot_2wheels' own max_relative_target (15, DAgger's MAX_STEP) against the measured position.
+Step limits, both kept: max_command_step_deg (8): each command moves arm from its measured position toward
+    the env's target by one common fraction, so no joint moves more than 8 deg (arms.scale_step; gripper exempt),
+    then xlerobot_2wheels' own max_relative_target (15, DAgger's MAX_STEP) against measured position,
+    which this keeps from triggering.
+    Not a per-joint clip from last command:
+        that bent the arm's path and let commands run ahead of a slow arm into the 15 deg clamp;
+        with the leader tracking the sent command it drove target past the leader to the reach limit,
+        where IK flips (jog crash; sim_jog.py).
 Disconnect: this arm glides back to its pose at connect (rest) through the same step limits before the buses close
     (xlerobot_2wheels turns torque off on disconnect: the arm would drop where the env left it), as LeRobot's DAgger
     returns to its initial position.
@@ -22,7 +27,7 @@ from dataclasses import dataclass, field
 import time
 from typing import Any
 
-from arms import ARMS, from_urdf, limit_steps, MOTORS, to_urdf
+from arms import ARMS, from_urdf, MOTORS, scale_step, to_urdf
 from lerobot.cameras import CameraConfig
 from lerobot.robots import Robot, RobotConfig
 from lerobot_robot_xlerobot_2wheels import XLerobot2Wheels, XLerobot2WheelsConfig
@@ -85,6 +90,7 @@ class XLeRobotSingleArm(Robot):
         self._home: dict[str, float] = {}
         self._last_command: dict[str, float] = {}
         self._last_command_time = 0.0
+        self._last_target: dict[str, float] = {}   # env's last requested joints (its IK solution), robot keys
 
     @property
     def cameras(self) -> dict:
@@ -131,15 +137,17 @@ class XLeRobotSingleArm(Robot):
         return to_urdf(self.arm, self.robot_positions())
 
     def command_reference(self) -> dict[str, float]:
-        """This arm's last command (robot keys, LeRobot units) while fresh, else its measured joints.
+        """The env's last requested joints for this arm (robot keys, LeRobot units) while fresh, else measured.
 
-        The env adds each action to its last IK solution, i.e. to the commanded pose, not the measured one: under load
-            the measured tool sits 0.5-1.8 cm below the command (recordings, Dec 25), so the leader takeover tracks
-            against this (leader_ee.py); the guard keeps the measured pose.
+        The env adds each action to its last IK solution, which is what it last requested here, before any step limit:
+            leader takeover tracks against this (leader_ee.py),
+            so its delta reaches zero at the leader however far arm lags or sags.
+            Against the sent (limited) command it never did, and target ran past the leader (jog crash).
+            The guard keeps measured pose.
         """
         measured = self.robot_positions()
         fresh = time.monotonic() - self._last_command_time <= self.config.command_reference_timeout_s
-        return {**measured, **self._last_command} if fresh and self._last_command else measured
+        return {**measured, **self._last_target} if fresh and self._last_target else measured
 
     def get_observation(self) -> dict[str, Any]:
         obs = self.inner.get_observation()
@@ -150,10 +158,10 @@ class XLeRobotSingleArm(Robot):
     def send_action(self, action: dict[str, Any]) -> dict[str, Any]:
         target = from_urdf(self.arm, {k: float(v) for k, v in action.items() if k in self.action_features})
         now = time.monotonic()
-        fresh = now - self._last_command_time <= self.config.command_reference_timeout_s
-        reference = dict(self._last_command) if fresh and self._last_command else self.robot_positions()
-        limited = limit_steps(target, reference, self.config.max_command_step_deg,
-                              exempt=frozenset({f"{self.arm.prefix}gripper.pos"}))
+        reference = self.robot_positions()
+        limited = scale_step(target, reference, self.config.max_command_step_deg,
+                             exempt=frozenset({f"{self.arm.prefix}gripper.pos"}))
+        self._last_target = {**self._last_target, **target}
         command = {**(self._other_hold if self.config.hold_other_arm else {}), **limited, "x.vel": 0.0,
                    "theta.vel": 0.0}
         sent = self.inner.send_action(command)

@@ -2,10 +2,11 @@
 
     ~/anaconda3/envs/lerobot/bin/python -m pytest training/hil_serl/tests -q
 
-FK / IK round trip (numpy kinematics on the generated URDFs), unit conversions against the twin bridge, the leader
-    adapter's action (sign and units, also through LeRobot's own delta / bounds / IK steps), its keys and guard with
-    fake leader and follower, the robot view's step limits and units with fake buses, bounds clamping with the env
-    configs' boxes. placo cross-checks run only where placo is installed (the separate HIL env).
+FK / IK round trip (numpy kinematics on generated URDFs), unit conversions against twin bridge,
+    leader adapter's action (sign and units, also through LeRobot's own delta / bounds / IK steps),
+    its keys and guard with fake leader and follower, robot view's step limits and units with fake buses,
+    bounds clamping with the env configs' boxes.
+    placo cross-checks run only where placo is installed (separate HIL env).
 """
 import json
 import math
@@ -24,7 +25,7 @@ from kinematics_np import NumpyKinematics
 SIDES = ("left", "right")
 CONFIGS = {"right": HERE / "configs" / "env_right_pink_eraser.json", "left": HERE / "configs" / "env_left_glue_stick.json"}
 TWIN_BRIDGE = HERE.parents[3] / "xlerobot-ros2" / "xlerobot_hardware" / "config" / "twin_bridge.yaml"
-REST_LEROBOT = {   # measured at rest (no-bucket demos' first frames, Dec 23), LeRobot degrees / gripper percent
+REST_LEROBOT = {   # measured at rest (no-bucket demos' first frames), LeRobot degrees / gripper percent
     "left": [-1.0, -102.1, 94.7, 69.8, 4.3, 3.8], "right": [-2.5, -102.7, 96.3, 73.5, 1.1, 2.1]}
 
 
@@ -286,6 +287,39 @@ def test_keys_events_and_guard(side):
 
 
 @pytest.mark.parametrize("side", SIDES)
+def test_episode_end_without_a_key_drops_the_takeover(side):
+    from leader_ee import Phase
+    a, leader, _follower, _moves, said = adapter(side, REST_LEROBOT[side], REACH)
+    now = [0.0]
+    a._clock = lambda: now[0]
+    inner_move = a._move
+
+    def slow_move(teleop, target, duration_s=2.0):   # real leader move takes its 2 s inside the poll
+        now[0] += duration_s
+        inner_move(teleop, target, duration_s)
+
+    a._move = slow_move
+    a.get_action()
+    a.on_key("space")
+    a.get_action()
+    now[0] += 0.1
+    a.on_key("tab")
+    a.get_action()
+    assert a.phase == Phase.TAKEOVER                 # pause's leader move did not count as a gap
+    now[0] += 0.1
+    leader.joints[f"{ARMS[side].prefix}shoulder_lift.pos"] += 3.0
+    assert max(abs(v) for k, v in a.get_action().items() if k != "gripper") > 0.1
+    now[0] += 13.0                                   # env's reset: no poll for reset_time_s
+    act = a.get_action()
+    assert a.phase == Phase.POLICY and not leader.torque
+    assert act == {"delta_x": 0.0, "delta_y": 0.0, "delta_z": 0.0, "gripper": 1.0}
+    assert any("EPISODE END (no env step" in s for s in said)
+    now[0] += 13.0                                   # in policy a gap changes nothing
+    a.get_action()
+    assert a.phase == Phase.POLICY and sum("EPISODE END (no env step" in s for s in said) == 1
+
+
+@pytest.mark.parametrize("side", SIDES)
 def test_guard_refuses_a_stalled_leader(side):
     from leader_ee import Phase
     stalled = {f"{ARMS[side].prefix}shoulder_lift.pos": 30.0}
@@ -340,6 +374,7 @@ def test_robot_view_units_limits_hold_and_base(side, tmp_path):
     assert ACTIVE[side] is view and list(view.bus.motors) == list(MOTORS)
     obs = view.get_observation()
     assert np.allclose([obs[f"{m}.pos"] for m in MOTORS], view_vector(side, robot_keys(side, REACH)))
+
     goal = dict(obs)
     goal["shoulder_lift.pos"] += 20.0      # 20 deg asked: 8 deg per command
     goal["gripper.pos"] = GRIPPER_OPEN     # close at once (gripper exempt)
@@ -354,11 +389,12 @@ def test_robot_view_units_limits_hold_and_base(side, tmp_path):
     view.bus.sync_write("Goal_Position", {m: obs[f"{m}.pos"] for m in MOTORS})    # env reset path: same limits
     assert inner.sent[-1][f"{p}shoulder_lift.pos"] == pytest.approx(REACH[1])
     assert view.bus.sync_read("Present_Position")["shoulder_lift"] == pytest.approx(obs["shoulder_lift.pos"])
+
     inner.bus1.positions.update({k[:-len(".pos")]: v for k, v in sent.items() if k.startswith("left") and "pos" in k})
     inner.bus2.positions.update({k[:-len(".pos")]: v for k, v in sent.items() if k.startswith("right") and "pos" in k})
     view.config.return_home_s = 0.2
     n = len(inner.sent)
-    view.disconnect()                      # glides back to the pose at connect before the buses close
+    view.disconnect()                      # glides back to pose at connect before the buses close
     assert side not in ACTIVE and not inner.is_connected and len(inner.sent) > n
     assert inner.sent[-1][f"{p}shoulder_lift.pos"] == pytest.approx(REACH[1])
 
@@ -372,24 +408,26 @@ def test_bounds_clamping(side):
     box = env_config(side)["processor"]["inverse_kinematics"]["end_effector_bounds"]
     step = EEBoundsAndSafety(end_effector_bounds=box, max_ee_step_m=1.0)
     lo, hi = np.array(box["min"]), np.array(box["max"])
+
     for point, expect in (((lo + hi) / 2, (lo + hi) / 2), (hi + 0.05, hi), (lo - 0.05, lo),
                           ((hi[0] + 0.1, (lo[1] + hi[1]) / 2, lo[2] - 0.02), (hi[0], (lo[1] + hi[1]) / 2, lo[2]))):
         action = {"ee.x": point[0], "ee.y": point[1], "ee.z": point[2], "ee.wx": 0.0, "ee.wy": 0.0, "ee.wz": 0.0,
                   "ee.gripper_vel": 0.0}
         out = step(create_transition(observation={}, action=action))[TransitionKey.ACTION]
         assert [out["ee.x"], out["ee.y"], out["ee.z"]] == pytest.approx(list(expect))
+
     other = env_config("left" if side == "right" else "right")["processor"]["inverse_kinematics"]["end_effector_bounds"]
-    mount_y = {"left": 0.1435, "right": -0.1435}   # arm mounts in base_link (URDF fixed_Base / fixed_Base_2)
+    mount_y = {"left": 0.1435, "right": -0.1435}        # arm mounts in base_link (URDF fixed_Base / fixed_Base_2)
     mine = (box["min"][1] + mount_y[side], box["max"][1] + mount_y[side])
     theirs = (other["min"][1] + mount_y["left" if side == "right" else "right"],
               other["max"][1] + mount_y["left" if side == "right" else "right"])
-    assert mine[1] < theirs[0] or theirs[1] < mine[0]   # the two arms' boxes don't overlap across the centre
+    assert mine[1] < theirs[0] or theirs[1] < mine[0]   # two arms' boxes don't overlap across the center
 
 
 # env configs ---------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("side", SIDES)
 def test_env_config_parses_with_lerobot(side):
-    """LeRobot's own GymManipulatorConfig parser takes the config (our types registered); no hardware opened."""
+    """LeRobot's own GymManipulatorConfig parser takes config (our types registered); no hardware opened."""
     import draccus
     import leader_ee  # noqa: F401
     from lerobot.rl.gym_manipulator import GymManipulatorConfig
