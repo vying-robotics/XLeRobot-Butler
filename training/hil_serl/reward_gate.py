@@ -18,12 +18,14 @@ GatedRewardClassifierStep: LeRobot's RewardClassifierProcessorStep with the gate
     while the gate is shut. run_hil.py swaps it into gym_manipulator.
 """
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
 OPEN, HOLD, RELEASE = 15.0, 9.0, 10.0   # gripper percent, as build_reward_dataset.py
 GRIPPER_OPEN = 30.0                     # arms.py: view gripper.pos = GRIPPER_OPEN - LeRobot percent
 AWAY_X = 0.23                           # m, tool point x in the arm's base frame: beyond it the arm is away from rest
+LOG_P = 0.3                             # periodic detector lines also before gate moves, above this p
 GRASP_Z = 0.025                         # m, tool point z: below it the gripper is down at the table (pink eraser)
 
 
@@ -95,35 +97,90 @@ def gated_step_class():
         fps: float = 10.0
         hold_s: float = 0.3
         urdf_path: str | None = None   # with it, the hold counts only at the table, the release away from rest
+        log_every_s: float = 1.0       # live probability line period (past wait_open, or p > LOG_P); 0 = off
+        out: Any = print               # where [HIL detector] lines go
 
         def __post_init__(self):
             super().__post_init__()
             self.gate = ReleaseGate(self.fps, self.hold_s)
             self._kin = None
+            self._last_p, self._steps, self._stage, self._ended = None, 0, self.gate.stage, False
             if self.urdf_path:
                 from arms import MOTORS, TARGET_FRAME
                 from kinematics_np import NumpyKinematics
                 self._kin, self._motors = NumpyKinematics(self.urdf_path, TARGET_FRAME, list(MOTORS)), MOTORS
 
-        def _tool_ok(self, raw: dict) -> tuple[bool, bool]:
+        def _tool(self, raw: dict):
+            """Tool point (arm base frame, m) from raw view joints, None without the URDF or the joints."""
             if self._kin is None or any(f"{m}.pos" not in raw for m in self._motors):
-                return True, True
-            q = np.array([float(raw[f"{m}.pos"]) for m in self._motors])
-            return tool_ok(self._kin.forward_kinematics(q)[:3, 3])
+                return None
+            return self._kin.forward_kinematics(np.array([float(raw[f"{m}.pos"]) for m in self._motors]))[:3, 3]
+
+        def _tool_ok(self, raw: dict) -> tuple[bool, bool]:
+            point = self._tool(raw)
+            return (True, True) if point is None else tool_ok(point)
+
+        def _capture_probability(self) -> None:
+            """Keep classifier's last probability (LeRobot's step only sees the thresholded reward)."""
+            clf = self.reward_classifier
+            if clf is None or not hasattr(clf, "predict") or getattr(clf.predict, "_captures", False):
+                return
+            inner = clf.predict
+
+            def predict(images):
+                result = inner(images)
+                self._last_p = float(result.probabilities.reshape(-1)[0])
+                return result
+
+            predict._captures = True
+            clf.predict = predict   # predict_reward calls self.predict: instance attribute wins
+
+        def _log(self, percent, point) -> None:
+            where = "" if point is None else f", tool x {point[0]:.3f} z {point[2]:.3f} m"
+            grip = "" if percent is None else f", gripper {percent:.0f} %"
+            stage = self.gate.stage
+            if stage != self._stage:
+                self.out(f"[HIL detector] gate {self._stage} -> {stage}{grip}{where}")
+                self._stage = stage
+
+            every = max(1, round(self.log_every_s * self.fps)) if self.log_every_s > 0 else 0
+            p = self._last_p
+            if every and self._steps % every == 0 and p is not None and (stage != "wait_open" or p > LOG_P):
+                self.out(f"[HIL detector] p {p:.2f} (threshold {self.success_threshold}), gate {stage}{grip}{where}")
 
         def reset(self) -> None:
             self.gate.reset()
+            self._stage, self._steps, self._ended = self.gate.stage, 0, False
 
         def __call__(self, transition):
             comp = transition.get(TransitionKey.COMPLEMENTARY_DATA) or {}
             raw = comp.get("raw_joint_positions") or {}
             closure = raw.get("gripper.pos")
+            percent, point = None, self._tool(raw)
             if closure is not None:
-                self.gate.update(GRIPPER_OPEN - float(closure), *self._tool_ok(raw))
+                percent = GRIPPER_OPEN - float(closure)
+                self.gate.update(percent, *((True, True) if point is None else tool_ok(point)))
+
+            self._capture_probability()
             out = super().__call__(transition)
-            if not self.gate.open:   # a "success" before the release: keep the incoming reward and done
+            self._steps += 1
+            self._log(percent, point)
+
+            if not self._ended and (out.get(TransitionKey.DONE) or transition.get(TransitionKey.TRUNCATED)):
+                self._ended = True   # say why episode ends (LeRobot logs it at INFO only)
+                p = "" if self._last_p is None else f" (p {self._last_p:.2f})"
+                came_done = bool(transition.get(TransitionKey.DONE, False))   # s / f / r keys arrive done already
+                if out.get(TransitionKey.DONE) and not came_done and self.gate.open:
+                    self.out(f"[HIL detector] SUCCESS{p}: eraser in the tray after the release, episode ends")
+                elif transition.get(TransitionKey.TRUNCATED):
+                    self.out(f"[HIL detector] time limit, episode ends; gate {self.gate.stage}{p}")
+                else:
+                    self.out(f"[HIL detector] episode ends (key or env); gate {self.gate.stage}{p}")
+
+            if not self.gate.open:   # a "success" before release: keep the incoming reward and done
                 out[TransitionKey.REWARD] = transition.get(TransitionKey.REWARD, 0.0)
                 out[TransitionKey.DONE] = transition.get(TransitionKey.DONE, False)
+
             info = out.get(TransitionKey.INFO) or {}
             info["release_gate_open"] = self.gate.open
             out[TransitionKey.INFO] = info

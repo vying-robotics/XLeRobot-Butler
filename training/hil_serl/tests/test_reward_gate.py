@@ -86,3 +86,61 @@ def test_gated_step_holds_back_an_early_success():
     assert results[-1] == (1.0, True, True)                     # released: success counts and ends episode
     step.reset()
     assert not step.gate.open
+
+
+def test_gated_step_logs_stages_and_probability():
+    pytest.importorskip("lerobot")
+    from lerobot.lerobot_types import TransitionKey
+    from reward_gate import gated_step_class
+    import torch
+
+    class Result:
+        def __init__(self, p):
+            self.probabilities = torch.tensor([p])
+
+    class Classifier:   # predict_reward goes through predict, as LeRobot's Classifier
+        p = 0.1
+
+        def predict(self, images):
+            return Result(self.p)
+
+        def predict_reward(self, images, threshold):
+            return float(self.predict(images).probabilities[0] > threshold)
+
+    lines = []
+    step = gated_step_class()(pretrained_path=None, fps=10, log_every_s=0.5, out=lines.append)
+    step.reward_classifier = Classifier()
+    for g in trace((28, 3), (5, 4), (25, 6)):
+        step.reward_classifier.p = 0.9 if g > 20 and step.gate.stage == "released" else 0.1
+        step({TransitionKey.OBSERVATION: {"observation.images.head": np.zeros((1, 3, 8, 8))},
+              TransitionKey.COMPLEMENTARY_DATA: {"raw_joint_positions": {"gripper.pos": GRIPPER_OPEN - g}},
+              TransitionKey.REWARD: 0.0, TransitionKey.DONE: False, TransitionKey.INFO: {}})
+
+    stages = [line for line in lines if "gate " in line and "->" in line]
+    assert [line.split("gate ")[1].split(",")[0] for line in stages] == [
+        "wait_open -> open", "open -> holding", "holding -> released"]
+    assert any(line.startswith("[HIL detector] p 0.90") for line in lines)   # the live probability after the release
+    assert not any(line.startswith("[HIL detector] p") and "wait_open" in line for line in lines)   # quiet before
+    assert sum("SUCCESS" in line for line in lines) == 1   # why the episode ends, said once
+
+
+def test_episode_ended_by_a_key_is_not_called_a_detector_success():
+    pytest.importorskip("lerobot")
+    from lerobot.lerobot_types import TransitionKey
+    from reward_gate import gated_step_class
+
+    class Never:
+        def predict_reward(self, images, threshold):
+            return 0.0
+
+    lines = []
+    step = gated_step_class()(pretrained_path=None, fps=10, out=lines.append)
+    step.reward_classifier = Never()
+    gripper = list(trace((28, 3), (5, 4), (25, 2)))
+    for i, g in enumerate(gripper):   # gate released, then f key ends the episode (done on the way in)
+        step({TransitionKey.OBSERVATION: {"observation.images.head": np.zeros((1, 3, 8, 8))},
+              TransitionKey.COMPLEMENTARY_DATA: {"raw_joint_positions": {"gripper.pos": GRIPPER_OPEN - g}},
+              TransitionKey.REWARD: 0.0, TransitionKey.DONE: i == len(gripper) - 1, TransitionKey.INFO: {}})
+
+    assert step.gate.open
+    assert not any("SUCCESS" in line for line in lines) and any("key or env" in line for line in lines)
