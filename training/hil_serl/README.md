@@ -130,6 +130,10 @@ PAUSED and TAKEOVER report `is_intervention`, so env takes our action (zero delt
 
 Only the takeover arm's leader is opened (`OneLeader`, `xlerobot_leader_<side>`, same calibration): the other leader's bus stays closed, half the torque writes. Leader torque on / off is retried (`torque_tries` 3): first jog retry ended on one lost reply to a Torque_Enable write ("Operation timed out", both leader buses read clean before and after).
 
+1. Live detector lines: `[HIL detector] gate <stage> -> <stage>` at each gate step (gripper %, tool x/z), `p <probability>` once a second past `wait_open` or above 0.3, and why an episode ends (SUCCESS, time limit, key).
+2. Ctrl-C once: release ignores further Ctrl-C until arm is home and torque is off (a second press stopped glide mid-way, torque left on).
+3. The final detector (17K) expects raw 0-1 images, which the live env feeds it: `runs/hil_serl/check_detector_norm.py`: held-out positives over 0.7 54.5 % raw, 26-30 % with dataset or ImageNet stats (checkpoints after 5K resume saved no normalizer stats; offline eval normalized with dataset stats).
+
 An episode that ends without a key (the time limit, the detector's success) ends a pause or takeover too:
 no env poll for `episode_gap_s` (2 s; env's reset takes >= `reset_time_s`) -> policy, leader limp, as after
 s / f / r. Before, next episode started in TAKEOVER with arm at rest and the leader elsewhere, and arm
@@ -200,7 +204,7 @@ Features as the learner reads them (`rl/buffer.py`):
 
 Safety for both: robot docked at the bench, wheels stopped by the view, the left arm held where it was at connect (start with both arms at rest), driver / runner / nav stopped (direct buses), head at tidy v2, voltage checked, leaders plugged in (check the lidar's port before any drive), the bank switch in reach. No ROS safety layer (Decisions 2): the operator is the stop (tab takes over, Ctrl-C ends with a glide home before torque goes off).
 
-1. **Env-only jog** (no learner, no policy: the robot stays still unless taken over), as in "Friday dry run" above: `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py gym_manipulator --config_path=training/hil_serl/configs/env_right_pink_eraser.json`. Check the box faces (floor: the fingertips must not press the table), the gripper both ways, the guard (> 15 deg refused), s / f / r resets, and that the follower now closes on the leader without creeping up (command reference).
+1. **Env-only jog** (no learner, no policy: robot stays still unless taken over): `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py gym_manipulator --config_path=training/hil_serl/configs/env_right_pink_eraser.json --env.processor.reset.control_time_s=180 --env.processor.reward_classifier.pretrained_path=/data/hil/reward_pink_eraser_tray_v2` (env config leaves the detector path empty, as train config sets it for robot: without the flag the jog runs with no detector). Check the box faces (floor: fingertips must not press the table), the gripper both ways, the guard (> 15 deg refused), s/f/r resets, and the follower now closes on leader without creeping up (command reference).
 2. **Code and detector on robot**: the branch as its own checkout there (e.g. under `/data/hil/`), run from its root (configs' URDF paths are relative); detector: `rsync -a runs/reward_pink_eraser_tray_v2_train/checkpoints/last/pretrained_model/ <robot>:/data/hil/reward_pink_eraser_tray_v2/`.
 3. **Learner** (workstation): `conda run -n lerobot-hil python training/hil_serl/run_hil.py learner --config_path=training/hil_serl/configs/train_right_pink_eraser.json --output_dir=../../runs/hil_right_pink_eraser --policy.actor_learner_config.learner_host=0.0.0.0`. Listen on 0.0.0.0: workstation resolves `hostname` to Tailscale / link-local IPv6 addresses, Jetson to 192.168.88.44; actor keeps `<hostname>`.
 4. **Actor** (Jetson, same config, from `/data/hil/xlerobot-butler`, `HF_HOME=/data/huggingface HF_HUB_OFFLINE=1`): `/data/venvs/lerobot-hil/bin/python training/hil_serl/run_hil.py actor --config_path=training/hil_serl/configs/train_right_pink_eraser.json`. Policy starts acting after 100 online steps; first episodes: let it explore, take over (space, tab) when it heads off, s / f to score when the detector doesn't. Resets 12 s: reset scene.
@@ -214,6 +218,24 @@ Safety for both: robot docked at the bench, wheels stopped by the view, the left
 | First online run (steps 2-5), watching the intervention rate fall | 1 day (1-2.5 h online) |
 | Threshold: 0.7 (user) | done |
 | Into the skill runner as a session + trials against SmolVLA | 1 day |
+
+## Jog on the robot
+
+Five jog runs (right arm, env only, a person at right leader; `runs/hil_serl/` for offline checks):
+
+| Run | What happened | Outcome |
+| --- | --- | --- |
+| 1 | First takeover from rest: EE jump 0.073 m > 0.05 m, process died with the arm holding mid-air | Jog crash fix + crash guard + IK continuity guard |
+| 2 | First space: leader Torque_Enable got no reply (motor 2), both leader buses read clean after | `OneLeader` (right leader only), torque writes retried |
+| 3 | Takeover, pick and place by hand, no detector line | Env config had no detector path: `--env.processor.reward_classifier.pretrained_path` (jogs 1-4 ran without detector) |
+| 4 | Same, second Ctrl-C during the glide left torque on | Release ignores further Ctrl-C |
+| 5 | Detector on (`steps=7`): the gate went open -> holding -> released at the table (x 0.34 m), p stayed 0.00 (no grasp held); several grasp attempts failed, ended with f | Position-only action can't grasp (below) |
+
+Working on the robot: takeover tracking (one-arm leader), IK guard (12 scaled, 38 kept in 667 solves, no jump), the box faces, the gate's three stages live, glide home and torque off on one Ctrl-C. The gripper's "clamped" warnings are discrete gripper jumping its range against xlerobot_2wheels' 15 deg step (a speed limit).
+
+**Wrist pitch and roll can't follow.** LeRobot's HIL-SERL action is x/y/z + gripper; the IK holds reference orientation, so the wrist keeps rest pose's pitch and roll. Demos grasp with wrist_flex -13 deg (-27..-3) and wrist_roll -1 deg median but -29..+146 deg (5 of 13 roll 76-146 deg to match the eraser): `runs/hil_serl/grasp_orientation.py`.
+
+Next: wrist roll (and pitch) steps in the action, IK's orientation weight up so it tracks them, takeover sending the leader's wrist, offline buffer rebuilt with those deltas, SAC action size 5 (+ gripper). The detector's normalization was checked too: final model (17K) expects raw 0-1 images, which the live env feeds it (`runs/hil_serl/check_detector_norm.py`).
 
 ## Bimanual later
 
