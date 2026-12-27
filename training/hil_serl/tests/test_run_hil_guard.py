@@ -58,3 +58,23 @@ def test_one_arm_failing_does_not_stop_the_other(monkeypatch):
     said = []
     run_hil.run_guarded(lambda: None, log=said.append)
     assert calls == ["left", "right"] and any("left arm: disconnect failed" in s for s in said)
+
+
+def test_ctrl_c_is_ignored_while_the_arm_glides_home(monkeypatch):
+    import signal
+
+    import run_hil
+    import single_arm
+
+    seen = []
+
+    class Fake:
+        def disconnect(self):
+            seen.append(signal.getsignal(signal.SIGINT))   # handler while the glide runs
+            single_arm.ACTIVE.pop("right", None)
+
+    monkeypatch.setattr(single_arm, "ACTIVE", {"right": Fake()})
+    before = signal.getsignal(signal.SIGINT)
+    with pytest.raises(KeyboardInterrupt):
+        run_hil.run_guarded(lambda: (_ for _ in ()).throw(KeyboardInterrupt), log=lambda s: None)
+    assert seen == [signal.SIG_IGN] and signal.getsignal(signal.SIGINT) is before   # ignored, then restored

@@ -19,6 +19,7 @@ import functools
 import json
 from pathlib import Path
 import runpy
+import signal
 import sys
 
 ENTRY = {"gym_manipulator": "lerobot.rl.gym_manipulator", "actor": "lerobot.rl.actor", "learner": "lerobot.rl.learner"}
@@ -45,6 +46,7 @@ def release_arms(log=print) -> list[str]:
 
     released = []
     for side, view in list(single_arm.ACTIVE.items()):
+        log(f"[run_hil] {side} arm: gliding home, then torque off (Ctrl-C ignored until done)")
         try:
             view.disconnect()
             released.append(side)
@@ -58,7 +60,15 @@ def run_guarded(entry, log=print) -> None:
     try:
         entry()
     finally:
-        released = release_arms(log)
+        try:   # a second Ctrl-C during glide would leave the arm holding mid-way, torque on
+            previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        except ValueError:   # not the main thread: can't change handlers
+            previous = None
+        try:
+            released = release_arms(log)
+        finally:
+            if previous is not None:
+                signal.signal(signal.SIGINT, previous)
         if released:
             log(f"[run_hil] released {', '.join(released)} arm(s): glided home, torque off")
 
