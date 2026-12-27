@@ -67,12 +67,33 @@ class XLeRobotLeaderEEConfig(TeleoperatorConfig):
     guard_deg: float = LEADER_GAP_DEG
     move_s: float = 2.0                   # leader move to the follower's pose (LeRobot's teleop_smooth_move_to)
     episode_gap_s: float = 2.0            # no env poll this long: the env reset the arm (or stalled) -> policy
+    torque_tries: int = 3                 # leader torque on/off writes: tries in all (lost reply times out)
     keys: dict[str, str] = field(default_factory=lambda: {
         "pause_resume": "space", "takeover": "tab", "success": "s", "failure": "f", "rerecord": "r"})
 
     def __post_init__(self):
         if self.arm not in ARMS:
             raise ValueError(f"arm must be left or right, not {self.arm!r}")
+
+
+def with_retries(fn, tries: int, out=print, pause_s: float = 0.02):
+    """fn, retried on ConnectionError up to tries calls in all (then raised).
+
+    LeRobot writes Torque_Enable once (num_retry 0): one lost status reply on a leader bus ends run
+        ("Failed to enable torque ... 'shoulder_lift' (motor ID 2): Operation timed out" at first pause,
+        reads on both leader buses clean before and after).
+        Torque on/off is safe to repeat.
+    """
+    def call(*args, **kwargs):
+        for k in range(1, tries + 1):
+            try:
+                return fn(*args, **kwargs)
+            except ConnectionError as e:
+                if k == tries:
+                    raise
+                out(f"\n[HIL] leader torque write failed ({str(e)[:90]}); try {k + 1} of {tries}\n")
+                time.sleep(pause_s)
+    return call
 
 
 def ee_action(arm, kin, leader: dict[str, float], follower: dict[str, float], step_sizes: dict[str, float],
@@ -101,6 +122,56 @@ def default_kinematics(urdf_path: str):
     return NumpyKinematics(urdf_path, TARGET_FRAME, list(MOTORS))
 
 
+class OneLeader:
+    """One leader arm of the two-leader teleoperator, in robot keys (<side>_arm_<joint>.pos):
+        the other leader's bus is never opened.
+
+    Takeover drives one arm:
+        through XLerobotLeader both leader buses were opened and both arms powered at every pause,
+        twice the torque writes for nothings.
+        Same per-arm SO leader as XLerobotLeader builds (id xlerobot_leader_<side>, its calibration file),
+            same torque-on rule (goal = present first: a stale goal would jerk arm).
+    """
+
+    def __init__(self, arm: Any, prefix: str):
+        self.arm, self.prefix = arm, prefix
+
+    @property
+    def is_connected(self) -> bool:
+        return self.arm.is_connected
+
+    @property
+    def is_calibrated(self) -> bool:
+        return self.arm.is_calibrated
+
+    def connect(self, calibrate: bool = True) -> None:
+        self.arm.connect(calibrate)
+
+    def calibrate(self) -> None:
+        self.arm.calibrate()
+
+    def configure(self) -> None:
+        self.arm.configure()
+
+    def get_action(self) -> dict[str, float]:
+        return {f"{self.prefix}{k}": v for k, v in self.arm.get_action().items()}
+
+    def send_feedback(self, feedback: dict[str, Any]) -> None:
+        goals = {k.removeprefix(self.prefix): v for k, v in feedback.items() if k.startswith(self.prefix)}
+        if goals:
+            self.arm.send_feedback(goals)
+
+    def enable_torque(self) -> None:
+        self.arm.bus.sync_write("Goal_Position", self.arm.bus.sync_read("Present_Position"))
+        self.arm.enable_torque()
+
+    def disable_torque(self) -> None:
+        self.arm.disable_torque()
+
+    def disconnect(self) -> None:
+        self.arm.disconnect()
+
+
 class XLeRobotLeaderEE(Teleoperator):
     config_class = XLeRobotLeaderEEConfig
     name = "xlerobot_leader_ee"
@@ -112,10 +183,13 @@ class XLeRobotLeaderEE(Teleoperator):
         self.config, self.arm = config, ARMS[config.arm]
         if leader is None:
             from lerobot_teleoperator_xlerobot_leader import XLerobotLeader, XLerobotLeaderConfig
-            leader = XLerobotLeader(XLerobotLeaderConfig(
+            both = XLerobotLeader(XLerobotLeaderConfig(   # builds both arms' SO leaders, opens no port
                 id=config.id or "xlerobot_leader", left_arm_port=config.left_arm_port,
                 right_arm_port=config.right_arm_port, use_degrees=True, use_keyboard_base=False))
+            leader = OneLeader(getattr(both, f"{config.arm}_arm"), self.arm.prefix)   # only this arm's leader
         self.leader, self._follower, self.listen, self.out = leader, follower, listen, out
+        for name in ("enable_torque", "disable_torque"):   # also what teleop_smooth_move_to calls on leader
+            setattr(self.leader, name, with_retries(getattr(self.leader, name), config.torque_tries, out))
         self.kin = kinematics if kinematics is not None else default_kinematics(str(self.arm.urdf_path))
         if move is None:
             from lerobot.common.control_utils import teleop_smooth_move_to

@@ -147,7 +147,12 @@ class FakeLeader:
     def get_action(self):
         return {**self.joints, "x.vel": 0.0, "theta.vel": 0.0}
 
+    fail_enable = 0   # enable_torque raises this many times first (a lost status reply on the bus)
+
     def enable_torque(self):
+        if self.fail_enable:
+            self.fail_enable -= 1
+            raise ConnectionError("Failed to enable torque after 1 tries on 'shoulder_lift' (motor ID 2): timed out")
         self.torque = True
 
     def disable_torque(self):
@@ -317,6 +322,74 @@ def test_episode_end_without_a_key_drops_the_takeover(side):
     now[0] += 13.0                                   # in policy a gap changes nothing
     a.get_action()
     assert a.phase == Phase.POLICY and sum("EPISODE END (no env step" in s for s in said) == 1
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_leader_torque_write_retried(side):
+    from leader_ee import Phase
+    a, leader, _follower, moves, said = adapter(side, REST_LEROBOT[side], REACH)
+    leader.fail_enable = 2                # two lost replies, the third try holds
+    a.on_key("space")
+    a.get_action()
+    assert a.phase == Phase.PAUSED and leader.torque and moves
+    assert sum("leader torque write failed" in s for s in said) == 2
+
+    a.on_key("space")                     # back to policy
+    a.get_action()
+    leader.fail_enable = 3                # every try lost: error ends the run (run_hil then releases arm)
+    a.on_key("space")
+    with pytest.raises(ConnectionError):
+        a.get_action()
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_one_leader_opens_and_drives_only_its_arm(side):
+    from dagger_rollout import leader_gap
+    from leader_ee import OneLeader
+    from lerobot.common.control_utils import teleop_smooth_move_to
+
+    class Bus:
+        def __init__(self):
+            self.present, self.goal = {m: float(10 * i) for i, m in enumerate(MOTORS)}, None
+
+        def sync_read(self, data):
+            return dict(self.present)
+
+        def sync_write(self, data, values):
+            self.goal = dict(values)
+
+    class SOArm:   # LeRobot's SOLeader surface used here
+        def __init__(self):
+            self.bus, self.torque, self.is_connected, self.is_calibrated, self.fed = Bus(), False, False, True, []
+
+        def connect(self, calibrate=True):
+            self.is_connected = True
+
+        def get_action(self):
+            return {f"{m}.pos": v for m, v in self.bus.present.items()}
+
+        def send_feedback(self, goals):
+            self.fed.append(dict(goals))
+
+        def enable_torque(self):
+            self.torque = True
+
+        def disable_torque(self):
+            self.torque = False
+
+    arm, prefix = SOArm(), ARMS[side].prefix
+    one = OneLeader(arm, prefix)
+    one.connect(False)
+    assert arm.is_connected and set(one.get_action()) == {f"{prefix}{m}.pos" for m in MOTORS}
+    one.enable_torque()
+    assert arm.torque and arm.bus.goal == arm.bus.present          # goal = present before torque on: no jerk
+    one.send_feedback({f"{prefix}elbow_flex.pos": 5.0, "other_arm_elbow_flex.pos": 9.0, "x.vel": 0.0})
+    assert arm.fed[-1] == {"elbow_flex.pos": 5.0}                  # only this arm's joints reach the leader
+
+    target = {f"{prefix}{m}.pos": 1.0 for m in MOTORS}             # the follower's joints (robot_positions)
+    teleop_smooth_move_to(one, target, duration_s=0.05, fps=100)   # LeRobot's move, as the pause runs it
+    assert arm.fed[-1] == {f"{m}.pos": 1.0 for m in MOTORS}
+    assert leader_gap(one, target)[0].startswith(prefix)           # DAgger guard sees this arm's joints
 
 
 @pytest.mark.parametrize("side", SIDES)

@@ -128,6 +128,8 @@ What to look for in the eval: hard negatives above 95% at chosen threshold (an R
 
 PAUSED and TAKEOVER report `is_intervention`, so env takes our action (zero delta while paused: robot holds).
 
+Only the takeover arm's leader is opened (`OneLeader`, `xlerobot_leader_<side>`, same calibration): the other leader's bus stays closed, half the torque writes. Leader torque on / off is retried (`torque_tries` 3): first jog retry ended on one lost reply to a Torque_Enable write ("Operation timed out", both leader buses read clean before and after).
+
 An episode that ends without a key (the time limit, the detector's success) ends a pause or takeover too:
 no env poll for `episode_gap_s` (2 s; env's reset takes >= `reset_time_s`) -> policy, leader limp, as after
 s / f / r. Before, next episode started in TAKEOVER with arm at rest and the leader elsewhere, and arm
