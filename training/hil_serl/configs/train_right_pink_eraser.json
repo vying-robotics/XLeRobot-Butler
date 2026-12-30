@@ -233,7 +233,7 @@
     "offline_buffer_capacity": 4000,
     "online_step_before_learning": 100,
     "actor_learner_config": {
-      "learner_host": "meshy.local",
+      "learner_host": "workstation.local",
       "learner_port": 50051,
       "policy_parameters_push_frequency": 4
     }

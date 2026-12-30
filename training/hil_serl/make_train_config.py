@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument("--dataset", default="hil_offline_right_pink_eraser")
     parser.add_argument("--classifier", default="/data/hil/reward_pink_eraser_tray_v2",
                         help="detector folder on the robot (pretrained_model inside a run's checkpoint)")
-    parser.add_argument("--learner-host", default="meshy.local")
+    parser.add_argument("--learner-host", default="workstation.local")
     parser.add_argument("--out", default=str(HERE / "configs" / "train_right_pink_eraser.json"))
     args = parser.parse_args()
 
