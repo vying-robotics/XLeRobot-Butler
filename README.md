@@ -18,6 +18,16 @@ This repo is the project layer. It holds the robot profile and training scripts,
 | `training/` | LeRobot recording, training, twin evaluation, real rollouts, DAgger, policy serving; not a ROS package ([README](training/README.md)) |
 | `butler.repos` | The workspace's other repos, for vcstool |
 
+## Operator UI
+
+Foxglove with live demo layout `butler_bringup/config/foxglove_live_demo_layout.json`, two tabs. **Drive**: map with robot at dock (footprint, collision zones), front ZED on dock tag, collision monitor state, stop and go-to buttons, teleop:
+
+![Foxglove Drive tab: occupancy map with robot docked, front ZED view of dock tag, collision monitor showing Clear, STOP and Go: living room buttons](docs/images/foxglove_drive.png)
+
+**Arms**: head and both wrist cameras, what robot is doing, what it heard, its last reply, and current skill call:
+
+![Foxglove Arms tab: left wrist, head and right wrist cameras over table with tray, glue stick and eraser; robot state Moving; heard "Put the glue stick in the tray."; skill call put_away glue stick](docs/images/foxglove_arms.jpg)
+
 ## Workspace
 
 Install robot software from xlerobot-ros2's README first, and vcstool (`sudo apt install python3-vcstool`). Then:
@@ -91,6 +101,8 @@ ros2 topic hz /odometry/filtered                 # ~30 Hz; lower means Jetson ov
 ```
 
 Foxglove: `ws://<jetson>:8765`, layout `butler_bringup/config/foxglove_light_layout.json` (head camera, map, skill buttons; lighter on Jetson than full layout)
+
+Live demo (driving and conversation in one): `butler_bringup/config/foxglove_live_demo_layout.json`, Drive and Arms tabs ([Operator UI](#operator-ui))
 
 For conversation: `butler_bringup/config/foxglove_demo_layout.json` (three cameras, what robot is doing, what it heard and says, current tool call). Without the nav stack (driver and runner only), xlerobot-tools' `nav/cam_bridge.sh` serves just cameras, skill status, and conversation topics
 
