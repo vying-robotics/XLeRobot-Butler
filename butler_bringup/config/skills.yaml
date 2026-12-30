@@ -3,6 +3,8 @@
 #     Skills switch by task text, which must be one the policy was trained on
 #   sessions: more policies; a skill with `session: <name>` runs on one (runner switches, ~15-30 s, one open at a time)
 #   skills: name -> task text, timeout, done check (VLM question, needs --planner.* in session args)
+#   inference.endpoint: tcp/workstation.local:<port> = GPU workstation serving the policies (training/serve_skills.sh);
+#     its hostname must resolve on robot (mDNS name or /etc/hosts entry)
 # Policies (tray at its usual spot with bucket centered in it, runs/tidy_zones; cup as a further container):
 #   butler v2 for bimanual bucket pick-and-place;
 #   zone model + demos with glue stick present (smolvla_tidy_zones_glue_present) for erasers into tray;
@@ -38,7 +40,7 @@ skill_runner:
       - --inference.type=remote
       - --inference.deployment=xlerobot
       - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
-      - --inference.endpoint=tcp/meshy.local:7461
+      - --inference.endpoint=tcp/workstation.local:7461
       - *inference_mode
       - *inference_merge
       - *inference_refill
@@ -89,7 +91,7 @@ skill_runner:
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
-        - --inference.endpoint=tcp/meshy.local:7462
+        - --inference.endpoint=tcp/workstation.local:7462
         - *inference_mode
         - *inference_merge
         - *inference_refill
@@ -118,7 +120,7 @@ skill_runner:
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
-        - --inference.endpoint=tcp/meshy.local:7465
+        - --inference.endpoint=tcp/workstation.local:7465
         - *inference_mode
         - *inference_merge
         - *inference_refill
@@ -147,7 +149,7 @@ skill_runner:
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
-        - --inference.endpoint=tcp/meshy.local:7463
+        - --inference.endpoint=tcp/workstation.local:7463
         - *inference_mode
         - *inference_merge
         - *inference_refill
@@ -176,7 +178,7 @@ skill_runner:
         - --inference.type=remote
         - --inference.deployment=xlerobot
         - --inference.semantics=xlerobot-2wheels-degrees-gripper-percent-basevel-v1
-        - --inference.endpoint=tcp/meshy.local:7464
+        - --inference.endpoint=tcp/workstation.local:7464
         - *inference_mode
         - *inference_merge
         - *inference_refill
