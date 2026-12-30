@@ -18,8 +18,8 @@ set -u
 T=$(date +%H%M)
 PEOPLE=${PEOPLE:-true}
 # HF_HOME holds calibration; lidar and ZED drivers in their own workspaces.
-# butler_ws LAST: zed_ws was built with old ~/xlerobot-bimanual sourced,
-#   and sourcing it re-sources that chain, so old packages would shadow new ones
+# butler_ws LAST: a workspace's setup.bash re-sources underlays it was built with (zed_ws: older workspace),
+#   so sourced after butler_ws, their old packages would shadow the new ones
 ENV="source /opt/ros/jazzy/setup.bash; source ~/sllidar_ws/install/setup.bash; source ~/zed_ws/install/setup.bash; "\
 "source ~/butler_ws/install/setup.bash; export HF_HOME=/data/huggingface ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST"
 run() {  # window, command
