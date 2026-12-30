@@ -1,6 +1,7 @@
 """Voice session at workbench: spoken commands through planner and dry-run executor, scored like mock evaluation.
 
-    ros2 run butler_agent voice_session --base-url http://meshy.local:8000/v1 --speech-url http://meshy.local:8001/v1
+    ros2 run butler_agent voice_session --base-url http://workstation.local:8000/v1
+        --speech-url http://workstation.local:8001/v1
         [--commands s1,s3] [--typed] [--out ~/skill_runner_logs/voice_<date>]
 
 Robot stays docked and still (no driver or skill runner needed); head camera on /cams/head/image/compressed.

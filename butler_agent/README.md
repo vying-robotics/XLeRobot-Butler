@@ -48,13 +48,12 @@ PYTHONPATH=. ~/anaconda3/envs/agent/bin/python -m butler_agent.planner "Put the 
 PYTHONPATH=. ~/anaconda3/envs/agent/bin/python -m butler_agent.evaluate --out <runs>/agent_eval/<name>
 ```
 
-`--base-url` and `--model` (or `PLANNER_BASE_URL`, `PLANNER_MODEL`, `PLANNER_API_KEY`) switch to another
-OpenAI-compatible server, such as a hosted model. `--places` and `--skills` take another profile.
+`--base-url` and `--model` (or `PLANNER_BASE_URL`, `PLANNER_MODEL`, `PLANNER_API_KEY`) switch to another OpenAI-compatible server, such as a hosted model. `--places` and `--skills` take another profile.`workstation.local` in examples is the GPU workstation serving the planner and speech: use its hostname or IP.
 
 On robot (Jetson, with `pip install openai`): driver and skill runner running, plus localization, Nav2, docking and nav_skills (`ui.launch.py`) for the navigation tools. Serve model to the LAN with `PLANNER_HOST=0.0.0.0 scripts/serve_planner.sh`, then:
 
 ```bash
-ros2 run butler_agent planner "Put the orange pen in the cup." --executor ros --base-url http://meshy.local:8000/v1
+ros2 run butler_agent planner "Put the orange pen in the cup." --executor ros --base-url http://workstation.local:8000/v1
 ```
 
 Each motion step waits for `y` (`--no-confirm` to skip); a step the executor refuses anyway (item the camera didn't see, unknown place) is refused before person is asked. Ctrl-C cancels running skill (arms back to rest) and every navigation goal. `--assume-docked` is for arm-only sessions without localization (runner's `check_docked` off): robot counts as docked.
@@ -68,7 +67,7 @@ The whole pipeline at workbench with the robot docked and still: spoken request,
 PLANNER_HOST=0.0.0.0 butler_agent/scripts/serve_planner.sh
 SPEECH_HOST=0.0.0.0 ~/anaconda3/envs/agent/bin/python butler_agent/scripts/serve_speech.py
 # Jetson
-ros2 run butler_agent voice_session --base-url http://meshy.local:8000/v1 --speech-url http://meshy.local:8001/v1
+ros2 run butler_agent voice_session --base-url http://workstation.local:8000/v1 --speech-url http://workstation.local:8001/v1
 ```
 
 Defaults to 10 workbench-friendly commands (`--commands s1,c1` or `all`); `--typed` uses keyboard and screen. For each command it shows how to set the table and what to say. Press Enter, speak, and recording stops at a pause; the screen shows "listening... recording...". Recording starts after 150 ms of sound above `--vad-db` (-47 dBFS), and under 0.3 s of sound counts as noise. At an arm step, answer `y` (done by hand), `n` (left it, runner says succeeded), `t` (timeout) or `s` (stalled); a bare Enter asks again.
