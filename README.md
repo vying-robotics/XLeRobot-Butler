@@ -6,10 +6,10 @@ This repo is the project layer. It holds the robot profile and training scripts,
 
 | Repo | Role |
 | --- | --- |
-| [xlerobot-ros2](https://gitlab.com/vying/xlerobot-ros2) | Platform: driver, ros2_control, teleop, navigation, UI, skill runner |
-| [xlerobot-sim](https://gitlab.com/vying/xlerobot-sim) | MuJoCo twin and the bucket task scenes |
+| [xlerobot-ros2](https://github.com/vying-robotics/xlerobot-ros2) | Platform: driver, ros2_control, teleop, navigation, UI, skill runner |
+| [xlerobot-sim](https://github.com/vying-robotics/xlerobot-sim) | MuJoCo twin and the bucket task scenes |
 | **xlerobot-butler** | Robot profile (`butler_bringup`), agentic layer (`butler_agent`), training scripts (`training/`) |
-| [xlerobot-tools](https://gitlab.com/vying/xlerobot-tools) | Diagnostic scripts (servo voltage, joint readout, camera calibration, ...) |
+| [xlerobot-tools](https://github.com/vying-robotics/xlerobot-tools) | Diagnostic scripts (servo voltage, joint readout, camera calibration, ...) |
 
 | Path | Contents |
 | --- | --- |
@@ -34,7 +34,7 @@ Install robot software from xlerobot-ros2's README first, and vcstool (`sudo apt
 
 ```bash
 mkdir -p ~/butler_ws/src && cd ~/butler_ws/src
-git clone git@gitlab.com:vying/xlerobot-butler.git
+git clone https://github.com/vying-robotics/xlerobot-butler.git
 vcs import . < xlerobot-butler/butler.repos     # xlerobot-ros2, xlerobot-sim, xlerobot-tools next to it
 cd ~/butler_ws
 source /opt/ros/jazzy/setup.bash

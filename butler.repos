@@ -3,13 +3,13 @@
 repositories:
   xlerobot-ros2:
     type: git
-    url: git@gitlab.com:vying/xlerobot-ros2.git
+    url: https://github.com/vying-robotics/xlerobot-ros2.git
     version: main
   xlerobot-sim:
     type: git
-    url: git@gitlab.com:vying/xlerobot-sim.git
+    url: https://github.com/vying-robotics/xlerobot-sim.git
     version: main
   xlerobot-tools:
     type: git
-    url: git@gitlab.com:vying/xlerobot-tools.git
+    url: https://github.com/vying-robotics/xlerobot-tools.git
     version: main
